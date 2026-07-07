@@ -212,6 +212,7 @@
     border: 0;
     border-radius: 6px;
     font-weight: 700;
+    font-size: 115%;
 }
 
 .btn-login:hover {
