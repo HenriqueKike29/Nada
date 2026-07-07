@@ -1,0 +1,66 @@
+create database bd_gestaosummer;
+use bd_gestaosummer;
+
+create table adminTeste (
+    Nome varchar(200) not null,
+    Pass varchar(300) not null
+);
+
+create table gestores_utilizadores (
+    UtilizadorID int auto_increment primary key,
+    Nome varchar(150) not null,
+    Pass varchar(255) not null,
+    Cargo int not null 
+);
+
+create table tb_curativos (
+    tb_curativosID int auto_increment primary key,
+    Praia varchar(225) not null,
+    Genero ENUM('M', 'F') not null,
+    Idade int not null,
+    Resumo_incidente varchar(225) not null,
+    Material_utilizado varchar(225) not null,
+    UtilizadorID int not null,
+    DataCriacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    constraint fk_curativo
+        foreign key (UtilizadorID) references gestores_utilizadores (UtilizadorID)
+        on update cascade on delete restrict
+);
+
+create table tb_infantarios (
+    InfatarioID int auto_increment primary key,
+    Praia varchar(255) unique not null,
+    Nome varchar(255) not null,
+    Numero_kids int unique not null,
+    Numero_educadores varchar(20),
+    Frequência varchar(255) not null,
+    Periodo varchar(6),
+    UtilizadorID int not null,
+    DataCriacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    constraint fk_infantario
+        foreign key (UtilizadorID) references gestores_utilizadores (UtilizadorID)
+        on update cascade on delete restrict
+);
+
+create table tb_salvamentos (
+    SalvamentoID int auto_increment primary key,
+    Praia varchar(225) not null,
+    Genero ENUM('M', 'F') not null, 
+    Idade int not null,
+    Hora varchar(6) not null,
+    Breve_descricao varchar (225) not null,
+    UtilizadorID int not null,
+    DataCriacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    constraint fk_salvamentos
+        foreign key (UtilizadorID) references gestores_utilizadores (UtilizadorID)
+        on update cascade on delete restrict
+);
+
+Insert into gestores_utilizadores (Nome , Pass, Cargo) VALUES
+('Ricardo','123',2),
+('Jorge','123',2),
+('Kike','123',1),
+('Paulo','123',1)
+
+Insert into adminTeste (Nome , Pass) VALUES
+('admin','321')
