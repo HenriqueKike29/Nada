@@ -16,7 +16,7 @@ const infantarioId = document.getElementById("infantario-id")
 const infantarioNome = document.getElementById("infantario-nome")
 const infantarioCriancas = document.getElementById("infantario-criancas")
 const infantarioEducadores = document.getElementById("infantario-educadores")
-const infantarioFrequencia = document.getElementById("infantario-frequencia")
+const infantarioFrequencia = document.getElementById("frequencia-infantario")
 const infantarioPeriodo = document.getElementById("infantario-periodo")
 const salvamentoId = document.getElementById("salvamento-id")
 const salvamentoGenero = document.getElementById("salvamento-genero")
@@ -61,7 +61,7 @@ function selecionacaixa2(id, nome, criancas, educadores, frequencia, periodo){
     if (infantarioNome) infantarioNome.value = nome || ""
     if (infantarioCriancas) infantarioCriancas.value = criancas || ""
     if (infantarioEducadores) infantarioEducadores.value = educadores || ""
-    if (infantarioFrequencia) infantarioFrequencia.value = frequencia || ""
+    if (infantarioFrequencia) infantarioFrequencia.value = frequencia || "Mensalmente"
     if (infantarioPeriodo) infantarioPeriodo.value = periodo || ""
     cc.style.display = "none"
     ci.style.display = "block"

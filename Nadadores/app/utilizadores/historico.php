@@ -127,8 +127,16 @@ $temEventos = false;
                 <input name = educadores id="infantario-educadores" type="number" min="0" required>
             </div>
             <div class="campo-registo">
-                <label for="infantario-frequencia">Frequencia</label>
-                <input name = frequencia id="infantario-frequencia" type="text" required>
+                <label for="frequencia-infantario">Frequência</label>
+                <select name = frequencia id="frequencia-infantario" required>
+                    <option value="Diariamente">Diariamente</option>
+                    <option value="A cada 2 dias">A cada 2 dias</option>
+                    <option value="A cada 3 dias">A cada 3 dias</option>
+                    <option value="A cada 5 dias">A cada 5 dias</option>
+                    <option value="semanal">A cada semana</option>
+                    <option value="A cada 2 semanas">A cada 2 semanas</option>
+                    <option value="Mensalmente">Mensalmente</option>
+                </select>
             </div>
             <div class="campo-registo">
                 <label for="infantario-periodo">Periodo</label>

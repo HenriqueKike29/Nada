@@ -107,6 +107,7 @@
     border: 1px solid #b7dce9;
     border-radius: 6px;
     outline: none;
+    background-color: #ffffff;
 }
 
 .campo-registo input:focus,

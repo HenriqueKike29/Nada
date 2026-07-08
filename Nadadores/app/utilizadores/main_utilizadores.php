@@ -83,7 +83,15 @@ $nada = $_SESSION['user']['nome'];
 
                     <div class="campo-registo">
                         <label for="frequencia-infantario">Frequência</label>
-                        <input name = frequencia id="frequencia-infantario" type="text" required>
+                        <select name = frequencia id="frequencia-infantario" required>
+                            <option value="Diariamente">Diariamente</option>
+                            <option value="A cada 2 dias">A cada 2 dias</option>
+                            <option value="A cada 3 dias">A cada 3 dias</option>
+                            <option value="A cada 5 dias">A cada 5 dias</option>
+                            <option value="semanal">A cada semana</option>
+                            <option value="A cada 2 semanas">A cada 2 semanas</option>
+                            <option value="Mensalmente">Mensalmente</option>
+                        </select>
                     </div>
 
                     <div class="campo-registo">

@@ -2,6 +2,74 @@
 include "../include/session.php";
 verificar_tipo(2);
 $gestor = $_SESSION['user']['nome'];
+require '../include/db_connect.php';
+
+$totalCurativos   = (int)$conn->query("SELECT COUNT(*) as total FROM tb_curativos")->fetch_assoc()['total'];
+$totalInfantarios = (int)$conn->query("SELECT COUNT(*) as total FROM tb_infantarios")->fetch_assoc()['total'];
+$totalSalvamentos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_salvamentos")->fetch_assoc()['total'];
+$totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
+
+
+function contarPorDia($conn, $tabela) {
+    $sql = "SELECT DATE(DataCriacao) as dia, COUNT(*) as total 
+            FROM $tabela 
+            WHERE DataCriacao >= DATE_SUB(CURDATE(), INTERVAL 29 DAY) 
+            GROUP BY dia";
+    $result = $conn->query($sql);
+    $dados = [];
+    while ($row = $result->fetch_assoc()) {
+        $dados[$row['dia']] = (int)$row['total'];
+    }
+    return $dados;
+}
+
+$diasCurativos   = contarPorDia($conn, 'tb_curativos');
+$diasInfantarios = contarPorDia($conn, 'tb_infantarios');
+$diasSalvamentos = contarPorDia($conn, 'tb_salvamentos');
+
+$labelsDias = [];
+$dadosCurativosDias = [];
+$dadosInfantariosDias = [];
+$dadosSalvamentosDias = [];
+
+$cursor = new DateTime('-29 days');
+$fim = new DateTime();
+while ($cursor <= $fim) {
+    $chave = $cursor->format('Y-m-d');
+    $labelsDias[] = $cursor->format('d/m');
+    $dadosCurativosDias[]   = $diasCurativos[$chave]   ?? 0;
+    $dadosInfantariosDias[] = $diasInfantarios[$chave] ?? 0;
+    $dadosSalvamentosDias[] = $diasSalvamentos[$chave] ?? 0;
+    $cursor->modify('+1 day');
+}
+
+function contarPorNadador($conn, $tabela) {
+    $sql = "SELECT gu.Nome as nome, COUNT(t.UtilizadorID) as total
+            FROM gestores_utilizadores gu
+            LEFT JOIN $tabela t ON t.UtilizadorID = gu.UtilizadorID
+            WHERE gu.Cargo = 1
+            GROUP BY gu.UtilizadorID, gu.Nome
+            ORDER BY gu.Nome";
+    $result = $conn->query($sql);
+    $dados = [];
+    while ($row = $result->fetch_assoc()) {
+        $dados[$row['nome']] = (int)$row['total'];
+    }
+    return $dados;
+}
+
+$nadadorCurativos   = contarPorNadador($conn, 'tb_curativos');
+$nadadorInfantarios = contarPorNadador($conn, 'tb_infantarios');
+$nadadorSalvamentos = contarPorNadador($conn, 'tb_salvamentos');
+
+$labelsNadadores = array_keys($nadadorCurativos);
+$dadosCurativosNadador = array_values($nadadorCurativos);
+$dadosInfantariosNadador = [];
+$dadosSalvamentosNadador = [];
+foreach ($labelsNadadores as $nome) {
+    $dadosInfantariosNadador[] = $nadadorInfantarios[$nome] ?? 0;
+    $dadosSalvamentosNadador[] = $nadadorSalvamentos[$nome] ?? 0;
+}
 ?>
 
 <!DOCTYPE html>
@@ -16,7 +84,7 @@ $gestor = $_SESSION['user']['nome'];
 <body>
     <nav class="navbar navbar-gestores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Gestor: <?= $gestor ?></span>
+            <span class="navbar-brand mb-0">Gestor: <?= htmlspecialchars($gestor) ?></span>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
         </div>
     </nav>
@@ -30,9 +98,134 @@ $gestor = $_SESSION['user']['nome'];
 
         <main class="conteudo-gestores">
             <p class="texto-gestores">Dashboard</p>
+
+            <div class="cards-dashboard">
+                <div class="card-dashboard">
+                    <div class="valor"><?= $totalEventos ?></div>
+                    <div class="legenda">Total de eventos</div>
+                </div>
+                <div class="card-dashboard">
+                    <div class="valor"><?= $totalCurativos ?></div>
+                    <div class="legenda">Curativos</div>
+                </div>
+                <div class="card-dashboard">
+                    <div class="valor"><?= $totalInfantarios ?></div>
+                    <div class="legenda">Infantarios</div>
+                </div>
+                <div class="card-dashboard">
+                    <div class="valor"><?= $totalSalvamentos ?></div>
+                    <div class="legenda">Salvamentos</div>
+                </div>
+            </div>
+
+            <div class="grafico-wrapper">
+                <h3>Evolução nos últimos 30 dias</h3>
+                <div class="grafico-canvas-container">
+                    <canvas id="graficoTempo"></canvas>
+                </div>
+            </div>
+
+            <div class="grafico-wrapper">
+                <h3>Eventos por nadador</h3>
+                <div class="grafico-canvas-container">
+                    <canvas id="graficoNadador"></canvas>
+                </div>
+            </div>
         </main>
     </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    const labelsDias = <?= json_encode($labelsDias) ?>;
+    const dadosCurativosDias = <?= json_encode($dadosCurativosDias) ?>;
+    const dadosInfantariosDias = <?= json_encode($dadosInfantariosDias) ?>;
+    const dadosSalvamentosDias = <?= json_encode($dadosSalvamentosDias) ?>;
+
+    const labelsNadadores = <?= json_encode($labelsNadadores) ?>;
+    const dadosCurativosNadador = <?= json_encode($dadosCurativosNadador) ?>;
+    const dadosInfantariosNadador = <?= json_encode($dadosInfantariosNadador) ?>;
+    const dadosSalvamentosNadador = <?= json_encode($dadosSalvamentosNadador) ?>;
+
+    new Chart(document.getElementById('graficoTempo'), {
+        type: 'line',
+        data: {
+            labels: labelsDias,
+            datasets: [
+                {
+                    label: 'Curativos',
+                    data: dadosCurativosDias,
+                    borderColor: '#e63946',
+                    backgroundColor: 'rgba(230,57,70,0.15)',
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: 'Infantarios',
+                    data: dadosInfantariosDias,
+                    borderColor: '#457b9d',
+                    backgroundColor: 'rgba(69,123,157,0.15)',
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: 'Salvamentos',
+                    data: dadosSalvamentosDias,
+                    borderColor: '#2a9d8f',
+                    backgroundColor: 'rgba(42,157,143,0.15)',
+                    tension: 0.3,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { position: 'bottom' }
+            },
+            scales: {
+                x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+                y: { beginAtZero: true, ticks: { stepSize: 1 } }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('graficoNadador'), {
+        type: 'bar',
+        data: {
+            labels: labelsNadadores,
+            datasets: [
+                {
+                    label: 'Curativos',
+                    data: dadosCurativosNadador,
+                    backgroundColor: '#e63946'
+                },
+                {
+                    label: 'Infantarios',
+                    data: dadosInfantariosNadador,
+                    backgroundColor: '#457b9d'
+                },
+                {
+                    label: 'Salvamentos',
+                    data: dadosSalvamentosNadador,
+                    backgroundColor: '#2a9d8f'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            },
+            scales: {
+                x: { stacked: true, ticks: { maxRotation: 45, minRotation: 0 } },
+                y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+            }
+        }
+    });
+</script>
 </body>
 </html>
