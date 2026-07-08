@@ -29,7 +29,7 @@ $gestor = $_SESSION['user']['nome'];
         </aside>
 
         <main class="conteudo-gestores">
-            <p class="texto-gestores">Pagina de gestores</p>
+            <p class="texto-gestores">Dashboard</p>
         </main>
     </div>
 

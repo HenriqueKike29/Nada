@@ -133,6 +133,58 @@
     color: #22577a;
     font-size: 24px;
     font-weight: 700;
+    margin-bottom: 18px;
+}
+
+.historico-conteudo {
+    background-color: #f8fcfe;
+}
+
+.item-historico {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 780px;
+    padding: 14px 16px;
+    margin: 0 0 12px;
+    color: #17324d;
+    background-color: white;
+    border: 1px solid #cfe8f3;
+    border-left: 6px solid #8ecae6;
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(34, 87, 122, 0.07);
+    overflow-wrap: anywhere;
+}
+
+.item-historico strong {
+    color: #22577a;
+}
+
+.item-historico span {
+    flex-shrink: 0;
+    padding: 6px 10px;
+    color: #1d5f45;
+    background-color: #dcf7e9;
+    border: 1px solid #b9ebd0;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.btn-alterar {
+    flex-shrink: 0;
+    min-height: 34px;
+    padding: 6px 14px;
+    color: white;
+    background-color: #8ecae6;
+    border: 0;
+    border-radius: 6px;
+    font-weight: 700;
+}
+
+.btn-alterar:hover {
+    background-color: #6bb6d9;
 }
 
 .body-login {
@@ -215,6 +267,24 @@
     font-size: 115%;
 }
 
+#caixac,
+#caixai,
+#caixas {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(90vw, 520px);
+    min-height: 200px;
+    padding: 24px;
+    background-color: white;
+    border: 1px solid #cfe8f3;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(34, 87, 122, 0.08);
+    color: #22577a;
+    z-index: 999;
+}
+
 .btn-login:hover {
     background-color: #6bb6d9;
 }
@@ -227,6 +297,80 @@
 }
 #salvamentos_selecionados{
     display: none;
+}
+#caixac{
+    display: none;
+}
+#caixas{
+    display: none;
+}
+#caixai{
+    display: none;
+}
+
+.caixa-titulo {
+    margin: 0 0 16px;
+    color: #22577a;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.caixa-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.caixa-form .campo-registo {
+    margin-bottom: 0;
+}
+
+.caixa-form .campo-registo input,
+.caixa-form .campo-registo select {
+    background-color: #fff;
+}
+
+.btn-voltar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 16px;
+    background-color: #f3f4f6;
+    color: #4b5563;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.btn-voltar:hover {
+    background-color: #e5e7eb;
+    color: #374151;
+}
+
+.btn-guardar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 16px;
+    background-color: #e9f3fb;
+    color: #22577a;
+    border: 1px solid #cfe8f3;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.btn-guardar:hover {
+    background-color: #d9eaf6;
+    color: #22577a;
+}
+
+.botoes-caixa {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
 }
 
 @media (max-width: 700px) {
@@ -292,6 +436,21 @@
         font-size: 20px;
     }
 
+    .item-historico {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px;
+    }
+
+    .item-historico span {
+        width: 100%;
+        text-align: center;
+    }
+
+    .btn-alterar {
+        width: 100%;
+    }
+
     .login-container {
         align-items: flex-start;
         padding: 16px;
@@ -304,5 +463,25 @@
 
     .login-card h1 {
         font-size: 28px;
+    }
+
+    #caixac,
+    #caixai,
+    #caixas {
+        width: calc(100vw - 32px);
+        min-height: 160px;
+        padding: 16px;
+    }
+
+    .btn-voltar {
+        width: 100%;
+    }
+
+    .btn-guardar {
+        width: 100%;
+    }
+
+    .botoes-caixa {
+        flex-direction: column;
     }
 }

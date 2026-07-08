@@ -6,10 +6,10 @@ $nada = $_SESSION['user']['nome'];
 $id = $_SESSION['user']['id'];
 
 $data = new DateTime();
-$cur = $conn->query("SELECT * from tb_curativos where UtilizadorID = $id");
-$inf = $conn->query("SELECT * from tb_infantarios where UtilizadorID = $id");
-$sal = $conn->query("SELECT * from tb_salvamentos where UtilizadorID = $id");
-
+$cur = $conn->query("SELECT * FROM tb_curativos WHERE UtilizadorID = $id");
+$inf = $conn->query("SELECT * FROM tb_infantarios WHERE UtilizadorID = $id");
+$sal = $conn->query("SELECT * FROM tb_salvamentos WHERE UtilizadorID = $id");
+$temEventos = false;
 ?>
 
 <!DOCTYPE html>
@@ -19,12 +19,12 @@ $sal = $conn->query("SELECT * from tb_salvamentos where UtilizadorID = $id");
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Utilizadores</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../../css/styleutilizadores.css?v=2">
+    <link rel="stylesheet" href="../../css/styleutilizadores.css?v=3">
 </head>
 <body>
     <nav class="navbar navbar-utilizadores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Nadador:  <?= $nada ?></span>
+            <span class="navbar-brand mb-0">Nadador: <?= $nada ?></span>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
         </div>
     </nav>
@@ -35,37 +35,144 @@ $sal = $conn->query("SELECT * from tb_salvamentos where UtilizadorID = $id");
             <a class="sidebar-link active" href="historico.php">Historico</a>
         </aside>
 
-        <main class="conteudo-utilizadores">
-            <p class="texto-historico">Ultimas 24 horas</p>
+        <main class="conteudo-utilizadores historico-conteudo">
+            <p class="texto-historico">Eventos das ultimas 24 horas</p>
             <?php
-            while ($row = $cur->fetch_assoc()){
+            while ($row = $cur->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $dataCriacao->modify('+1 day');
                 $txt = $row['Resumo_incidente'];
-                if ($dataCriacao > $data){
-                    echo "Curativo -> " .$txt ."<br>";
-                }
+                if ($dataCriacao > $data) {
+                    $temEventos = true;
+                    $diferenca = $data->diff($dataCriacao);
+                    $horasRestantes = $diferenca->h +1;
+                    echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                }
             }
-            while ($row = $inf->fetch_assoc()){
+
+            while ($row = $inf->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $dataCriacao->modify('+1 day');
                 $txt = $row['Nome'];
-                if ($dataCriacao > $data){
-                    echo "Infantario -> " .$txt ."<br>";
-                }
+                if ($dataCriacao > $data) {
+                    $temEventos = true;
+                    $diferenca = $data->diff($dataCriacao);
+                    $horasRestantes = $diferenca->h +1;
+                    echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";                }
             }
-            while ($row = $sal->fetch_assoc()){
+
+            while ($row = $sal->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $dataCriacao->modify('+1 day');
                 $txt = $row['Breve_descricao'];
-                if ($dataCriacao > $data){
-                    echo "Salvamento -> " .$txt ."<br>";
-                }
+                if ($dataCriacao > $data) {
+                    $temEventos = true;
+                    $diferenca = $data->diff($dataCriacao);
+                    $horasRestantes = $diferenca->h +1;
+                    echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+            }
+
+            if (!$temEventos) {
+                echo "<p class='item-historico'>Não existem eventos nas últimas 24 horas.</p>";
             }
             ?>
         </main>
     </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <div id="caixac">
+        <p class="caixa-titulo">Editar curativo</p>
+        <form class="caixa-form" method="POST" action="editar.php" >
+            <input type="hidden" name="acao" value="alterar_curativo">
+            <input type="hidden" name = id id="curativo-id">
+            <div class="campo-registo">
+                <label for="curativo-genero">Genero</label>
+                <select name = genero id="curativo-genero" required>
+                    <option value="M">M</option>
+                    <option value="F">F</option>
+                </select>
+            </div>
+            <div class="campo-registo">
+                <label for="curativo-idade">Idade</label>
+                <input name = idade id="curativo-idade" type="number" min="0" required>
+            </div>
+            <div class="campo-registo">
+                <label for="curativo-resumo">Resumo do incidente</label>
+                <input name = resumo id="curativo-resumo" type="text" required>
+            </div>
+            <div class="campo-registo">
+                <label for="curativo-material">Material utilizado</label>
+                <input name = material id="curativo-material" type="text" required>
+            </div> 
+            <div class="botoes-caixa">
+                <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+                <button class="btn-guardar" type="submit">Guardar</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="caixai">
+        <p class="caixa-titulo">Editar infantario</p>
+        <form class="caixa-form" method="POST" action="editar.php">
+            <input type="hidden" name="acao" value="alterar_infantario">
+            <input type="hidden" name = id id="infantario-id">
+            <div class="campo-registo">
+                <label for="infantario-nome">Nome</label>
+                <input name = nome id="infantario-nome" type="text" required>
+            </div>
+            <div class="campo-registo">
+                <label for="infantario-criancas">N de criancas</label>
+                <input name = criancas id="infantario-criancas" type="number" min="0" required>
+            </div>
+            <div class="campo-registo">
+                <label for="infantario-educadores">N de Educadores</label>
+                <input name = educadores id="infantario-educadores" type="number" min="0" required>
+            </div>
+            <div class="campo-registo">
+                <label for="infantario-frequencia">Frequencia</label>
+                <input name = frequencia id="infantario-frequencia" type="text" required>
+            </div>
+            <div class="campo-registo">
+                <label for="infantario-periodo">Periodo</label>
+                <input name = periodo id="infantario-periodo" type="text" required>
+            </div>
+            <div class="botoes-caixa">
+                <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+                <button class="btn-guardar" type="submit">Guardar</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="caixas">
+        <p class="caixa-titulo">Editar salvamento</p>
+        <form  class="caixa-form" method="POST" action="editar.php">
+            <input type="hidden" name="acao" value="alterar_salvamento">
+            <input type="hidden" name = id id="salvamento-id">
+            <div class="campo-registo">
+                <label for="salvamento-genero">Genero</label>
+                <select name = genero id="salvamento-genero" required>
+                    <option value="M">M</option>
+                    <option value="F">F</option>
+                </select>
+            </div>
+            <div class="campo-registo">
+                <label for="salvamento-idade">Idade</label>
+                <input name = idade id="salvamento-idade" type="number" min="0" required>
+            </div>
+            <div class="campo-registo">
+                <label for="salvamento-hora">Hora</label>
+                <input name = hora id="salvamento-hora" type="time" required>
+            </div>
+            <div class="campo-registo">
+                <label for="salvamento-descricao">Breve descricao da ocorrencia</label>
+                <input name = descricao id="salvamento-descricao" type="text" required>
+            </div>
+            <div class="botoes-caixa">
+                <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+                <button class="btn-guardar" type="submit">Guardar</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="../../js/script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 </body>
 </html>

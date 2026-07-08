@@ -2,6 +2,8 @@
 include "../include/session.php";
 verificar_tipo(2);
 $gestor = $_SESSION['user']['nome'];
+require '../include/db_connect.php';
+$ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE Cargo = 1");
 ?>
 
 <!DOCTYPE html>
@@ -30,9 +32,48 @@ $gestor = $_SESSION['user']['nome'];
 
         <main class="conteudo-gestores">
             <p class="texto-gestores">Gestao de utilizadores</p>
+
+            <div class="tabela-gestores-wrapper">
+                <h2 class="tabela-gestores-titulo">Lista de utilizadores</h2>
+                <table class="table table-striped table-bordered align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="linha-adicionar">
+                            <td>Auto</td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm" placeholder="Novo nome" aria-label="Novo utilizador">
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-adicionar">Adicionar</button>
+                            </td>
+                        </tr>
+                        <?php if ($ut && $ut->num_rows > 0) { ?>
+                            <?php while ($row = $ut->fetch_assoc()) { ?>
+                                <tr>
+                                    <td><?= $row["UtilizadorID"] ?></td>
+                                    <td><?= htmlspecialchars($row["Nome"]) ?></td>
+                                    <td class="acoes-gestores">
+                                        <button type="button" class="btn btn-sm btn-editar">Editar</button>
+                                        <button type="button" class="btn btn-sm btn-eliminar">Eliminar</button>
+                                    </td>
+                                </tr>
+                            <?php } ?>
+                        <?php } else { ?>
+                            <tr>
+                                <td colspan="3">Não existem utilizadores para mostrar.</td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </div>
         </main>
     </div>
-
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 </body>
 </html>

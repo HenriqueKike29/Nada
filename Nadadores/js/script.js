@@ -4,19 +4,83 @@ const reg3 = document.getElementById("reg3")
 const curativos_s = document.getElementById("curativos_selecionados")
 const infantarios_s = document.getElementById("infantarios_selecionados")
 const salvamentos_s = document.getElementById("salvamentos_selecionados")
+const cc = document.getElementById("caixac")
+const ci = document.getElementById("caixai")
+const cs = document.getElementById("caixas")
+const curativoId = document.getElementById("curativo-id")
+const curativoGenero = document.getElementById("curativo-genero")
+const curativoIdade = document.getElementById("curativo-idade")
+const curativoResumo = document.getElementById("curativo-resumo")
+const curativoMaterial = document.getElementById("curativo-material")
+const infantarioId = document.getElementById("infantario-id")
+const infantarioNome = document.getElementById("infantario-nome")
+const infantarioCriancas = document.getElementById("infantario-criancas")
+const infantarioEducadores = document.getElementById("infantario-educadores")
+const infantarioFrequencia = document.getElementById("infantario-frequencia")
+const infantarioPeriodo = document.getElementById("infantario-periodo")
+const salvamentoId = document.getElementById("salvamento-id")
+const salvamentoGenero = document.getElementById("salvamento-genero")
+const salvamentoIdade = document.getElementById("salvamento-idade")
+const salvamentoHora = document.getElementById("salvamento-hora")
+const salvamentoDescricao = document.getElementById("salvamento-descricao")
 
-reg1.addEventListener("click",function(){
-    curativos_s.style.display = "block"
-    infantarios_s.style.display = "none"
-    salvamentos_s.style.display = "none"
-})
-reg2.addEventListener("click",function(){
-    curativos_s.style.display = "none"
-    infantarios_s.style.display = "block"
-    salvamentos_s.style.display = "none"
-})
-reg3.addEventListener("click",function(){
-    curativos_s.style.display = "none"
-    infantarios_s.style.display = "none"
-    salvamentos_s.style.display = "block"
-})
+
+
+if (reg1 && reg2 && reg3) {
+    reg1.addEventListener("click",function(){
+        curativos_s.style.display = "block"
+        infantarios_s.style.display = "none"
+        salvamentos_s.style.display = "none"
+    })
+    reg2.addEventListener("click",function(){
+        curativos_s.style.display = "none"
+        infantarios_s.style.display = "block"
+        salvamentos_s.style.display = "none"
+    })
+    reg3.addEventListener("click",function(){
+        curativos_s.style.display = "none"
+        infantarios_s.style.display = "none"
+        salvamentos_s.style.display = "block"
+    })
+}
+
+function selecionacaixa1(id, genero, idade, resumo, material){
+    if (!cc) return
+    if (curativoId) curativoId.value = id || ""
+    if (curativoGenero) curativoGenero.value = genero || "M"
+    if (curativoIdade) curativoIdade.value = idade || ""
+    if (curativoResumo) curativoResumo.value = resumo || ""
+    if (curativoMaterial) curativoMaterial.value = material || ""
+    cc.style.display = "block"
+    ci.style.display = "none"
+    cs.style.display = "none"
+}
+function selecionacaixa2(id, nome, criancas, educadores, frequencia, periodo){
+    if (!ci) return
+    if (infantarioId) infantarioId.value = id || ""
+    if (infantarioNome) infantarioNome.value = nome || ""
+    if (infantarioCriancas) infantarioCriancas.value = criancas || ""
+    if (infantarioEducadores) infantarioEducadores.value = educadores || ""
+    if (infantarioFrequencia) infantarioFrequencia.value = frequencia || ""
+    if (infantarioPeriodo) infantarioPeriodo.value = periodo || ""
+    cc.style.display = "none"
+    ci.style.display = "block"
+    cs.style.display = "none"
+}
+function selecionacaixa3(id, genero, idade, hora, descricao){
+    if (!cs) return
+    if (salvamentoId) salvamentoId.value = id || ""
+    if (salvamentoGenero) salvamentoGenero.value = genero || "M"
+    if (salvamentoIdade) salvamentoIdade.value = idade || ""
+    if (salvamentoHora) salvamentoHora.value = hora || ""
+    if (salvamentoDescricao) salvamentoDescricao.value = descricao || ""
+    cc.style.display = "none"
+    ci.style.display = "none"
+    cs.style.display = "block"
+}
+
+function fecharcaixa(){
+    if (cc) cc.style.display = "none"
+    if (ci) ci.style.display = "none"
+    if (cs) cs.style.display = "none"
+}

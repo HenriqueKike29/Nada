@@ -29,9 +29,9 @@ create table tb_curativos (
 
 create table tb_infantarios (
     InfatarioID int auto_increment primary key,
-    Praia varchar(255) unique not null,
+    Praia varchar(255)  not null,
     Nome varchar(255) not null,
-    Numero_kids int unique not null,
+    Numero_kids int  not null,
     Numero_educadores varchar(20),
     Frequência varchar(255) not null,
     Periodo varchar(6),

@@ -67,6 +67,109 @@
     font-weight: 700;
 }
 
+.tabela-gestores-wrapper {
+    margin-top: 20px;
+    max-width: 980px;
+    background-color: #ffffff;
+    border: 1px solid #cfe8f3;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(34, 87, 122, 0.08);
+    overflow: hidden;
+}
+
+.tabela-gestores-titulo {
+    margin: 0;
+    padding: 16px 18px;
+    color: #22577a;
+    font-size: 20px;
+    font-weight: 700;
+    background-color: #f1f8fb;
+    border-bottom: 1px solid #cfe8f3;
+}
+
+.tabela-gestores-wrapper .table {
+    margin-bottom: 0;
+}
+
+.tabela-gestores-wrapper .acoes-gestores {
+    white-space: nowrap;
+}
+
+.tabela-gestores-wrapper .acoes-gestores .btn {
+    margin-right: 6px;
+}
+
+.tabela-gestores-wrapper .acoes-gestores .btn:last-child {
+    margin-right: 0;
+}
+
+.tabela-gestores-wrapper .linha-adicionar td {
+    background-color: #f8fcfe;
+}
+
+.tabela-gestores-wrapper .linha-adicionar input {
+    min-width: 0;
+}
+
+.btn-adicionar {
+    background-color: #e9f3fb;
+    color: #22577a;
+    border: 1px solid #cfe8f3;
+}
+
+.btn-adicionar:hover {
+    background-color: #d9eaf6;
+    color: #ffffff;
+}
+
+.btn-adicionar::before {
+    content: "+ ";
+    font-weight: 700;
+}
+
+.btn-editar {
+    background-color: #f3f4f6;
+    color: #4b5563;
+    border: 1px solid #d1d5db;
+}
+
+.btn-editar:hover {
+    background-color: #e5e7eb;
+    color: #ffffff;
+}
+
+.btn-editar::before {
+    content: "✎ ";
+    font-weight: 700;
+}
+
+.btn-eliminar {
+    background-color: #f8eaea;
+    color: #8b3a3a;
+    border: 1px solid #efcaca;
+}
+
+.btn-eliminar:hover {
+    background-color: #f3dede;
+    color: #ffffff;
+}
+
+.btn-eliminar::before {
+    content: "× ";
+    font-weight: 700;
+}
+
+.btn-adicionar,
+.btn-editar,
+.btn-eliminar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
 @media (max-width: 700px) {
     .navbar-gestores .container-fluid {
         align-items: flex-start;
@@ -113,5 +216,18 @@
 
     .texto-gestores {
         font-size: 20px;
+    }
+
+    .tabela-gestores-wrapper {
+        max-width: 100%;
+    }
+
+    .tabela-gestores-wrapper .acoes-gestores {
+        white-space: normal;
+    }
+
+    .tabela-gestores-wrapper .acoes-gestores .btn {
+        display: inline-block;
+        margin-bottom: 6px;
     }
 }

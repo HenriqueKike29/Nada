@@ -82,12 +82,12 @@ $nada = $_SESSION['user']['nome'];
                     </div>
 
                     <div class="campo-registo">
-                        <label for="frequencia-infantario">Frequencia</label>
+                        <label for="frequencia-infantario">Frequência</label>
                         <input name = frequencia id="frequencia-infantario" type="text" required>
                     </div>
 
                     <div class="campo-registo">
-                        <label for="periodo-infantario">Periodo</label>
+                        <label for="periodo-infantario">Período</label>
                         <input name = periodo id="periodo-infantario" type="text" required>
                     </div>
 
