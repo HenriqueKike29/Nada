@@ -29,7 +29,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $criancas = $_POST['criancas'];
         $educadores = $_POST['educadores'];
         $frequencia = $_POST['frequencia'];
-        $periodo = $_POST['periodo'];
+        $periodo = $_POST['periodo_inicio'] . '-' . $_POST['periodo_fim'];
         $id = $_POST['id'];
         $stmt = $conn->prepare(
             "UPDATE tb_infantarios

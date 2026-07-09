@@ -27,7 +27,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $criancas = $_POST['criancas'];
         $educadores = $_POST['educadores'];
         $frequencia = $_POST['frequencia'];
-        $periodo = $_POST['periodo'];
+        $periodo = $_POST['periodo_inicio'] . '-' . $_POST['periodo_fim'];
         $stmt = $conn->prepare(
         "INSERT INTO tb_infantarios (Praia, Nome, Numero_kids, Numero_educadores, Frequência, Periodo, UtilizadorID) 
          VALUES (?, ?, ?, ?, ?, ?, ?)"

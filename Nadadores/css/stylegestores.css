@@ -155,7 +155,7 @@
 }
 
 .btn-eliminar::before {
-    content: "× ";
+    content: "🛈 ";
     font-weight: 700;
 }
 
@@ -206,6 +206,14 @@
     position: relative;
     width: 100%;
     height: 320px;
+}
+
+
+#caixa_info{
+    width: calc(100vw - 32px);
+    min-height: 160px;
+    padding: 16px;
+    display: none;
 }
 
 @media (max-width: 768px) {

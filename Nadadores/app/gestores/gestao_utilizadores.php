@@ -60,7 +60,7 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                                     <td><?= htmlspecialchars($row["Nome"]) ?></td>
                                     <td class="acoes-gestores">
                                         <button type="button" class="btn btn-sm btn-editar">Editar</button>
-                                        <button type="button" class="btn btn-sm btn-eliminar">Eliminar</button>
+                                        <button type="button" class="btn btn-sm btn-eliminar " onclick="ver_index()">Detalhes</button>
                                     </td>
                                 </tr>
                             <?php } ?>
@@ -72,8 +72,14 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                     </tbody>
                 </table>
             </div>
+            
+            <div id="caixa_info">
+                <p class="caixa-titulo">Ver informação</p>
+            </div>
         </main>
     </div>
+    
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+<script src="../../js/script.js"></script>
 </body>
 </html>

@@ -24,7 +24,7 @@ $temEventos = false;
 <body>
     <nav class="navbar navbar-utilizadores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Nadador: <?= $nada ?></span>
+            <span class="navbar-brand mb-0">Utilizador</span>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
         </div>
     </nav>
@@ -33,6 +33,7 @@ $temEventos = false;
         <aside class="sidebar-utilizadores">
             <a class="sidebar-link" href="main_utilizadores.php">Main</a>
             <a class="sidebar-link active" href="historico.php">Historico</a>
+            <a class="sidebar-link" href="perfil.php">Perfil</a>
         </aside>
 
         <main class="conteudo-utilizadores historico-conteudo">
@@ -92,7 +93,7 @@ $temEventos = false;
             </div>
             <div class="campo-registo">
                 <label for="curativo-idade">Idade</label>
-                <input name = idade id="curativo-idade" type="number" min="0" required>
+                <input name = idade id="curativo-idade" type="number" min="0" max="123" required>
             </div>
             <div class="campo-registo">
                 <label for="curativo-resumo">Resumo do incidente</label>
@@ -138,9 +139,13 @@ $temEventos = false;
                     <option value="Mensalmente">Mensalmente</option>
                 </select>
             </div>
-            <div class="campo-registo">
-                <label for="infantario-periodo">Periodo</label>
-                <input name = periodo id="infantario-periodo" type="text" required>
+            <div class="campo-registo campo-periodo">
+                <label>Período</label>
+                <div class="periodo-grupo">
+                    <input name="periodo_inicio" id="infantario-periodo-inicio" type="time" required>
+                    <span class="periodo-separador">até</span>
+                    <input name="periodo_fim" id="infantario-periodo-fim" type="time" required>
+                </div>
             </div>
             <div class="botoes-caixa">
                 <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
@@ -163,7 +168,7 @@ $temEventos = false;
             </div>
             <div class="campo-registo">
                 <label for="salvamento-idade">Idade</label>
-                <input name = idade id="salvamento-idade" type="number" min="0" required>
+                <input name = idade id="salvamento-idade" type="number" min="0" max="123" required>
             </div>
             <div class="campo-registo">
                 <label for="salvamento-hora">Hora</label>

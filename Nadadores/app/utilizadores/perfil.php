@@ -1,0 +1,91 @@
+<?php
+require '../include/db_connect.php';
+include "../include/session.php";
+verificar_tipo(1);
+$nada = $_SESSION['user']['nome'];
+$id = $_SESSION['user']['id'];
+
+$img = $conn->query("SELECT caminho from tb_imagem where UtilizadorID = $id");
+$im = $img->fetch_assoc();
+$nomeImagem = $im['caminho'] ?? 'default_avatar.png';
+
+$totalCurativos   = (int)$conn->query("SELECT COUNT(*) as total FROM tb_curativos where UtilizadorID = $id")->fetch_assoc()['total'];
+$totalInfantarios = (int)$conn->query("SELECT COUNT(*) as total FROM tb_infantarios where UtilizadorID = $id")->fetch_assoc()['total'];
+$totalSalvamentos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_salvamentos where UtilizadorID = $id")->fetch_assoc()['total'];
+$totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
+?>
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Utilizadores</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="../../css/styleutilizadores.css">
+</head>
+<body>
+    <nav class="navbar navbar-utilizadores">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0">Utilizador</span>
+            <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
+        </div>
+    </nav>
+
+    <div class="layout-utilizadores">
+        <aside class="sidebar-utilizadores">
+            <a class="sidebar-link" href="main_utilizadores.php">Main</a>
+            <a class="sidebar-link" href="historico.php">Historico</a>
+            <a class="sidebar-link active" href="perfil.php">Perfil</a>
+        </aside>
+
+        <main class="conteudo-utilizadores perfil-conteudo">
+            <div class="perfil-layout">
+
+                <div class="caixa-perfil">
+                    <div class="caixa-perfil-topo"></div>
+
+                    <form action="upload.php" method="POST" enctype="multipart/form-data" class="foto-perfil-form">
+                        <div class="foto-perfil-preview">
+                            <img src="../../uploads/<?= htmlspecialchars($nomeImagem) ?>" alt="Foto de perfil">
+                        </div>
+                        <input type="file" name="imagem" id="input-imagem-perfil" accept="image/*" hidden>
+                    </form>
+
+                    <p class="nome-perfil"><?= htmlspecialchars($nada) ?></p>
+
+                    <!--<button type="button" class="btn-alterar-imagem">Alterar imagem</button>-->
+                </div>
+
+                <div class="listas-perfil">
+                    <div class="lista-perfil-caixa">
+                        <p class="lista-perfil-titulo">Curativos</p>
+                        <p class="lista-perfil-valor"><?= $totalCurativos ?></p>
+                    </div>
+                    <div class="lista-perfil-caixa">
+                        <p class="lista-perfil-titulo">Infantários</p>
+                        <p class="lista-perfil-valor"><?= $totalInfantarios ?></p>
+                    </div>
+                    <div class="lista-perfil-caixa">
+                        <p class="lista-perfil-titulo">Salvamentos</p>
+                        <p class="lista-perfil-valor"><?= $totalSalvamentos ?></p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="cards-dashboard">
+                <div class="card-dashboard">
+                    <div class="valor"><?= $totalEventos ?></div>
+                    <div class="legenda">Total de eventos</div>
+                </div>
+            </div>
+
+
+        </main>
+    </div>
+
+    <script src="../../js/script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+</body>
+</html>

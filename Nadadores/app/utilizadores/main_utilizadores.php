@@ -17,7 +17,7 @@ $nada = $_SESSION['user']['nome'];
 <body>
     <nav class="navbar navbar-utilizadores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Nadador: <?= $nada ?></span>
+            <span class="navbar-brand mb-0">Utilizador</span>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
         </div>
     </nav>
@@ -26,6 +26,7 @@ $nada = $_SESSION['user']['nome'];
         <aside class="sidebar-utilizadores">
             <a class="sidebar-link active" href="main_utilizadores.php">Main</a>
             <a class="sidebar-link" href="historico.php">Historico</a>
+            <a class="sidebar-link" href="perfil.php">Perfil</a>
         </aside>
 
         <main class="conteudo-utilizadores">
@@ -44,7 +45,7 @@ $nada = $_SESSION['user']['nome'];
 
                     <div class="campo-registo">
                         <label for="idade-curativo">Idade</label>
-                        <input name = idade id="idade-curativo" type="number" min="0" required>
+                        <input name = idade id="idade-curativo" type="number" min="0" max="123" required>
                     </div>
 
                     <div class="campo-registo campo-completo">
@@ -94,9 +95,13 @@ $nada = $_SESSION['user']['nome'];
                         </select>
                     </div>
 
-                    <div class="campo-registo">
-                        <label for="periodo-infantario">Período</label>
-                        <input name = periodo id="periodo-infantario" type="text" required>
+                    <div class="campo-registo campo-periodo">
+                        <label>Período</label>
+                        <div class="periodo-grupo">
+                            <input name="periodo_inicio" type="time" required><br>
+                            <span class="periodo-separador">até</span>
+                            <input name="periodo_fim" type="time" required>
+                        </div>
                     </div>
 
                     <button class="btn-registo" type="submit">Guardar</button>
@@ -118,7 +123,7 @@ $nada = $_SESSION['user']['nome'];
 
                     <div class="campo-registo">
                         <label for="idade-salvamento">Idade</label>
-                        <input name = idade id="idade-salvamento" type="number" min="0" required>
+                        <input name = idade id="idade-salvamento" type="number" min="0" max="123" required>
                     </div>
 
                     <div class="campo-registo">
