@@ -3,6 +3,7 @@ require '../include/db_connect.php';
 include "../include/session.php";
 verificar_tipo(1);
 $nada = $_SESSION['user']['nome'];
+$praias = $conn->query ("SELECT * from praias");
 ?>
 
 <!DOCTYPE html>
@@ -35,6 +36,16 @@ $nada = $_SESSION['user']['nome'];
                 <input type="hidden" name="acao" value="registrar_curativos">
                 <p class="titulo-registo">Registrar curativos</p>
                 <div id="curativos_selecionados" class="formulario-registo">
+
+                    <div class="campo-registo">
+                        <label for="genero-curativo">Praia</label>
+                        <select name = praia id="genero-curativo" required>
+                            <?php while($row = $praias->fetch_assoc()) { ?>
+                                <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+
                     <div class="campo-registo">
                         <label for="genero-curativo">Genero</label>
                         <select name = genero id="genero-curativo" required>
@@ -63,10 +74,19 @@ $nada = $_SESSION['user']['nome'];
             </form>
             </div>
             <div id= "reg2" >
+            <?php $praias = $conn->query ("SELECT * from praias"); ?>
             <form method="POST" action="guarda_ut.php">
                 <input type="hidden" name="acao" value="registrar_infantarios">
                 <p class="titulo-registo">Registrar infantarios</p>
                 <div id="infantarios_selecionados" class="formulario-registo">
+                    <div class="campo-registo">
+                        <label for="genero-curativo">Praia</label>
+                        <select name = praia id="genero-curativo" required>
+                            <?php while($row = $praias->fetch_assoc()) { ?>
+                                <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>                    
                     <div class="campo-registo">
                         <label for="nome-infantario">Nome</label>
                         <input name = nome id="nome-infantario" type="text" required>
@@ -109,10 +129,19 @@ $nada = $_SESSION['user']['nome'];
             </form>
             </div>
             <div id= "reg3" >
+            <?php $praias = $conn->query ("SELECT * from praias"); ?>
             <form method="POST" action="guarda_ut.php">
                 <input type="hidden" name="acao" value="registrar_salvamentos">
                 <p class="titulo-registo">Registrar salvamentos</p>
                 <div id="salvamentos_selecionados" class="formulario-registo">
+                    <div class="campo-registo">
+                        <label for="genero-curativo">Praia</label>
+                        <select name = praia id="genero-curativo" required>
+                            <?php while($row = $praias->fetch_assoc()) { ?>
+                                <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>                    
                     <div class="campo-registo">
                         <label for="genero-salvamento">Genero</label>
                         <select name = genero id="genero-salvamento" required>

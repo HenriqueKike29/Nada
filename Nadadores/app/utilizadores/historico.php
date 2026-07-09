@@ -10,6 +10,7 @@ $cur = $conn->query("SELECT * FROM tb_curativos WHERE UtilizadorID = $id");
 $inf = $conn->query("SELECT * FROM tb_infantarios WHERE UtilizadorID = $id");
 $sal = $conn->query("SELECT * FROM tb_salvamentos WHERE UtilizadorID = $id");
 $temEventos = false;
+$praias = $conn->query("SELECT * FROM praias");
 ?>
 
 <!DOCTYPE html>
@@ -47,7 +48,7 @@ $temEventos = false;
                     $temEventos = true;
                     $diferenca = $data->diff($dataCriacao);
                     $horasRestantes = $diferenca->h +1;
-                    echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+                    echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                }
             }
 
             while ($row = $inf->fetch_assoc()) {
@@ -58,7 +59,7 @@ $temEventos = false;
                     $temEventos = true;
                     $diferenca = $data->diff($dataCriacao);
                     $horasRestantes = $diferenca->h +1;
-                    echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+                    echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";                }
             }
 
             while ($row = $sal->fetch_assoc()) {
@@ -69,7 +70,7 @@ $temEventos = false;
                     $temEventos = true;
                     $diferenca = $data->diff($dataCriacao);
                     $horasRestantes = $diferenca->h +1;
-                    echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+                    echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";                }
             }
 
             if (!$temEventos) {
@@ -84,6 +85,15 @@ $temEventos = false;
         <form class="caixa-form" method="POST" action="editar.php" >
             <input type="hidden" name="acao" value="alterar_curativo">
             <input type="hidden" name = id id="curativo-id">
+            <div class="campo-registo">
+                <label for="genero-curativo">Praia</label>
+                <select name = praia id="praia-curativo" required>
+                    <?php while($row = $praias->fetch_assoc()) { ?>
+                        <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                    <?php } ?>
+                </select>
+            </div>
+
             <div class="campo-registo">
                 <label for="curativo-genero">Genero</label>
                 <select name = genero id="curativo-genero" required>
@@ -111,10 +121,19 @@ $temEventos = false;
     </div>
 
     <div id="caixai">
+        <?php $praias = $conn->query ("SELECT * from praias"); ?>
         <p class="caixa-titulo">Editar infantario</p>
         <form class="caixa-form" method="POST" action="editar.php">
             <input type="hidden" name="acao" value="alterar_infantario">
             <input type="hidden" name = id id="infantario-id">
+            <div class="campo-registo">
+                <label for="genero-curativo">Praia</label>
+                <select name = praia id="praia-infantario" required>
+                    <?php while($row = $praias->fetch_assoc()) { ?>
+                        <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                    <?php } ?>
+                </select>
+            </div>            
             <div class="campo-registo">
                 <label for="infantario-nome">Nome</label>
                 <input name = nome id="infantario-nome" type="text" required>
@@ -155,10 +174,19 @@ $temEventos = false;
     </div>
 
     <div id="caixas">
+        <?php $praias = $conn->query ("SELECT * from praias"); ?>
         <p class="caixa-titulo">Editar salvamento</p>
         <form  class="caixa-form" method="POST" action="editar.php">
             <input type="hidden" name="acao" value="alterar_salvamento">
             <input type="hidden" name = id id="salvamento-id">
+            <div class="campo-registo">
+                <label for="genero-curativo">Praia</label>
+                <select name = praia id="praia-salvamento" required>
+                    <?php while($row = $praias->fetch_assoc()) { ?>
+                        <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                    <?php } ?>
+                </select>
+            </div>            
             <div class="campo-registo">
                 <label for="salvamento-genero">Genero</label>
                 <select name = genero id="salvamento-genero" required>

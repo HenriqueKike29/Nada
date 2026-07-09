@@ -6,7 +6,7 @@ $utilizadorID = $_SESSION['user']['id'];
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $acao = $_POST['acao'] ?? '';
-    $praia = 'bahia';
+    $praia = $_POST['praia'];
 
     if ($acao == "registrar_curativos") {
         $genero = $_POST['genero'];

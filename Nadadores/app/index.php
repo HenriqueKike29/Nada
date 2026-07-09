@@ -1,5 +1,8 @@
 <?php 
 require 'include/db_connect.php';
+session_start();
+$_SESSION = [];
+session_destroy();
 ?>
 
 <!DOCTYPE html>

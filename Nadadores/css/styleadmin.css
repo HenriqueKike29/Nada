@@ -50,6 +50,64 @@ body {
     backdrop-filter: blur(8px);
 }
 
+.admin-subtitle {
+    margin: 0 0 14px;
+    color: #22577a;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.admin-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.admin-card-header .admin-subtitle {
+    margin: 0;
+}
+
+.admin-inline-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-inline-form input[type="text"] {
+    padding: 10px 16px;
+    border: 1px solid #cfe8f3;
+    border-radius: 999px;
+    font-size: 14px;
+    color: #17324d;
+    background-color: #ffffff;
+    box-shadow: inset 0 1px 3px rgba(34, 87, 122, 0.06);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-inline-form input[type="text"]::placeholder {
+    color: #8ea9bc;
+}
+
+.admin-inline-form input[type="text"]:focus {
+    outline: none;
+    border-color: #6fb6d9;
+    box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.25);
+}
+
+@media (max-width: 768px) {
+    .admin-card-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .admin-inline-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
 .admin-table {
     margin-bottom: 0;
 }

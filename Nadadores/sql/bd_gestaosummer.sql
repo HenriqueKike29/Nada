@@ -66,6 +66,11 @@ create table tb_imagem (
         on update cascade on delete cascade
 );
 
+create table Praias (
+    PraiaID int AUTO_INCREMENT PRIMARY KEY,
+    Nome varchar (225) not null UNIQUE,
+);
+
 DELIMITER $$
 
 CREATE TRIGGER trg_imagem_default_gestor
