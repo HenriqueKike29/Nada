@@ -9,6 +9,25 @@ $totalInfantarios = (int)$conn->query("SELECT COUNT(*) as total FROM tb_infantar
 $totalSalvamentos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_salvamentos")->fetch_assoc()['total'];
 $totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
 
+$sqlPraias = "SELECT Praia, SUM(total) as total_eventos FROM (
+    SELECT Praia, COUNT(*) as total FROM tb_curativos GROUP BY Praia
+    UNION ALL
+    SELECT Praia, COUNT(*) as total FROM tb_infantarios GROUP BY Praia
+    UNION ALL
+    SELECT Praia, COUNT(*) as total FROM tb_salvamentos GROUP BY Praia
+) as uniao
+GROUP BY Praia
+ORDER BY total_eventos DESC
+LIMIT 5";
+
+$resultPraias = $conn->query($sqlPraias);
+$labelsPraias = [];
+$dadosPraias = [];
+
+while ($row = $resultPraias->fetch_assoc()) {
+    $labelsPraias[] = $row['Praia'];
+    $dadosPraias[]   = (int)$row['total_eventos'];
+}
 
 function contarPorDia($conn, $tabela) {
     $sql = "SELECT DATE(DataCriacao) as dia, COUNT(*) as total 
@@ -131,6 +150,13 @@ foreach ($labelsNadadores as $nome) {
                     <canvas id="graficoNadador"></canvas>
                 </div>
             </div>
+
+            <div class="grafico-wrapper">
+                <h3>Top 5 praias com mais atividade</h3>
+                <div class="grafico-canvas-container">
+                    <canvas id="graficoPraias"></canvas>
+                </div>
+            </div>
         </main>
     </div>
 
@@ -146,6 +172,9 @@ foreach ($labelsNadadores as $nome) {
     const dadosCurativosNadador = <?= json_encode($dadosCurativosNadador) ?>;
     const dadosInfantariosNadador = <?= json_encode($dadosInfantariosNadador) ?>;
     const dadosSalvamentosNadador = <?= json_encode($dadosSalvamentosNadador) ?>;
+
+    const labelsPraias = <?= json_encode($labelsPraias) ?>;
+    const dadosPraias = <?= json_encode($dadosPraias) ?>;
 
     new Chart(document.getElementById('graficoTempo'), {
         type: 'line',
@@ -223,6 +252,31 @@ foreach ($labelsNadadores as $nome) {
             scales: {
                 x: { stacked: true, ticks: { maxRotation: 45, minRotation: 0 } },
                 y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('graficoPraias'), {
+        type: 'bar',
+        data: {
+            labels: labelsPraias,
+            datasets: [{
+                label: 'Total de Ocorrências',
+                data: dadosPraias,
+                backgroundColor: '#f4a261',
+                borderRadius: 5
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                x: { beginAtZero: true, ticks: { stepSize: 1 } },
+                y: { ticks: { font: { weight: 'bold' } } }
             }
         }
     });

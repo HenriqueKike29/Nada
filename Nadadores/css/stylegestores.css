@@ -257,7 +257,7 @@
 }
 
 @media (max-width: 420px) {
-            .cards-dashboard {
+    .cards-dashboard {
         gap: 8px;
     }
     .grafico-canvas-container {
