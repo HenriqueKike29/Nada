@@ -29,17 +29,23 @@ const curativoPraia = document.getElementById("praia-curativo")
 const infantarioPraia = document.getElementById("praia-infantario")
 const salvamentoPraia = document.getElementById("praia-salvamento")
 const index = document.getElementById("caixa_info")
+const ut_id = document.getElementById("ut_id")
+const ut_nome = document.getElementById("ut_nome")
+const ut_cur = document.getElementById("ut_cur")
+const ut_inf = document.getElementById("ut_inf")
+const ut_sal = document.getElementById("ut_sal")
+const ut_tot = document.getElementById("ut_tot")
 
-function ver_index(){
+function ver_index(id, nome, curativos, infantarios, salvamentos, total){
     index.style.display = "block"
     console.log(1)
+    if (ut_id) ut_id.textContent = id || ""
+    if (ut_nome) ut_nome.textContent = nome || "bahia"
+    if (ut_cur) ut_cur.textContent = curativos || ""
+    if (ut_inf) ut_inf.textContent = infantarios || ""
+    if (ut_sal) ut_sal.textContent = salvamentos || ""
+    if (ut_tot) ut_tot.textContent = total || ""
 }
-
-
-function eliminar_praia(){
-
-}
-
 
 
 if (reg1 && reg2 && reg3) {
@@ -106,4 +112,5 @@ function fecharcaixa(){
     if (cc) cc.style.display = "none"
     if (ci) ci.style.display = "none"
     if (cs) cs.style.display = "none"
+    if (index) index.style.display = "none"
 }

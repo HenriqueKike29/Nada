@@ -27,7 +27,7 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
         <aside class="sidebar-gestores">
             <a class="sidebar-link" href="main_gestores.php">Main</a>
             <a class="sidebar-link active" href="gestao_utilizadores.php">Gestao de utilizadores</a>
-            <a class="sidebar-link" href="estatisticas.php">Estatisticas</a>
+            <a class="sidebar-link" href="estatisticas.php">Ficheiros</a>
         </aside>
 
         <main class="conteudo-gestores">
@@ -44,7 +44,7 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                         </tr>
                     </thead>
                     <tbody>
-                        <tr class="linha-adicionar">
+                        <!--<tr class="linha-adicionar">
                             <td>Auto</td>
                             <td>
                                 <input type="text" class="form-control form-control-sm" placeholder="Novo nome" aria-label="Novo utilizador">
@@ -52,15 +52,22 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                             <td>
                                 <button type="button" class="btn btn-sm btn-adicionar">Adicionar</button>
                             </td>
-                        </tr>
+                        </tr>-->
                         <?php if ($ut && $ut->num_rows > 0) { ?>
                             <?php while ($row = $ut->fetch_assoc()) { ?>
                                 <tr>
                                     <td><?= $row["UtilizadorID"] ?></td>
                                     <td><?= htmlspecialchars($row["Nome"]) ?></td>
+                                    <?php
+                                    $utilizadorID = (int)$row['UtilizadorID'];
+                                    $totalCurativos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_curativos where UtilizadorID = $utilizadorID")->fetch_assoc()['total'];
+                                    $totalInfantarios = (int)$conn->query("SELECT COUNT(*) as total FROM tb_infantarios where UtilizadorID = $utilizadorID")->fetch_assoc()['total'];
+                                    $totalSalvamentos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_salvamentos where UtilizadorID = $utilizadorID")->fetch_assoc()['total'];
+                                    $totalEventos = $totalCurativos + $totalInfantarios + $totalSalvamentos;                                        
+                                    ?>
                                     <td class="acoes-gestores">
-                                        <button type="button" class="btn btn-sm btn-editar">Editar</button>
-                                        <button type="button" class="btn btn-sm btn-eliminar " onclick="ver_index()">Detalhes</button>
+                                        <!--<button type="button" class="btn btn-sm btn-editar">Editar</button>-->
+                                        <button type="button" class="btn btn-sm btn-eliminar " onclick="ver_index('<?= htmlspecialchars($row['UtilizadorID'], ENT_QUOTES) ?>', '<?= htmlspecialchars($row['Nome'], ENT_QUOTES) ?>','<?= htmlspecialchars($totalCurativos, ENT_QUOTES) ?>','<?= htmlspecialchars($totalInfantarios, ENT_QUOTES) ?>','<?= htmlspecialchars($totalSalvamentos, ENT_QUOTES) ?>','<?= htmlspecialchars($totalEventos, ENT_QUOTES) ?>')">Detalhes</button>
                                     </td>
                                 </tr>
                             <?php } ?>
@@ -74,7 +81,37 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
             </div>
             
             <div id="caixa_info">
-                <p class="caixa-titulo">Ver informação</p>
+                <div class="caixa-header">
+                    <h3 class="caixa-titulo">Detalhes do Utilizador</h3>
+                    <button type="button" class="btn-fechar-caixa" onclick="fecharcaixa()">&times;</button>
+                </div>
+                
+                <div class="caixa-corpo">
+                    <div class="info-item">
+                        <span class="info-label">ID do Utilizador:</span>
+                        <span class="info-valor" id="ut_id">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Nome:</span>
+                        <span class="info-valor" id="ut_nome">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Total Curativos:</span>
+                        <span class="info-valor" id="ut_cur">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Total Infantários:</span>
+                        <span class="info-valor" id="ut_inf">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Total Salvamentos:</span>
+                        <span class="info-valor" id="ut_sal">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Total Geral de Eventos:</span>
+                        <span class="info-valor" id="ut_tot">-</span>
+                    </div>
+                </div>
             </div>
         </main>
     </div>

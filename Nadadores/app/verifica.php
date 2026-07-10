@@ -12,7 +12,8 @@ if ($_SERVER["REQUEST_METHOD"]=="POST"){
 
         if ($name == $min['Nome'] && $password == $min['Pass']){
                 $tipo = 3;
-                iniciar_sessao($id, $nome, $tipo);
+                $estilo = 0;
+                iniciar_sessao($id, $nome, $tipo, $estilo);
                 header("location:admin/main_admin.php");
                 exit();
         }

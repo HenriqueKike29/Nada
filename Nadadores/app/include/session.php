@@ -1,5 +1,5 @@
 <?php
-function iniciar_sessao($id, $nome, $tipo) {
+function iniciar_sessao($id, $nome, $tipo, $estilo = 0) {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
@@ -9,6 +9,7 @@ function iniciar_sessao($id, $nome, $tipo) {
         'nome' => $nome
     ];
     $_SESSION['role'] = $tipo;
+    $_SESSION['estilo'] = $estilo;
 }
 
 function verificar_sessao() {

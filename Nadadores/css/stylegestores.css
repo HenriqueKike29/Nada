@@ -69,7 +69,7 @@
 
 .tabela-gestores-wrapper {
     margin-top: 20px;
-    max-width: 980px;
+    max-width: 700px;
     background-color: #ffffff;
     border: 1px solid #cfe8f3;
     border-radius: 8px;
@@ -144,9 +144,9 @@
 }
 
 .btn-eliminar {
-    background-color: #f8eaea;
-    color: #8b3a3a;
-    border: 1px solid #efcaca;
+    background-color: #8ecae6;
+    color: #ffffff;
+    border: 1px solid #8ecae6;
 }
 
 .btn-eliminar:hover {
@@ -208,12 +208,90 @@
     height: 320px;
 }
 
+/* --- CAIXA DE DETALHES (CARD MODAL RESPONSIVO) --- */
+#caixa_info {
+    display: none; /* Controlado via JS */
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 450px;
+    background-color: #ffffff;
+    border: 1px solid #cfe8f3;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(34, 87, 122, 0.15);
+    padding: 24px;
+    z-index: 1050;
+    box-sizing: border-box;
+}
 
-#caixa_info{
-    width: calc(100vw - 32px);
-    min-height: 160px;
-    padding: 16px;
-    display: none;
+.caixa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #f1f8fb;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+}
+
+.caixa-titulo {
+    margin: 0;
+    color: #22577a;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.btn-fechar-caixa {
+    background: none;
+    border: none;
+    color: #6c757d;
+    font-size: 24px;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s;
+    padding: 0;
+    margin: 0;
+}
+
+.btn-fechar-caixa:hover {
+    color: #8b3a3a;
+}
+
+.caixa-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px dashed #e9f3fb;
+    gap: 12px;
+}
+
+.info-item:last-child {
+    border-bottom: none;
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 2px solid #cfe8f3;
+    font-weight: 700;
+}
+
+.info-label {
+    color: #6c757d;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.info-valor {
+    color: #22577a;
+    font-weight: 600;
+    text-align: right;
+    word-break: break-all;
 }
 
 @media (max-width: 768px) {
@@ -254,6 +332,11 @@
     .grafico-canvas-container {
         height: 240px;
     }
+    /* Caixa Info em tablets */
+    #caixa_info {
+        width: 92%;
+        padding: 20px;
+    }
 }
 
 @media (max-width: 420px) {
@@ -262,6 +345,15 @@
     }
     .grafico-canvas-container {
           height: 200px;
+    }
+    /* Força quebra de linha em ecrãs minúsculos para não esmagar as palavras */
+    .info-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+    .info-valor {
+        text-align: left;
     }
 }
 

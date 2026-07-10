@@ -25,11 +25,11 @@ $gestor = $_SESSION['user']['nome'];
         <aside class="sidebar-gestores">
             <a class="sidebar-link" href="main_gestores.php">Main</a>
             <a class="sidebar-link" href="gestao_utilizadores.php">Gestao de utilizadores</a>
-            <a class="sidebar-link active" href="estatisticas.php">Estatisticas</a>
+            <a class="sidebar-link active" href="estatisticas.php">Ficheiros</a>
         </aside>
 
         <main class="conteudo-gestores">
-            <p class="texto-gestores">Estatisticas</p>
+            <p class="texto-gestores">Ficheiros</p>
         </main>
     </div>
 

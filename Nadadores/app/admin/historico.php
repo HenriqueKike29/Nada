@@ -1,0 +1,287 @@
+<?php
+require '../include/db_connect.php';
+include "../include/session.php";
+verificar_tipo(3);
+$nada = $_SESSION['user']['nome'];
+
+if (isset($_GET['mudar'])) {
+    $_SESSION['estilo'] = ($_SESSION['estilo'] == 1) ? 0 : 1;
+    header("location: historico.php");
+    exit();
+}
+
+$estilo = $_SESSION['estilo'];
+
+
+$data = new DateTime();
+$cur = $conn->query("SELECT * FROM tb_curativos");
+$inf = $conn->query("SELECT * FROM tb_infantarios");
+$sal = $conn->query("SELECT * FROM tb_salvamentos");
+$temEventos = false;
+$praias = $conn->query("SELECT * FROM praias");
+$flag = 1;
+function mudar(){
+    if ($_SESSION['estilo']==1){
+        $_SESSION['estilo']=0;
+        header("location:historico.php");
+    }
+    else if ($_SESSION['estilo']==0){
+        $_SESSION['estilo']=1;
+        header("location:historico.php");
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico</title>
+    <link rel="stylesheet" href="../../css/styleadmin.css">
+</head>
+<body>
+<main class="admin-page">
+    <nav class="navbar-custom">
+        <a href="main_admin.php" class="navbar-brand">Painel Admin</a>
+
+        <button class="navbar-toggle-btn" id="navToggle" aria-label="Abrir menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <div class="navbar-links" id="navLinks">
+            <a href="main_admin.php">Main</a>
+            <a href="dashboard.php">Dashboard</a>
+            <a href="historico.php">Historico</a>
+            <!--<a href="../include/logout.php">Sair</a>-->
+        </div>
+    </nav>
+
+    <section class="admin-header">
+        <div>
+            <p class="admin-kicker">admin</p>
+            <h1>Histórico</h1>
+        </div>
+        <a class="btn-admin" href="../include/logout.php">Sair</a>
+    </section>
+
+    <div class="admin-card">
+        <?php if ($estilo==1){ ?>
+        <h2 class="admin-subtitle">Eventos das últimas 24 horas</h2> <a href="historico.php?mudar=1" class="btn-admin">Mudar vista</a>
+        <?php
+        while ($row = $cur->fetch_assoc()) {
+            $dataCriacao = new DateTime($row['DataCriacao']);
+            $dataCriacao->modify('+1 day');
+            $txt = $row['Resumo_incidente'];
+            if ($dataCriacao > $data) {
+                $temEventos = true;
+                $diferenca = $data->diff($dataCriacao);
+                $horasRestantes = $diferenca->h +1;
+                echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+        }
+
+        while ($row = $inf->fetch_assoc()) {
+            $dataCriacao = new DateTime($row['DataCriacao']);
+            $dataCriacao->modify('+1 day');
+            $txt = $row['Nome'];
+            if ($dataCriacao > $data) {
+                $temEventos = true;
+                $diferenca = $data->diff($dataCriacao);
+                $horasRestantes = $diferenca->h +1;
+                echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+        }
+
+        while ($row = $sal->fetch_assoc()) {
+            $dataCriacao = new DateTime($row['DataCriacao']);
+            $dataCriacao->modify('+1 day');
+            $txt = $row['Breve_descricao'];
+            if ($dataCriacao > $data) {
+                $temEventos = true;
+                $diferenca = $data->diff($dataCriacao);
+                $horasRestantes = $diferenca->h +1;
+                echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+        }
+
+        if (!$temEventos) {
+            echo "<p class='item-historico'>Não existem eventos nas últimas 24 horas.</p>";
+        }
+        ?>
+        <?php } else {?>
+                <h2 class="admin-subtitle">Todos os Eventos</h2> <a href="historico.php?mudar=1" class="btn-admin">Mudar vista</a>
+                <div>
+                    <input type="date">
+                    <button>procurar</button>
+                </div>
+        <?php
+        while ($row = $cur->fetch_assoc()) {
+            $dataCriacao = new DateTime($row['DataCriacao']);
+            $txt = $row['Resumo_incidente'];            
+            $temEventos = true;
+            $diferenca = $data->diff($dataCriacao);
+            $dataFormatada = $dataCriacao->format('d/m/Y');
+            echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . " <span>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+
+        while ($row = $inf->fetch_assoc()) {
+            $dataCriacao = new DateTime($row['DataCriacao']);
+            $txt = $row['Nome'];        
+            $temEventos = true;
+            $diferenca = $data->diff($dataCriacao);
+            $dataFormatada = $dataCriacao->format('d/m/Y');
+            echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+        
+
+        while ($row = $sal->fetch_assoc()) {
+            $dataCriacao = new DateTime($row['DataCriacao']);
+            $txt = $row['Breve_descricao'];            
+            $temEventos = true;
+            $diferenca = $data->diff($dataCriacao);
+            $dataFormatada = $dataCriacao->format('d/m/Y');
+            echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+        
+
+        if (!$temEventos) {
+            echo "<p class='item-historico'>Não existem eventos.</p>";
+        }
+        ?>
+        <?php }?>
+    </div>
+
+<div id="caixac">
+    <p class="caixa-titulo">Editar curativo</p>
+    <form class="caixa-form" method="POST" action="editar.php" >
+        <input type="hidden" name="acao" value="alterar_curativo">
+        <input type="hidden" name = id id="curativo-id">
+        <div class="campo-registo">
+            <label for="genero-curativo">Praia</label>
+            <select name = praia id="praia-curativo" required>
+                <?php while($row = $praias->fetch_assoc()) { ?>
+                    <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                <?php } ?>
+            </select>
+        </div>
+
+        <div class="campo-registo">
+            <label for="curativo-genero">Genero</label>
+            <select name = genero id="curativo-genero" required>
+                <option value="M">M</option>
+                <option value="F">F</option>
+            </select>
+        </div>
+        <div class="campo-registo">
+            <label for="curativo-idade">Idade</label>
+            <input name = idade id="curativo-idade" type="number" min="0" max="123" required>
+        </div>
+        <div class="campo-registo">
+            <label for="curativo-resumo">Resumo do incidente</label>
+            <input name = resumo id="curativo-resumo" type="text" required>
+        </div>
+        <div class="campo-registo">
+            <label for="curativo-material">Material utilizado</label>
+            <input name = material id="curativo-material" type="text" required>
+        </div>        
+        <div class="botoes-caixa">
+            <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+            <button class="btn-guardar" type="submit">Guardar</button>
+        </div>
+    </form>
+</div>
+
+<div id="caixai">
+    <?php $praias = $conn->query ("SELECT * from praias"); ?>
+    <p class="caixa-titulo">Editar infantario</p>
+    <form class="caixa-form" method="POST" action="editar.php">
+        <input type="hidden" name="acao" value="alterar_infantario">
+        <input type="hidden" name = id id="infantario-id">
+        <div class="campo-registo">
+            <label for="genero-curativo">Praia</label>
+            <select name = praia id="praia-infantario" required>
+                <?php while($row = $praias->fetch_assoc()) { ?>
+                    <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                <?php } ?>
+            </select>
+        </div>            
+        <div class="campo-registo">
+            <label for="infantario-nome">Nome</label>
+            <input name = nome id="infantario-nome" type="text" required>
+        </div>
+        <div class="campo-registo">
+            <label for="infantario-criancas">N de criancas</label>
+            <input name = criancas id="infantario-criancas" type="number" min="0" required>
+        </div>
+        <div class="campo-registo">
+            <label for="infantario-educadores">N de Educadores</label>
+            <input name = educadores id="infantario-educadores" type="number" min="0" required>
+        </div>
+        <div class="campo-registo">
+            <label for="frequencia-infantario">Frequência</label>
+            <select name = frequencia id="frequencia-infantario" required>
+                <option value="Diariamente">Diariamente</option>
+                <option value="A cada 2 dias">A cada 2 dias</option>
+                <option value="A cada 3 dias">A cada 3 dias</option>
+                <option value="A cada 5 dias">A cada 5 dias</option>
+                <option value="semanal">A cada semana</option>
+                <option value="A cada 2 semanas">A cada 2 semanas</option>
+                <option value="Mensalmente">Mensalmente</option>
+            </select>
+        </div>
+        <div class="campo-registo campo-periodo">
+            <label>Período</label>
+            <div class="periodo-grupo">
+                <input name="periodo_inicio" id="infantario-periodo-inicio" type="time" required>
+                <span class="periodo-separador">até</span>
+                <input name="periodo_fim" id="infantario-periodo-fim" type="time" required>
+            </div>
+        </div>
+        <div class="botoes-caixa">
+            <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+            <button class="btn-guardar" type="submit">Guardar</button>
+        </div>
+    </form>
+</div>
+
+<div id="caixas">
+    <?php $praias = $conn->query ("SELECT * from praias"); ?>
+    <p class="caixa-titulo">Editar salvamento</p>
+    <form  class="caixa-form" method="POST" action="editar.php">
+        <input type="hidden" name="acao" value="alterar_salvamento">
+        <input type="hidden" name = id id="salvamento-id">
+        <div class="campo-registo">
+            <label for="genero-curativo">Praia</label>
+            <select name = praia id="praia-salvamento" required>
+                <?php while($row = $praias->fetch_assoc()) { ?>
+                    <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                <?php } ?>
+            </select>
+        </div>            
+        <div class="campo-registo">
+            <label for="salvamento-genero">Genero</label>
+            <select name = genero id="salvamento-genero" required>
+                <option value="M">M</option>
+                <option value="F">F</option>
+            </select>
+        </div>
+        <div class="campo-registo">
+            <label for="salvamento-idade">Idade</label>
+            <input name = idade id="salvamento-idade" type="number" min="0" max="123" required>
+        </div>
+        <div class="campo-registo">
+            <label for="salvamento-hora">Hora</label>
+            <input name = hora id="salvamento-hora" type="time" required>
+        </div>
+        <div class="campo-registo">
+            <label for="salvamento-descricao">Breve descricao da ocorrencia</label>
+            <input name = descricao id="salvamento-descricao" type="text" required>
+        </div>
+        <div class="botoes-caixa">
+            <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+            <button class="btn-guardar" type="submit">Guardar</button>
+        </div>
+    </form>
+</div>
+
+<script src="../../js/adminscript.js"></script>
+<script src="../../js/script.js"></script>
+</body>
+</html>

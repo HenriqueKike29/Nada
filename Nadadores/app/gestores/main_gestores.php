@@ -112,7 +112,7 @@ foreach ($labelsNadadores as $nome) {
         <aside class="sidebar-gestores">
             <a class="sidebar-link active" href="main_gestores.php">Main</a>
             <a class="sidebar-link" href="gestao_utilizadores.php">Gestao de utilizadores</a>
-            <a class="sidebar-link" href="estatisticas.php">Estatisticas</a>
+            <a class="sidebar-link" href="estatisticas.php">Ficheiros</a>
         </aside>
 
         <main class="conteudo-gestores">
