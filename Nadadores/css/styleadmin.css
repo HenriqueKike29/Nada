@@ -147,6 +147,33 @@ body {
     color: #22577a;
 }
 
+.admin-subtitle + .btn-admin {
+    margin-left: 10px;
+}
+
+.historico-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.historico-toolbar .admin-subtitle {
+    margin: 0;
+}
+
+.historico-toolbar .form-procura-data {
+    margin: 0 0 0 auto;
+}
+
+@media (max-width: 768px) {
+    .historico-toolbar .form-procura-data {
+        margin-left: 0;
+        width: 100%;
+    }
+}
+
 @media (max-width: 768px) {
     .admin-page {
         padding: 20px 12px 28px;
@@ -368,6 +395,85 @@ body {
         height: 240px;
     }
 }
+/* --- Form de procura por data (histórico) --- */
+.form-procura-data {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 18px;
+    padding: 14px 16px;
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid #cfe8f3;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(34, 87, 122, 0.08);
+}
+
+.form-procura-data input[type="date"] {
+    min-height: 42px;
+    padding: 8px 14px;
+    color: #17324d;
+    background-color: #ffffff;
+    border: 1px solid #cfe8f3;
+    border-radius: 999px;
+    box-shadow: inset 0 1px 3px rgba(34, 87, 122, 0.06);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-procura-data input[type="date"]:focus {
+    border-color: #6fb6d9;
+    box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.25);
+}
+
+.btn-procurar,
+.btn-limpar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid #cfe8f3;
+    transition: background-color 0.15s ease;
+}
+
+.btn-procurar {
+    color: #ffffff;
+    background-color: #22577a;
+    border-color: #22577a;
+    box-shadow: 0 8px 20px rgba(34, 87, 122, 0.18);
+}
+
+.btn-procurar:hover {
+    background-color: #1b4763;
+}
+
+.btn-limpar {
+    color: #22577a;
+    background-color: #e9f3fb;
+}
+
+.btn-limpar:hover {
+    background-color: #d9eaf6;
+}
+
+@media (max-width: 768px) {
+    .form-procura-data {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+    }
+
+    .form-procura-data input[type="date"],
+    .btn-procurar,
+    .btn-limpar {
+        width: 100%;
+    }
+}
+
 /* --- Histórico (lista de eventos das últimas 24h) --- */
 .item-historico {
     display: flex;

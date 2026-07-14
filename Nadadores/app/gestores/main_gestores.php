@@ -66,7 +66,6 @@ function contarPorNadador($conn, $tabela) {
     $sql = "SELECT gu.Nome as nome, COUNT(t.UtilizadorID) as total
             FROM gestores_utilizadores gu
             LEFT JOIN $tabela t ON t.UtilizadorID = gu.UtilizadorID
-            WHERE gu.Cargo = 1
             GROUP BY gu.UtilizadorID, gu.Nome
             ORDER BY gu.Nome";
     $result = $conn->query($sql);
@@ -110,8 +109,10 @@ foreach ($labelsNadadores as $nome) {
 
     <div class="layout-gestores">
         <aside class="sidebar-gestores">
-            <a class="sidebar-link active" href="main_gestores.php">Main</a>
+            <a class="sidebar-link" href="inserir.php">Main</a>
+            <a class="sidebar-link active" href="main_gestores.php">Dashboard</a>
             <a class="sidebar-link" href="gestao_utilizadores.php">Gestao de utilizadores</a>
+            <a class="sidebar-link" href="historico.php">Historico</a>
             <a class="sidebar-link" href="estatisticas.php">Ficheiros</a>
         </aside>
 

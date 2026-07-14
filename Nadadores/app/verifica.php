@@ -13,7 +13,9 @@ if ($_SERVER["REQUEST_METHOD"]=="POST"){
         if ($name == $min['Nome'] && $password == $min['Pass']){
                 $tipo = 3;
                 $estilo = 0;
-                iniciar_sessao($id, $nome, $tipo, $estilo);
+                $data_procura = 0;
+                $ut ="";
+                iniciar_sessao($id, $nome, $tipo, $estilo, $data_procura, $ut);
                 header("location:admin/main_admin.php");
                 exit();
         }
@@ -31,7 +33,7 @@ if ($_SERVER["REQUEST_METHOD"]=="POST"){
             else if ($row['Cargo'] == 2){
                 $tipo = 2;
                 iniciar_sessao($id, $nome, $tipo);
-                header("location:gestores/main_gestores.php");
+                header("location:gestores/inserir.php");
                 exit();
             }
         }

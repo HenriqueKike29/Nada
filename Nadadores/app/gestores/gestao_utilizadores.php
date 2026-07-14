@@ -25,8 +25,10 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
 
     <div class="layout-gestores">
         <aside class="sidebar-gestores">
-            <a class="sidebar-link" href="main_gestores.php">Main</a>
+            <a class="sidebar-link" href="inserir.php">Main</a>
+            <a class="sidebar-link" href="main_gestores.php">Dashboard</a>
             <a class="sidebar-link active" href="gestao_utilizadores.php">Gestao de utilizadores</a>
+            <a class="sidebar-link" href="historico.php">Historico</a>
             <a class="sidebar-link" href="estatisticas.php">Ficheiros</a>
         </aside>
 
