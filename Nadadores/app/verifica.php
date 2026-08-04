@@ -11,6 +11,7 @@ if ($_SERVER["REQUEST_METHOD"]=="POST"){
         $min = $ad->fetch_assoc();
 
         if ($name == $min['Nome'] && $password == $min['Pass']){
+                $id = 0;
                 $tipo = 3;
                 $estilo = 0;
                 $data_procura = 0;

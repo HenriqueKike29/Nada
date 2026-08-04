@@ -100,32 +100,26 @@ foreach ($labelsNadadores as $nome) {
     <link rel="stylesheet" href="../../css/styleadmin.css">
 </head>
 <body>
-<main class="admin-page">
-    <nav class="navbar-custom">
-        <a href="main_admin.php" class="navbar-brand">Painel Admin</a>
+<nav class="admin-topbar">
+    <span class="admin-topbar-brand">Painel Admin</span>
+    <a class="btn-admin" href="../include/logout.php">Sair</a>
+</nav>
 
-        <button class="navbar-toggle-btn" id="navToggle" aria-label="Abrir menu">
-            <span></span>
-            <span></span>
-            <span></span>
-        </button>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <a class="admin-sidebar-link active" href="dashboard.php">Dashboard</a>
+        <a class="admin-sidebar-link" href="lista_ut.php">Utilizadores</a>
+        <a class="admin-sidebar-link" href="lista_praia.php">Praias</a>
+        <a class="admin-sidebar-link" href="lista_mat.php">Materiais</a>
+        <a class="admin-sidebar-link" href="historico.php">Histórico</a>
+    </aside>
 
-        <div class="navbar-links" id="navLinks">
-            <a href="dashboard.php">Dashboard</a>
-            <a href="lista_ut.php">Utilizadores</a>
-            <a href="lista_praia.php">Praias</a>
-            <a href="lista_mat.php">Materiais</a>
-            <a href="historico.php">Historico</a>
-            <!--<a href="../include/logout.php">Sair</a>-->
-        </div>
-    </nav>
-
+    <main class="admin-content">
     <section class="admin-header">
         <div>
             <p class="admin-kicker">admin</p>
             <h1>Dashboard</h1>
         </div>
-        <a class="btn-admin" href="../include/logout.php">Sair</a>
     </section>
 
     <div class="cards-dashboard">
@@ -167,7 +161,8 @@ foreach ($labelsNadadores as $nome) {
             <canvas id="graficoPraias"></canvas>
         </div>
     </div>
-</main>
+    </main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="../../js/adminscript.js"></script>
