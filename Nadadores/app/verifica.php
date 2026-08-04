@@ -15,8 +15,9 @@ if ($_SERVER["REQUEST_METHOD"]=="POST"){
                 $estilo = 0;
                 $data_procura = 0;
                 $ut ="";
-                iniciar_sessao($id, $nome, $tipo, $estilo, $data_procura, $ut);
-                header("location:admin/main_admin.php");
+                $cis = "";
+                iniciar_sessao($id, $nome, $tipo, $estilo, $data_procura, $ut, $cis);
+                header("location:admin/dashboard.php");
                 exit();
         }
 
@@ -33,7 +34,7 @@ if ($_SERVER["REQUEST_METHOD"]=="POST"){
             else if ($row['Cargo'] == 2){
                 $tipo = 2;
                 iniciar_sessao($id, $nome, $tipo);
-                header("location:gestores/inserir.php");
+                header("location:gestores/main_gestores.php");
                 exit();
             }
         }

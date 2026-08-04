@@ -18,18 +18,19 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
 <body>
     <nav class="navbar navbar-gestores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Gestor: <?= $gestor ?></span>
+            <span class="navbar-brand mb-0">Gestor</span>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
         </div>
     </nav>
 
     <div class="layout-gestores">
         <aside class="sidebar-gestores">
-            <a class="sidebar-link" href="inserir.php">Main</a>
-            <a class="sidebar-link" href="main_gestores.php">Dashboard</a>
-            <a class="sidebar-link active" href="gestao_utilizadores.php">Gestao de utilizadores</a>
+            <a class="sidebar-link" href="main_gestores.php">Main</a>
+            <a class="sidebar-link" href="Insercao/inserir_curativos.php">Curativos</a>
+            <a class="sidebar-link" href="Insercao/inserir_infantarios.php">Infantarios</a>
+            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php">Salvamentos</a> 
             <a class="sidebar-link" href="historico.php">Historico</a>
-            <a class="sidebar-link" href="estatisticas.php">Ficheiros</a>
+            <a class="sidebar-link active" href="gestao_utilizadores.php">Utilizadores</a>
         </aside>
 
         <main class="conteudo-gestores">

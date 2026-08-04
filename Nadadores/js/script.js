@@ -12,14 +12,13 @@ const curativoId = document.getElementById("curativo-id")
 const curativoGenero = document.getElementById("curativo-genero")
 const curativoIdade = document.getElementById("curativo-idade")
 const curativoResumo = document.getElementById("curativo-resumo")
-const curativoMaterial = document.getElementById("curativo-material")
+const curativoHora = document.getElementById("curativo-hora")
 const infantarioId = document.getElementById("infantario-id")
 const infantarioNome = document.getElementById("infantario-nome")
 const infantarioCriancas = document.getElementById("infantario-criancas")
 const infantarioEducadores = document.getElementById("infantario-educadores")
 const infantarioFrequencia = document.getElementById("frequencia-infantario")
-const infantarioPeriodoInicio = document.getElementById("infantario-periodo-inicio")
-const infantarioPeriodoFim = document.getElementById("infantario-periodo-fim")
+const infantarioPeriodo = document.getElementById("infantario-periodo")
 const salvamentoId = document.getElementById("salvamento-id")
 const salvamentoGenero = document.getElementById("salvamento-genero")
 const salvamentoIdade = document.getElementById("salvamento-idade")
@@ -35,6 +34,57 @@ const ut_cur = document.getElementById("ut_cur")
 const ut_inf = document.getElementById("ut_inf")
 const ut_sal = document.getElementById("ut_sal")
 const ut_tot = document.getElementById("ut_tot")
+const butao_material = document.getElementById("butao_material")
+
+let lista_material = []
+let lista_quantidade = []
+
+let cont=0;
+function listas() {
+    const select_material = document.getElementById("material-curativo")
+    const input_quantidade = document.getElementById("material_quantidade")
+    const corpoTabela = document.getElementById("lista_materiais_corpo")
+    const totalContador = document.getElementById("total_contador")
+
+    if (select_material.reportValidity() && input_quantidade.reportValidity()) { 
+        const nome = select_material.value.trim()
+        const qtd = input_quantidade.value.trim()
+        lista_material.push(nome)
+        lista_quantidade.push(qtd)
+
+        if (qtd != ""){
+            document.getElementById("lista_materiais_json").value = JSON.stringify(lista_material)
+            document.getElementById("lista_quantidades_json").value = JSON.stringify(lista_quantidade)
+
+            const tr = document.createElement("tr")
+            tr.innerHTML = `
+                <input type="hidden" name="material_${cont}" value="${nome}">
+                <input type="hidden" name="quantidade_${cont}" value="${qtd}">
+                <td>${nome} (Qtd: ${qtd})</td>
+                <td class="text-end">
+                    <button type="button" class="btn-admin btn-admin-sm">Eliminar</button>
+                </td>
+            `
+            cont+=1
+            tr.querySelector("button").addEventListener("click", function() {
+                const index = Array.from(corpoTabela.children).indexOf(tr)
+                cont-=1
+                lista_material.splice(index, 1)
+                lista_quantidade.splice(index, 1)
+
+                document.getElementById("lista_materiais_json").value = JSON.stringify(lista_material)
+                document.getElementById("lista_quantidades_json").value = JSON.stringify(lista_quantidade)
+                document.getElementById("total_contador").value = cont
+                tr.remove()
+            })
+
+            corpoTabela.appendChild(tr)
+            if (totalContador) totalContador.value = cont
+
+            input_quantidade.value = ""
+        }
+    }
+}
 
 function ver_index(id, nome, curativos, infantarios, salvamentos, total){
     index.style.display = "block"
@@ -66,17 +116,85 @@ if (reg1 && reg2 && reg3) {
     })
 }
 
-function selecionacaixa1(id, praia, genero, idade, resumo, material){
+function selecionacaixa1(id, praia, genero, idade, resumo, materiaisJson, hora){
     if (!cc) return
     if (curativoId) curativoId.value = id || ""
     if (curativoPraia) curativoPraia.value = praia || "Bahia"
     if (curativoGenero) curativoGenero.value = genero || "M"
     if (curativoIdade) curativoIdade.value = idade || ""
     if (curativoResumo) curativoResumo.value = resumo || ""
-    if (curativoMaterial) curativoMaterial.value = material || ""
+    if (curativoHora) curativoHora.value = hora || ""
+    carregarMateriaisEdit(materiaisJson)
     cc.style.display = "block"
     ci.style.display = "none"
     cs.style.display = "none"
+}
+
+let lista_material_edit = []
+let lista_quantidade_edit = []
+let cont_edit = 0
+
+function listasEdit() {
+    const select_material = document.getElementById("material-curativo-edit")
+    const input_quantidade = document.getElementById("material_quantidade_edit")
+
+    if (select_material.reportValidity() && input_quantidade.reportValidity()) {
+        const nome = select_material.value.trim()
+        const qtd = input_quantidade.value.trim()
+        adicionarLinhaMaterialEdit(nome, qtd)
+        input_quantidade.value = ""
+    }
+}
+
+function adicionarLinhaMaterialEdit(nome, qtd) {
+    const corpoTabela = document.getElementById("lista_materiais_corpo_edit")
+
+    lista_material_edit.push(nome)
+    lista_quantidade_edit.push(qtd)
+
+    document.getElementById("lista_materiais_json_edit").value = JSON.stringify(lista_material_edit)
+    document.getElementById("lista_quantidades_json_edit").value = JSON.stringify(lista_quantidade_edit)
+
+    const tr = document.createElement("tr")
+    tr.innerHTML = `
+        <td>${nome} (Qtd: ${qtd})</td>
+        <td class="text-end">
+            <button type="button" class="btn-admin btn-admin-sm">Eliminar</button>
+        </td>
+    `
+    cont_edit += 1
+
+    tr.querySelector("button").addEventListener("click", function() {
+        const index = Array.from(corpoTabela.children).indexOf(tr)
+        cont_edit -= 1
+        lista_material_edit.splice(index, 1)
+        lista_quantidade_edit.splice(index, 1)
+
+        document.getElementById("lista_materiais_json_edit").value = JSON.stringify(lista_material_edit)
+        document.getElementById("lista_quantidades_json_edit").value = JSON.stringify(lista_quantidade_edit)
+        document.getElementById("total_contador_edit").value = cont_edit
+        tr.remove()
+    })
+
+    corpoTabela.appendChild(tr)
+    document.getElementById("total_contador_edit").value = cont_edit
+}
+
+function carregarMateriaisEdit(materiaisJson) {
+    lista_material_edit = []
+    lista_quantidade_edit = []
+    cont_edit = 0
+    const corpoTabela = document.getElementById("lista_materiais_corpo_edit")
+    if (corpoTabela) corpoTabela.innerHTML = ""
+
+    let lista = []
+    try {
+        lista = JSON.parse(materiaisJson || "[]")
+    } catch (e) {
+        lista = []
+    }
+
+    lista.forEach(item => adicionarLinhaMaterialEdit(item.material, item.quantidade))
 }
 function selecionacaixa2(id, praia, nome, criancas, educadores, frequencia, periodo){
     if (!ci) return
@@ -86,10 +204,16 @@ function selecionacaixa2(id, praia, nome, criancas, educadores, frequencia, peri
     if (infantarioCriancas) infantarioCriancas.value = criancas || ""
     if (infantarioEducadores) infantarioEducadores.value = educadores || ""
     if (infantarioFrequencia) infantarioFrequencia.value = frequencia || "Mensalmente"
-
-    const partes = (periodo || "").split("-")
-    if (infantarioPeriodoInicio) infantarioPeriodoInicio.value = partes[0] || ""
-    if (infantarioPeriodoFim) infantarioPeriodoFim.value = partes[1] || ""
+    if (infantarioPeriodo) {
+        const valorValido = Array.from(infantarioPeriodo.options).some(opt => opt.value === periodo)
+        if (periodo && !valorValido) {
+            const optAntiga = document.createElement("option")
+            optAntiga.value = periodo
+            optAntiga.textContent = periodo + " (valor antigo, escolhe um novo período)"
+            infantarioPeriodo.appendChild(optAntiga)
+        }
+        infantarioPeriodo.value = periodo || "Manhã"
+    }
 
     cc.style.display = "none"
     ci.style.display = "block"

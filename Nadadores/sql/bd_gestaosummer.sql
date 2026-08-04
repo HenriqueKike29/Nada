@@ -19,7 +19,6 @@ create table tb_curativos (
     Genero ENUM('M', 'F') not null,
     Idade int not null,
     Resumo_incidente varchar(225) not null,
-    Material_utilizado varchar(225) not null,
     UtilizadorID int not null,
     DataCriacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     constraint fk_curativo
@@ -34,7 +33,7 @@ create table tb_infantarios (
     Numero_kids int not null,
     Numero_educadores varchar(20),
     Frequência varchar(255) not null,
-    Periodo varchar(6),
+    Periodo varchar(20),
     UtilizadorID int not null,
     DataCriacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     constraint fk_infantario
@@ -68,7 +67,23 @@ create table tb_imagem (
 
 create table Praias (
     PraiaID int AUTO_INCREMENT PRIMARY KEY,
-    Nome varchar (225) not null UNIQUE,
+    Nome varchar (225) not null UNIQUE
+);
+
+create table Materiais (
+    MateriaisID int AUTO_INCREMENT PRIMARY KEY,
+    Nome varchar (225) not null UNIQUE
+);
+
+create table tb_material (
+    MaterialID int auto_increment primary key,
+    Quantidade int not null,
+    UtilizadorID int not null,
+    tb_curativosID int not null,
+    material varchar(225) not null,
+
+    foreign key (tb_curativosID) references tb_curativos (tb_curativosID)
+        on update cascade on delete cascade
 );
 
 DELIMITER $$

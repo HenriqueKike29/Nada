@@ -34,9 +34,11 @@ $totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
 
     <div class="layout-utilizadores">
         <aside class="sidebar-utilizadores">
-            <a class="sidebar-link" href="main_utilizadores.php">Main</a>
+            <a class="sidebar-link" href="main_utilizadores.php">Dashboard</a>
+            <a class="sidebar-link" href="Insercao/inserir_curativos.php">Curativos</a>
+            <a class="sidebar-link" href="Insercao/inserir_infantarios.php">Infantarios</a>
+            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php">Salvamentos</a> 
             <a class="sidebar-link" href="historico.php">Historico</a>
-            <a class="sidebar-link active" href="perfil.php">Perfil</a>
         </aside>
 
         <main class="conteudo-utilizadores perfil-conteudo">

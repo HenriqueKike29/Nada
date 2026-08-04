@@ -1,0 +1,82 @@
+<?php
+require '../../include/db_connect.php';
+include "../../include/session.php";
+verificar_tipo(1);
+$nada = $_SESSION['user']['nome'];
+$praias = $conn->query ("SELECT * from praias");
+?>
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Utilizadores</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="../../../css/styleutilizadores.css">
+</head>
+<body>
+    <nav class="navbar navbar-utilizadores">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0">Utilizador</span>
+            <a class="btn btn-navbar" href="../../include/logout.php">Sair</a>
+        </div>
+    </nav>
+
+    <div class="layout-utilizadores">
+        <aside class="sidebar-utilizadores">
+            <a class="sidebar-link" href="../main_utilizadores.php">Dashboard</a>
+            <a class="sidebar-link" href="inserir_curativos.php">Curativos</a>
+            <a class="sidebar-link" href="inserir_infantarios.php">Infantarios</a>
+            <a class="sidebar-link active" href="inserir_salvamentos.php">Salvamentos</a>
+            <a class="sidebar-link" href="../historico.php">Historico</a>
+        </aside>
+
+        <main class="conteudo-utilizadores">
+            <div id= "reg3" >
+            <?php $praias = $conn->query ("SELECT * from praias"); ?>
+            <form method="POST" action="guarda_ut.php">
+                <input type="hidden" name="acao" value="registrar_salvamentos">
+                <p class="titulo-registo">Registrar salvamentos</p>
+                <div id="salvamentos_selecionados" class="formulario-registo">
+                    <div class="campo-registo">
+                        <label for="genero-curativo">Praia</label>
+                        <select name = praia id="genero-curativo" required>
+                            <?php while($row = $praias->fetch_assoc()) { ?>
+                                <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>                    
+                    <div class="campo-registo">
+                        <label for="genero-salvamento">Genero</label>
+                        <select name = genero id="genero-salvamento" required>
+                            <option value="M">M</option>
+                            <option value="F">F</option>
+                        </select>
+                    </div>
+
+                    <div class="campo-registo">
+                        <label for="idade-salvamento">Idade</label>
+                        <input name = idade id="idade-salvamento" type="number" min="0" max="123" required>
+                    </div>
+
+                    <div class="campo-registo">
+                        <label for="hora-salvamento">Hora</label>
+                        <input name = hora id="hora-salvamento" type="time" required>
+                    </div>
+
+                    <div class="campo-registo campo-completo">
+                        <label for="descricao-salvamento">Breve descricao da ocorrencia</label>
+                        <input name = descricao id="descricao-salvamento" type="text" required>
+                    </div>
+
+                    <button class="btn-registo" type="submit">Guardar</button>
+                </div>
+            </form>
+            </div>
+        </main>
+    </div>
+<script src="../../../js/script.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+</body>
+</html>

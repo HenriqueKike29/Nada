@@ -111,8 +111,10 @@ foreach ($labelsNadadores as $nome) {
         </button>
 
         <div class="navbar-links" id="navLinks">
-            <a href="main_admin.php">Main</a>
             <a href="dashboard.php">Dashboard</a>
+            <a href="lista_ut.php">Utilizadores</a>
+            <a href="lista_praia.php">Praias</a>
+            <a href="lista_mat.php">Materiais</a>
             <a href="historico.php">Historico</a>
             <!--<a href="../include/logout.php">Sair</a>-->
         </div>

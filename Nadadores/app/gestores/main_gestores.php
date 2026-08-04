@@ -109,11 +109,12 @@ foreach ($labelsNadadores as $nome) {
 
     <div class="layout-gestores">
         <aside class="sidebar-gestores">
-            <a class="sidebar-link" href="inserir.php">Main</a>
-            <a class="sidebar-link active" href="main_gestores.php">Dashboard</a>
-            <a class="sidebar-link" href="gestao_utilizadores.php">Gestao de utilizadores</a>
+            <a class="sidebar-link active" href="main_gestores.php">Main</a>
+            <a class="sidebar-link" href="Insercao/inserir_curativos.php">Curativos</a>
+            <a class="sidebar-link" href="Insercao/inserir_infantarios.php">Infantarios</a>
+            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php">Salvamentos</a> 
             <a class="sidebar-link" href="historico.php">Historico</a>
-            <a class="sidebar-link" href="estatisticas.php">Ficheiros</a>
+            <a class="sidebar-link" href="gestao_utilizadores.php">Utilizadores</a>
         </aside>
 
         <main class="conteudo-gestores">

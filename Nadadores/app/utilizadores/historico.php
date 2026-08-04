@@ -11,6 +11,7 @@ $inf = $conn->query("SELECT * FROM tb_infantarios WHERE UtilizadorID = $id");
 $sal = $conn->query("SELECT * FROM tb_salvamentos WHERE UtilizadorID = $id");
 $temEventos = false;
 $praias = $conn->query("SELECT * FROM praias");
+$materiais = $conn->query("SELECT * FROM materiais");
 ?>
 
 <!DOCTYPE html>
@@ -32,9 +33,11 @@ $praias = $conn->query("SELECT * FROM praias");
 
     <div class="layout-utilizadores">
         <aside class="sidebar-utilizadores">
-            <a class="sidebar-link" href="main_utilizadores.php">Main</a>
+            <a class="sidebar-link" href="main_utilizadores.php">Dashboard</a>
+            <a class="sidebar-link" href="Insercao/inserir_curativos.php">Curativos</a>
+            <a class="sidebar-link" href="Insercao/inserir_infantarios.php">Infantarios</a>
+            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php">Salvamentos</a> 
             <a class="sidebar-link active" href="historico.php">Historico</a>
-            <a class="sidebar-link" href="perfil.php">Perfil</a>
         </aside>
 
         <main class="conteudo-utilizadores historico-conteudo">
@@ -45,11 +48,20 @@ $praias = $conn->query("SELECT * FROM praias");
                 $dataCriacao->modify('+1 day');
                 $txt = $row['Resumo_incidente'];
                 $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
+
+                // Materiais associados a este curativo
+                $matRes = $conn->query("SELECT material, Quantidade FROM tb_material WHERE tb_curativosID = " . (int)$row['tb_curativosID']);
+                $materiaisCurativo = [];
+                while ($m = $matRes->fetch_assoc()) {
+                    $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
+                }
+                $materiaisJson = json_encode($materiaisCurativo);
+
                 if ($dataCriacao > $data) {
                     $temEventos = true;
                     $diferenca = $data->diff($dataCriacao);
                     $horasRestantes = $diferenca->h +1;
-                    echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";            }
+                    echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></p>";            }
             }
             while ($row = $inf->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
@@ -108,13 +120,37 @@ $praias = $conn->query("SELECT * FROM praias");
                 <input name = idade id="curativo-idade" type="number" min="0" max="123" required>
             </div>
             <div class="campo-registo">
-                <label for="curativo-resumo">Resumo do incidente</label>
-                <input name = resumo id="curativo-resumo" type="text" required>
+                <label for="curativo-hora">Hora</label>
+                <input name = hora id="curativo-hora" type="time" required>
             </div>
             <div class="campo-registo">
-                <label for="curativo-material">Material utilizado</label>
-                <input name = material id="curativo-material" type="text" required>
+                <label for="curativo-resumo">Resumo do incidente</label>
+                <input name = resumo id="curativo-resumo" type="text" required>
             </div> 
+            <input type="hidden" name="lista_materiais_json" id="lista_materiais_json_edit" value="[]">
+            <input type="hidden" name="lista_quantidades_json" id="lista_quantidades_json_edit" value="[]">
+
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <div class="campo-registo">
+                        <label for="material-curativo-edit">Material utilizado</label>
+                        <select id="material-curativo-edit" required>
+                            <?php $materiais->data_seek(0); while($row = $materiais->fetch_assoc()) { ?>
+                                <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                    <input type="number" id="material_quantidade_edit" placeholder="quantidade" step ="1" min=0>
+                    <button type="button" class="btn-admin-add" onclick="listasEdit()">Adicionar</button>
+                </div>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <tbody id="lista_materiais_corpo_edit"></tbody>
+                    </table>
+                </div>
+            </div>
+            <input type="hidden" name="total_contador" id="total_contador_edit" value="0">
             <div class="botoes-caixa">
                 <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
                 <button class="btn-guardar" type="submit">Guardar</button>
@@ -160,13 +196,13 @@ $praias = $conn->query("SELECT * FROM praias");
                     <option value="Mensalmente">Mensalmente</option>
                 </select>
             </div>
-            <div class="campo-registo campo-periodo">
-                <label>Período</label>
-                <div class="periodo-grupo">
-                    <input name="periodo_inicio" id="infantario-periodo-inicio" type="time" required>
-                    <span class="periodo-separador">até</span>
-                    <input name="periodo_fim" id="infantario-periodo-fim" type="time" required>
-                </div>
+            <div class="campo-registo">
+                <label for="infantario-periodo">Período</label>
+                <select name="periodo" id="infantario-periodo" required>
+                    <option value="Manhã">Manhã</option>
+                    <option value="Tarde">Tarde</option>
+                    <option value="Final da tarde">Final da tarde</option>
+                </select>
             </div>
             <div class="botoes-caixa">
                 <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>

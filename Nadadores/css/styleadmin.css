@@ -409,9 +409,11 @@ body {
     box-shadow: 0 8px 24px rgba(34, 87, 122, 0.08);
 }
 
-.form-procura-data input[type="date"] {
-    min-height: 42px;
-    padding: 8px 14px;
+.form-procura-data input[type="date"],
+.form-procura-data input[type="text"] {
+    height: 42px;
+    padding: 0 14px;
+    line-height: 42px;
     color: #17324d;
     background-color: #ffffff;
     border: 1px solid #cfe8f3;
@@ -421,7 +423,18 @@ body {
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.form-procura-data input[type="date"]:focus {
+.form-procura-data input[type="text"] {
+    flex: 1 1 auto;
+    min-width: 180px;
+    font-size: 14px;
+}
+
+.form-procura-data input[type="text"]::placeholder {
+    color: #8ea9bc;
+}
+
+.form-procura-data input[type="date"]:focus,
+.form-procura-data input[type="text"]:focus {
     border-color: #6fb6d9;
     box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.25);
 }
@@ -468,6 +481,7 @@ body {
     }
 
     .form-procura-data input[type="date"],
+    .form-procura-data input[type="text"],
     .btn-procurar,
     .btn-limpar {
         width: 100%;
@@ -479,7 +493,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 16px;
     padding: 14px 16px;
     margin: 0 0 12px;
     color: #17324d;
@@ -499,7 +513,100 @@ body {
     color: #22577a;
 }
 
-.item-historico span {
+/* Corpo: tipo + campos (Resumo/Nome/Descrição e Utilizador) */
+.item-historico-corpo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+}
+
+.item-historico-tipo {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 14px;
+    color: #ffffff;
+    background-color: #6fb6d9;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+
+/* Cor de cada tipo de evento, aplicada à etiqueta e ao friso lateral do cartão */
+.item-historico-curativo {
+    border-left-color: #4fa3a3;
+}
+
+.item-historico-curativo .item-historico-tipo {
+    background-color: #4fa3a3;
+}
+
+.item-historico-infantario {
+    border-left-color: #cc9a4a;
+}
+
+.item-historico-infantario .item-historico-tipo {
+    background-color: #cc9a4a;
+}
+
+.item-historico-salvamento {
+    border-left-color: #c66660;
+}
+
+.item-historico-salvamento .item-historico-tipo {
+    background-color: #c66660;
+}
+
+.item-historico-campo {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+}
+
+.item-historico-campo .campo-label {
+    flex-shrink: 0;
+    color: #5f7f95;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.item-historico-campo .campo-valor {
+    color: #17324d;
+}
+
+.item-historico-utilizador {
+    padding: 3px 10px;
+    background-color: #eef6fa;
+    border: 1px solid #dcedf5;
+    border-radius: 999px;
+}
+
+.item-historico-utilizador .campo-label {
+    color: #22577a;
+}
+
+.item-historico-utilizador .campo-valor {
+    color: #22577a;
+    font-weight: 700;
+}
+
+/* Ações: prazo/data + botão alterar */
+.item-historico-acoes {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 10px;
+}
+
+.item-historico-badge {
     flex-shrink: 0;
     padding: 6px 10px;
     color: #1d5f45;
@@ -508,6 +615,7 @@ body {
     border-radius: 999px;
     font-size: 14px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .btn-alterar {
@@ -528,18 +636,31 @@ body {
 
 @media (max-width: 768px) {
     .item-historico {
-        align-items: flex-start;
+        align-items: stretch;
         flex-direction: column;
         padding: 12px;
     }
 
-    .item-historico span {
+    .item-historico-corpo {
+        gap: 6px 10px;
+    }
+
+    .item-historico-acoes {
+        justify-content: space-between;
         width: 100%;
+    }
+
+    .item-historico-badge {
         text-align: center;
     }
 
     .btn-alterar {
         width: 100%;
+    }
+
+    .item-historico-acoes .btn-alterar {
+        width: auto;
+        flex: 1 1 auto;
     }
 }
 
@@ -610,6 +731,156 @@ body {
 .campo-registo select:focus {
     border-color: #6fb6d9;
     box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.25);
+}
+
+/* --- Seletor de tipo (Curativo / Infantario / Salvamento) --- */
+.tipo-seletor {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background-color: #eef6fa;
+    border: 1px solid #cfe8f3;
+    border-radius: 999px;
+}
+
+.tipo-seletor input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tipo-seletor label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    color: #5f7f95;
+    background-color: transparent;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tipo-seletor label:hover {
+    color: #22577a;
+}
+
+.tipo-seletor input[type="radio"]:focus-visible + label {
+    box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.35);
+}
+
+.tipo-seletor input[type="radio"]:checked + label.tipo-curativo {
+    color: #ffffff;
+    background-color: #4fa3a3;
+    box-shadow: 0 6px 14px rgba(79, 163, 163, 0.3);
+}
+
+.tipo-seletor input[type="radio"]:checked + label.tipo-infantario {
+    color: #ffffff;
+    background-color: #cc9a4a;
+    box-shadow: 0 6px 14px rgba(204, 154, 74, 0.3);
+}
+
+.tipo-seletor input[type="radio"]:checked + label.tipo-salvamento {
+    color: #ffffff;
+    background-color: #c66660;
+    box-shadow: 0 6px 14px rgba(198, 102, 96, 0.3);
+}
+
+@media (max-width: 768px) {
+    .tipo-seletor {
+        justify-content: stretch;
+        width: 100%;
+    }
+
+    .tipo-seletor label {
+        flex: 1 1 0;
+    }
+}
+
+/* --- Zona de adicionar materiais (curativo) --- */
+.admin-card-materiais {
+    margin-top: 4px;
+}
+
+.admin-subtitle-sm {
+    font-size: 15px;
+    margin-bottom: 12px;
+}
+
+.admin-card-header-material {
+    align-items: flex-end;
+    flex-wrap: wrap;
+    row-gap: 12px;
+}
+
+.admin-card-header-material .campo-registo {
+    flex: 1 1 200px;
+    min-width: 160px;
+}
+
+.admin-card-header-material .campo-quantidade {
+    flex: 0 1 140px;
+    min-width: 110px;
+}
+
+.admin-card-header-material .campo-quantidade input[type="number"] {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 12px;
+    color: #17324d;
+    border: 1px solid #cfe8f3;
+    border-radius: 8px;
+    outline: none;
+    background-color: #ffffff;
+}
+
+.admin-card-header-material .campo-quantidade input[type="number"]:focus {
+    border-color: #6fb6d9;
+    box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.25);
+}
+
+.btn-admin-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 20px;
+    color: #ffffff;
+    background-color: #4fa3a3;
+    border: 1px solid #4fa3a3;
+    border-radius: 999px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(79, 163, 163, 0.25);
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-admin-add:hover {
+    background-color: #3f8b8b;
+}
+
+#lista_materiais_corpo_edit tr td:first-child {
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .admin-card-header-material .campo-registo,
+    .admin-card-header-material .campo-quantidade {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .btn-admin-add {
+        width: 100%;
+    }
 }
 
 .periodo-grupo {

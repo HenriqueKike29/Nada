@@ -25,8 +25,10 @@ $praias = $conn->query ("SELECT * from praias");
         </button>
 
         <div class="navbar-links" id="navLinks">
-            <a href="main_admin.php">Main</a>
             <a href="dashboard.php">Dashboard</a>
+            <a href="lista_ut.php">Utilizadores</a>
+            <a href="lista_praia.php">Praias</a>
+            <a href="lista_mat.php">Materiais</a>
             <a href="historico.php">Historico</a>
             <!--<a href="../include/logout.php">Sair</a>-->
         </div>
@@ -48,19 +50,21 @@ $praias = $conn->query ("SELECT * from praias");
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
                                 <th>Nome</th>
-                                <th>Pass</th>
                                 <th>Cargo</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php while($row = $resultado->fetch_assoc()) { ?>
+                            <?php while($row = $resultado->fetch_assoc()) {
+                                if (htmlspecialchars($row["Cargo"])==1){
+                                    $carg = "Utilizador";
+                                }
+                                else{
+                                    $carg = "Gestor";
+                                }?>
                             <tr>
-                                <td><?= htmlspecialchars($row["UtilizadorID"]) ?></td>
                                 <td><?= htmlspecialchars($row["Nome"]) ?></td>
-                                <td><?= htmlspecialchars($row["Pass"]) ?></td>
-                                <td><?= htmlspecialchars($row["Cargo"]) ?></td>
+                                <td><?= $carg ?></td>
                             </tr>
                             <?php } ?>
                         </tbody>

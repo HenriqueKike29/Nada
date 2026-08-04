@@ -10,18 +10,46 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     if ($acao == "alterar_curativo") {
         $genero = $_POST['genero'];
+        $hora = $_POST['hora'];
         $idade = $_POST['idade'];
         $resumo = $_POST['resumo'];
-        $material = $_POST['material'];
         $id = $_POST['id'];
+
         $stmt = $conn->prepare(
             "UPDATE tb_curativos
-            SET Praia = ?, Genero = ?, Idade = ?, Resumo_incidente = ?, Material_utilizado = ?
+            SET Praia = ?, Genero = ?, Idade = ?, Resumo_incidente = ?, Hora = ?
             WHERE tb_curativosID = ? AND UtilizadorID = ?"
         );
-        $stmt->bind_param("ssissii", $praia, $genero, $idade, $resumo, $material, $id, $utilizadorID);
+        $stmt->bind_param("ssissii", $praia, $genero, $idade, $resumo, $hora, $id, $utilizadorID);
         $stmt->execute();
+
+        $stmtDel = $conn->prepare("DELETE FROM tb_material WHERE tb_curativosID = ? AND UtilizadorID = ?");
+        $stmtDel->bind_param("ii", $id, $utilizadorID);
+        $stmtDel->execute();
+
+        $materiais = json_decode($_POST['lista_materiais_json'] ?? '[]', true);
+        $quantidades = json_decode($_POST['lista_quantidades_json'] ?? '[]', true);
+
+        $stmt_material = $conn->prepare(
+            "INSERT INTO tb_material (Quantidade, UtilizadorID, tb_curativosID, material)
+             VALUES (?, ?, ?, ?)"
+        );
+
+        $total = min(count($materiais), count($quantidades));
+        for ($i = 0; $i < $total; $i++) {
+            $material = trim((string)$materiais[$i]);
+            $quantidade = (int)$quantidades[$i];
+
+            if ($material === '' || $quantidade <= 0) {
+                continue;
+            }
+
+            $stmt_material->bind_param("iiis", $quantidade, $utilizadorID, $id, $material);
+            $stmt_material->execute();
+        }
+
         header("location:historico.php");
+        exit;
     }
 
     if ($acao == "alterar_infantario") {
@@ -29,7 +57,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $criancas = $_POST['criancas'];
         $educadores = $_POST['educadores'];
         $frequencia = $_POST['frequencia'];
-        $periodo = $_POST['periodo_inicio'] . '-' . $_POST['periodo_fim'];
+        $periodo = $_POST['periodo'];
         $id = $_POST['id'];
         $stmt = $conn->prepare(
             "UPDATE tb_infantarios

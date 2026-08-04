@@ -22,6 +22,7 @@ $inf = $conn->query("SELECT * FROM tb_infantarios");
 $sal = $conn->query("SELECT * FROM tb_salvamentos");
 $temEventos = false;
 $praias = $conn->query("SELECT * FROM praias");
+$materiais = $conn->query("SELECT * FROM materiais");
 function mudar(){
     if ($_SESSION['estilo']==1){
         $_SESSION['estilo']=0;
@@ -54,8 +55,10 @@ function mudar(){
         </button>
 
         <div class="navbar-links" id="navLinks">
-            <a href="main_admin.php">Main</a>
             <a href="dashboard.php">Dashboard</a>
+            <a href="lista_ut.php">Utilizadores</a>
+            <a href="lista_praia.php">Praias</a>
+            <a href="lista_mat.php">Materiais</a>
             <a href="historico.php">Historico</a>
             <!--<a href="../include/logout.php">Sair</a>-->
         </div>
@@ -80,12 +83,18 @@ function mudar(){
             $dataCriacao = new DateTime($row['DataCriacao']);
             $dataCriacao->modify('+1 day');
             $txt = $row['Resumo_incidente'];
+            $matRes = $conn->query("SELECT material, Quantidade FROM tb_material WHERE tb_curativosID = " . (int)$row['tb_curativosID']);
+            $materiaisCurativo = [];
+            while ($m = $matRes->fetch_assoc()) {
+                $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
+            }
+            $materiaisJson = json_encode($materiaisCurativo);
             $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
             if ($dataCriacao > $data) {
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
                 $horasRestantes = $diferenca->h +1;
-                echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+                echo "<p class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo'><span class='campo-label'>Resumo</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></span></p>";                }
         }
 
         while ($row = $inf->fetch_assoc()) {
@@ -97,7 +106,7 @@ function mudar(){
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
                 $horasRestantes = $diferenca->h +1;
-                echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+                echo "<p class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo'><span class='campo-label'>Nome</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></p>";                }
         }
 
         while ($row = $sal->fetch_assoc()) {
@@ -109,7 +118,7 @@ function mudar(){
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
                 $horasRestantes = $diferenca->h +1;
-                echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+                echo "<p class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo'><span class='campo-label'>Descrição</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></p>";                }
         }
 
         if (!$temEventos) {
@@ -122,6 +131,14 @@ function mudar(){
                 <a href="historico.php?mudar=1" class="btn-admin">Ver ultimas 24H</a>
                 <form action="data.php" method="POST" class="form-procura-data">
                     <input name = "utilizador" type="text" placeholder="Utilizador:">
+                    <div class="tipo-seletor">
+                        <input type="radio" name="cis" id="cis-curativo-a" value="Curativo" checked>
+                        <label for="cis-curativo-a" class="tipo-curativo">Curativo</label>
+                        <input type="radio" name="cis" id="cis-infantario-a" value="Infantario">
+                        <label for="cis-infantario-a" class="tipo-infantario">Infantario</label>
+                        <input type="radio" name="cis" id="cis-salvamento-a" value="Salvamento">
+                        <label for="cis-salvamento-a" class="tipo-salvamento">Salvamento</label>
+                    </div>
                     <input name="data" type="date">
                     <button type="submit" name="acao" value="procurar" class="btn-procurar">Procurar</button>
                 </form>
@@ -130,11 +147,17 @@ function mudar(){
         while ($row = $cur->fetch_assoc()) {
             $dataCriacao = new DateTime($row['DataCriacao']);
             $txt = $row['Resumo_incidente'];
+            $matRes = $conn->query("SELECT material, Quantidade FROM tb_material WHERE tb_curativosID = " . (int)$row['tb_curativosID']);
+            $materiaisCurativo = [];
+            while ($m = $matRes->fetch_assoc()) {
+                $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
+            }
+            $materiaisJson = json_encode($materiaisCurativo);
             $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];            
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
-            echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+            echo "<p class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo'><span class='campo-label'>Resumo</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></span></p>";                }
 
         while ($row = $inf->fetch_assoc()) {
             $dataCriacao = new DateTime($row['DataCriacao']);
@@ -143,7 +166,7 @@ function mudar(){
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
-            echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+            echo "<p class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo'><span class='campo-label'>Nome</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></p>";                }
         
 
         while ($row = $sal->fetch_assoc()) {
@@ -153,7 +176,7 @@ function mudar(){
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
-            echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";                }
+            echo "<p class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo'><span class='campo-label'>Descrição</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></p>";                }
         
 
         if (!$temEventos) {
@@ -166,110 +189,251 @@ function mudar(){
                 <a href="historico.php?mudar=0" class="btn-admin">Ver tudo</a>
                 <form action="data.php" method="POST" class="form-procura-data">
                     <input name = "utilizador" type="text" placeholder="Utilizador:">
+                    <div class="tipo-seletor">
+                        <input type="radio" name="cis" id="cis-curativo-b" value="Curativo" checked>
+                        <label for="cis-curativo-b" class="tipo-curativo">Curativo</label>
+                        <input type="radio" name="cis" id="cis-infantario-b" value="Infantario">
+                        <label for="cis-infantario-b" class="tipo-infantario">Infantario</label>
+                        <input type="radio" name="cis" id="cis-salvamento-b" value="Salvamento">
+                        <label for="cis-salvamento-b" class="tipo-salvamento">Salvamento</label>
+                    </div>
                     <input name="data" type="date">
                     <button type="submit" name="acao" value="procurar" class="btn-procurar">Procurar</button>
                     <button type="submit" name="acao" value="limpar" class="btn-limpar">Limpar</button>
                 </form>
             </div>
         <?php
-        while ($row = $cur->fetch_assoc()) {
-            $dataCriacao = new DateTime($row['DataCriacao']);
-            $txt = $row['Resumo_incidente'];
-            $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
-            $dataProcura = new DateTime($_SESSION['data_procura']);
-            $hoje = new DateTime();
-            $dataFormatada = $dataCriacao->format('d/m/Y');
-            if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
-                if ($dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {           
-                    $temEventos = true;
-                    $diferenca = $data->diff($dataCriacao);
-                    echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                
-                }
+        if ($_SESSION['cis']==""){
+            while ($row = $cur->fetch_assoc()) {
+                $dataCriacao = new DateTime($row['DataCriacao']);
+                $txt = $row['Resumo_incidente'];
+            $matRes = $conn->query("SELECT material, Quantidade FROM tb_material WHERE tb_curativosID = " . (int)$row['tb_curativosID']);
+            $materiaisCurativo = [];
+            while ($m = $matRes->fetch_assoc()) {
+                $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
             }
-            else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
-                if ($nome == $_SESSION['ut']){
-                    $temEventos = true;
-                    echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                
+            $materiaisJson = json_encode($materiaisCurativo);
+                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
+                $dataProcura = new DateTime($_SESSION['data_procura']);
+                $hoje = new DateTime();
+                $dataFormatada = $dataCriacao->format('d/m/Y');
+                if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
+                    if ($dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {           
+                        $temEventos = true;
+                        $diferenca = $data->diff($dataCriacao);
+                        echo "<p class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo'><span class='campo-label'>Resumo</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+                    }
+                }
+                else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut']){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo'><span class='campo-label'>Resumo</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
 
+                    }
                 }
-            }
-            else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
-                if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
-                    $temEventos = true;
-                    echo "<p class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($row['Material_utilizado'], ENT_QUOTES)."')\">Alterar</button></p>";                
+                else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo'><span class='campo-label'>Resumo</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
 
+                    }
                 }
+                else{
+                    echo "<p class='item-historico'>Digite algum valor.</p>";
+                }             
             }
-            else{
-                echo "<p class='item-historico'>Digite algum valor.</p>";
-            }             
+            while ($row = $inf->fetch_assoc()) {
+                $dataCriacao = new DateTime($row['DataCriacao']);
+                $txt = $row['Nome'];
+                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
+                $dataProcura = new DateTime($_SESSION['data_procura']); 
+                $hoje = new DateTime();
+                $dataFormatada = $dataCriacao->format('d/m/Y');
+                if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
+                    if ($dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {   
+                        $temEventos = true;
+                        $diferenca = $data->diff($dataCriacao);
+                        echo "<p class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo'><span class='campo-label'>Nome</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></p>";            
+                    }
+                }
+                else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut']){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo'><span class='campo-label'>Nome</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+
+                    }
+                }
+                else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo'><span class='campo-label'>Nome</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+
+                    }
+                }
+                else{
+                    echo "<p class='item-historico'>Digite algum valor.</p>";
+                }                
+
+            }
+
+            while ($row = $sal->fetch_assoc()) {
+                $dataCriacao = new DateTime($row['DataCriacao']);
+                $txt = $row['Breve_descricao'];
+                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
+                $dataProcura = new DateTime($_SESSION['data_procura']);
+                $hoje = new DateTime();
+                $dataFormatada = $dataCriacao->format('d/m/Y');
+                if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
+                    if ($dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {           
+                        $temEventos = true;
+                        $diferenca = $data->diff($dataCriacao);
+                        echo "<p class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo'><span class='campo-label'>Descrição</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></p>";
+                    }   
+                }
+                else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut']){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo'><span class='campo-label'>Descrição</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></p>";
+
+                    }
+                }
+                else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo'><span class='campo-label'>Descrição</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></p>";
+
+                    }
+                }
+                else{
+                    echo "<p class='item-historico'>Digite algum valor.</p>";
+                }               
+            }
         }
-        while ($row = $inf->fetch_assoc()) {
-            $dataCriacao = new DateTime($row['DataCriacao']);
-            $txt = $row['Nome'];
-            $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
-            $dataProcura = new DateTime($_SESSION['data_procura']); 
-            $hoje = new DateTime();
-            $dataFormatada = $dataCriacao->format('d/m/Y');
-            if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
-                if ($dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {   
-                    $temEventos = true;
-                    $diferenca = $data->diff($dataCriacao);
-                    echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";            
-                }
+        else if ($_SESSION['cis']=="Curativo"){
+            while ($row = $cur->fetch_assoc()) {
+                $dataCriacao = new DateTime($row['DataCriacao']);
+                $txt = $row['Resumo_incidente'];
+            $matRes = $conn->query("SELECT material, Quantidade FROM tb_material WHERE tb_curativosID = " . (int)$row['tb_curativosID']);
+            $materiaisCurativo = [];
+            while ($m = $matRes->fetch_assoc()) {
+                $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
             }
-            else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
-                if ($nome == $_SESSION['ut']){
+            $materiaisJson = json_encode($materiaisCurativo);
+                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
+                $dataProcura = new DateTime($_SESSION['data_procura']);
+                $hoje = new DateTime();
+                $dataFormatada = $dataCriacao->format('d/m/Y');
+                if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
+                    if ($dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {           
+                        $temEventos = true;
+                        $diferenca = $data->diff($dataCriacao);
+                        echo "<p class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo'><span class='campo-label'>Resumo</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+                    }
+                }
+                else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut']){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo'><span class='campo-label'>Resumo</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+
+                    }
+                }
+                else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo'><span class='campo-label'>Resumo</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+
+                    }
+                }
+                else if($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']==""){
                     $temEventos = true;
-                    echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";                
+                    echo "<p class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo'><span class='campo-label'>Resumo</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada} </span><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+
+                }                
+                else{
+                    echo "<p class='item-historico'>Digite algum valor.</p>";
+                }             
+            }            
+        }
+        else if ($_SESSION['cis']=="Infantario"){
+            while ($row = $inf->fetch_assoc()) {
+                $dataCriacao = new DateTime($row['DataCriacao']);
+                $txt = $row['Nome'];
+                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
+                $dataProcura = new DateTime($_SESSION['data_procura']); 
+                $hoje = new DateTime();
+                $dataFormatada = $dataCriacao->format('d/m/Y');
+                if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
+                    if ($dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {   
+                        $temEventos = true;
+                        $diferenca = $data->diff($dataCriacao);
+                        echo "<p class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo'><span class='campo-label'>Nome</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></p>";            
+                    }
+                }
+                else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut']){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo'><span class='campo-label'>Nome</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+
+                    }
+                }
+                else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo'><span class='campo-label'>Nome</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+
+                    }
+                }
+                else if($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']==""){
+                    $temEventos = true;
+                    echo "<p class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo'><span class='campo-label'>Nome</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></p>";                
+
+                }                
+                else{
+                    echo "<p class='item-historico'>Digite algum valor.</p>";
+                }                
+
+            }
+        }
+        else if ($_SESSION['cis']=="Salvamento"){
+            while ($row = $sal->fetch_assoc()) {
+                $dataCriacao = new DateTime($row['DataCriacao']);
+                $txt = $row['Breve_descricao'];
+                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
+                $dataProcura = new DateTime($_SESSION['data_procura']);
+                $hoje = new DateTime();
+                $dataFormatada = $dataCriacao->format('d/m/Y');
+                if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
+                    if ($dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {           
+                        $temEventos = true;
+                        $diferenca = $data->diff($dataCriacao);
+                        echo "<p class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo'><span class='campo-label'>Descrição</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></p>";
+                    }   
+                }
+                else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut']){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo'><span class='campo-label'>Descrição</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></p>";
+
+                    }
+                }
+                else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
+                    if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
+                        $temEventos = true;
+                        echo "<p class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo'><span class='campo-label'>Descrição</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></p>";
+
+                    }
+                }
+                else if($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']==""){
+                    $temEventos = true;
+                    echo "<p class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo'><span class='campo-label'>Descrição</span><span class='campo-valor'>" . htmlspecialchars($txt) . "</span></span><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></p>";
 
                 }
+                else{
+                    echo "<p class='item-historico'>Digite algum valor.</p>";
+                }               
             }
-            else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
-                if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
-                    $temEventos = true;
-                    echo "<p class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></p>";                
-
-                }
-            }
-            else{
-                echo "<p class='item-historico'>Digite algum valor.</p>";
-            }                
-
         }
 
-        while ($row = $sal->fetch_assoc()) {
-            $dataCriacao = new DateTime($row['DataCriacao']);
-            $txt = $row['Breve_descricao'];
-            $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
-            $dataProcura = new DateTime($_SESSION['data_procura']);
-            $hoje = new DateTime();
-            $dataFormatada = $dataCriacao->format('d/m/Y');
-            if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
-                if ($dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {           
-                    $temEventos = true;
-                    $diferenca = $data->diff($dataCriacao);
-                    echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";
-                }   
-            }
-            else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
-                if ($nome == $_SESSION['ut']){
-                    $temEventos = true;
-                    echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";
-
-                }
-            }
-            else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
-                if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
-                    $temEventos = true;
-                    echo "<p class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt) . "  -> Utilizador: " . htmlspecialchars($nome) . " <span>{$dataFormatada}</span><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></p>";
-
-                }
-            }
-            else{
-                echo "<p class='item-historico'>Digite algum valor.</p>";
-            }               
-        }
 
         if (!$temEventos) {
             echo "<p class='item-historico'>Não existem eventos.</p>";
@@ -304,13 +468,41 @@ function mudar(){
             <input name = idade id="curativo-idade" type="number" min="0" max="123" required>
         </div>
         <div class="campo-registo">
+            <label for="curativo-hora">Hora</label>
+            <input name = hora id="curativo-hora" type="time" required>
+        </div>
+        <div class="campo-registo">
             <label for="curativo-resumo">Resumo do incidente</label>
             <input name = resumo id="curativo-resumo" type="text" required>
         </div>
-        <div class="campo-registo">
-            <label for="curativo-material">Material utilizado</label>
-            <input name = material id="curativo-material" type="text" required>
-        </div>        
+        <input type="hidden" name="lista_materiais_json" id="lista_materiais_json_edit" value="[]">
+        <input type="hidden" name="lista_quantidades_json" id="lista_quantidades_json_edit" value="[]">
+
+        <div class="admin-card admin-card-materiais">
+            <p class="admin-subtitle admin-subtitle-sm">Materiais utilizados</p>
+            <div class="admin-card-header admin-card-header-material">
+                <div class="campo-registo">
+                    <label for="material-curativo-edit">Material</label>
+                    <select id="material-curativo-edit" required>
+                        <?php $materiais->data_seek(0); while($row = $materiais->fetch_assoc()) { ?>
+                            <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <div class="campo-registo campo-quantidade">
+                    <label for="material_quantidade_edit">Quantidade</label>
+                    <input type="number" id="material_quantidade_edit" placeholder="0" step="1" min="0">
+                </div>
+                <button type="button" class="btn-admin-add" onclick="listasEdit()">+ Adicionar</button>
+            </div>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <tbody id="lista_materiais_corpo_edit"></tbody>
+                </table>
+            </div>
+        </div>
+        <input type="hidden" name="total_contador" id="total_contador_edit" value="0">
         <div class="botoes-caixa">
             <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
             <button class="btn-guardar" type="submit">Guardar</button>
@@ -358,11 +550,11 @@ function mudar(){
         </div>
         <div class="campo-registo campo-periodo">
             <label>Período</label>
-            <div class="periodo-grupo">
-                <input name="periodo_inicio" id="infantario-periodo-inicio" type="time" required>
-                <span class="periodo-separador">até</span>
-                <input name="periodo_fim" id="infantario-periodo-fim" type="time" required>
-            </div>
+            <select name="periodo" id="infantario-periodo" required>
+                <option value="Manhã">Manhã</option>
+                <option value="Tarde">Tarde</option>
+                <option value="Final da tarde">Final da tarde</option>
+            </select>
         </div>
         <div class="botoes-caixa">
             <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
