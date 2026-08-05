@@ -34,6 +34,7 @@ $mat = $conn->query ("SELECT * from tb_material");
             <a class="sidebar-link" href="inserir_salvamentos.php">Salvamentos</a> 
             <a class="sidebar-link" href="../historico.php">Historico</a>
             <a class="sidebar-link" href="../gestao_utilizadores.php">Utilizadores</a>
+            <a class="sidebar-link" href="../painel_dados.php">Painel de Dados</a>
         </aside>
 
         <main class="conteudo-utilizadores">
@@ -41,8 +42,7 @@ $mat = $conn->query ("SELECT * from tb_material");
             <form method="POST" action="guarda.php">
                 <input type="hidden" name="acao" value="registrar_curativos">
                 <p class="titulo-registo">Registrar curativos</p>
-                <div id="curativos_selecionados" class="formulario-registo">
-
+                <div id="curativos_selecionados" class="formulario-registo">                    
                     <div class="campo-registo">
                         <label for="genero-curativo">Praia</label>
                         <select name = praia id="genero-curativo" required>
@@ -101,6 +101,10 @@ $mat = $conn->query ("SELECT * from tb_material");
                     </div>
                     <input type="hidden" name="total_contador" id="total_contador" value="0">            
                     <button class="btn-registo" type="submit">Guardar</button>
+                    <?php if (isset($_SESSION['mensagem'])) { ?>
+                        <div class="alerta-sucesso"><?= $_SESSION['mensagem'] ?></div>
+                        <?php unset($_SESSION['mensagem']); ?>
+                    <?php } ?>                    
                 </div>
             </form>
             </div>

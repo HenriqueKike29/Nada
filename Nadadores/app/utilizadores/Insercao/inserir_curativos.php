@@ -101,6 +101,10 @@ $mat = $conn->query ("SELECT * from tb_material");
                     </div>
                     <input type="hidden" name="total_contador" id="total_contador" value="0">            
                     <button class="btn-registo" type="submit">Guardar</button>
+                    <?php if (isset($_SESSION['mensagem'])) { ?>
+                        <div class="alerta-sucesso"><?= $_SESSION['mensagem'] ?></div>
+                        <?php unset($_SESSION['mensagem']); ?>
+                    <?php } ?>                       
                 </div>
             </form>
             </div>

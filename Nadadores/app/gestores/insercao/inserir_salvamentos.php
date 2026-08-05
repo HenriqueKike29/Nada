@@ -31,6 +31,7 @@ $praias = $conn->query ("SELECT * from praias");
             <a class="sidebar-link active" href="inserir_salvamentos.php">Salvamentos</a>
             <a class="sidebar-link" href="../historico.php">Historico</a>
             <a class="sidebar-link" href="../gestao_utilizadores.php">Utilizadores</a>
+            <a class="sidebar-link" href="../painel_dados.php">Painel de Dados</a>
         </aside>
 
         <main class="conteudo-utilizadores">
@@ -72,6 +73,10 @@ $praias = $conn->query ("SELECT * from praias");
                     </div>
 
                     <button class="btn-registo" type="submit">Guardar</button>
+                    <?php if (isset($_SESSION['mensagem'])) { ?>
+                        <div class="alerta-sucesso"><?= $_SESSION['mensagem'] ?></div>
+                        <?php unset($_SESSION['mensagem']); ?>
+                    <?php } ?>   
                 </div>
             </form>
             </div>

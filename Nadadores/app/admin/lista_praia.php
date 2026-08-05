@@ -23,6 +23,9 @@ $carg = "";
 <div class="admin-layout">
     <aside class="admin-sidebar">
         <a class="admin-sidebar-link" href="dashboard.php">Dashboard</a>
+        <a class="admin-sidebar-link" href="insercao/inserir_curativos.php">Curativos</a>
+        <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php">Infantarios</a>
+        <a class="admin-sidebar-link" href="insercao/inserir_salvamentos.php">Salvamentos</a>
         <a class="admin-sidebar-link" href="lista_ut.php">Utilizadores</a>
         <a class="admin-sidebar-link active" href="lista_praia.php">Praias</a>
         <a class="admin-sidebar-link" href="lista_mat.php">Materiais</a>

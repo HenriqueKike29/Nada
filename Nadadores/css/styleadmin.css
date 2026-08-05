@@ -889,6 +889,76 @@ body {
     }
 }
 
+/* --- Formulários de registo (curativos / infantarios / salvamentos) --- */
+.titulo-registo {
+    display: block;
+    max-width: 720px;
+    padding: 14px 18px;
+    margin: 0 0 16px;
+    color: #22577a;
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid #cfe8f3;
+    border-left: 6px solid #8ecae6;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(34, 87, 122, 0.08);
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.formulario-registo {
+    display: flex;
+    flex-direction: column;
+    max-width: 720px;
+    padding: 22px;
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid #cfe8f3;
+    border-radius: 18px;
+    box-shadow: 0 18px 45px rgba(34, 87, 122, 0.12);
+    backdrop-filter: blur(8px);
+}
+
+.formulario-registo .campo-registo {
+    margin-bottom: 16px;
+}
+
+.btn-registo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 160px;
+    min-height: 42px;
+    margin-top: 4px;
+    color: #ffffff;
+    background-color: #22577a;
+    border: 1px solid #22577a;
+    border-radius: 999px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(34, 87, 122, 0.18);
+    transition: background-color 0.15s ease;
+}
+
+.btn-registo:hover {
+    background-color: #1b4763;
+}
+
+@media (max-width: 768px) {
+    .titulo-registo {
+        max-width: 100%;
+        padding: 10px 12px;
+        font-size: 18px;
+    }
+
+    .formulario-registo {
+        max-width: 100%;
+        padding: 14px;
+    }
+
+    .btn-registo {
+        width: 100%;
+    }
+}
+
 .periodo-grupo {
     display: flex;
     align-items: center;
@@ -948,6 +1018,20 @@ body {
 
 .btn-guardar:hover {
     background-color: #d9eaf6;
+}
+
+.btn-eliminar {
+       background-color: #dc3545;
+       color: white;
+       border: none;
+       padding: 8px 12px;
+       margin-right: 8px;
+       border-radius: 4px;
+       cursor: pointer;
+   }
+   
+.btn-eliminar:hover {
+    background-color: #c82333;
 }
 
 @media (max-width: 768px) {

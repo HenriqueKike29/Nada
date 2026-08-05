@@ -41,7 +41,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $stmt_material->bind_param("iiis", $quantidade, $utilizadorID, $curativoID, $material);
             $stmt_material->execute();
         }
-
+        $_SESSION['mensagem'] = 'Curativo inserido com sucesso!';
         header("location:inserir_curativos.php");
         exit;
     }
@@ -58,6 +58,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         );
         $stmt->bind_param("ssiissi", $praia, $nome, $criancas, $educadores, $frequencia, $periodo, $utilizadorID);
         $stmt->execute();
+        $_SESSION['mensagem'] = 'Infantario inserido com sucesso!';
         header("location:inserir_infantarios.php");
         exit;
     }
@@ -73,6 +74,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         );
         $stmt->bind_param("ssissi", $praia, $genero, $idade, $hora, $descricao, $utilizadorID);
         $stmt->execute();
+        $_SESSION['mensagem'] = 'Salvamento inserido com sucesso!';
         header("location:inserir_salvamentos.php");
         exit;
     }

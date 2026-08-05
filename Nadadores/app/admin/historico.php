@@ -10,11 +10,8 @@ if (isset($_GET['mudar'])) {
     exit();
 }
 
-
-
 $estilo = $_SESSION['estilo'];
 echo "<script> console.log($estilo) </script>";
-
 
 $data = new DateTime();
 $cur = $conn->query("SELECT * FROM tb_curativos");
@@ -23,6 +20,7 @@ $sal = $conn->query("SELECT * FROM tb_salvamentos");
 $temEventos = false;
 $praias = $conn->query("SELECT * FROM praias");
 $materiais = $conn->query("SELECT * FROM materiais");
+
 function mudar(){
     if ($_SESSION['estilo']==1){
         $_SESSION['estilo']=0;
@@ -32,6 +30,21 @@ function mudar(){
         $_SESSION['estilo']=1;
         header("location:historico.php");
     }
+}
+
+// Função para tratar o UtilizadorID e evitar erros de SQL com NULL (Admin)
+function getNomeUtilizador($conn, $utilizadorID) {
+    if (empty($utilizadorID)) {
+        return 'Admin';
+    }
+    
+    $res = $conn->query("SELECT Nome FROM gestores_utilizadores WHERE UtilizadorID = " . (int)$utilizadorID);
+    if ($res && $res->num_rows > 0) {
+        $row = $res->fetch_assoc();
+        return $row['Nome'];
+    }
+    
+    return 'Admin';
 }
 ?>
 
@@ -52,6 +65,9 @@ function mudar(){
 <div class="admin-layout">
     <aside class="admin-sidebar">
         <a class="admin-sidebar-link" href="dashboard.php">Dashboard</a>
+        <a class="admin-sidebar-link" href="insercao/inserir_curativos.php">Curativos</a>
+        <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php">Infantarios</a>
+        <a class="admin-sidebar-link" href="insercao/inserir_salvamentos.php">Salvamentos</a>
         <a class="admin-sidebar-link" href="lista_ut.php">Utilizadores</a>
         <a class="admin-sidebar-link" href="lista_praia.php">Praias</a>
         <a class="admin-sidebar-link" href="lista_mat.php">Materiais</a>
@@ -83,7 +99,7 @@ function mudar(){
                 $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
             }
             $materiaisJson = json_encode($materiaisCurativo);
-            $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
+            $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
             if ($dataCriacao > $data) {
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
@@ -95,7 +111,7 @@ function mudar(){
             $dataCriacao = new DateTime($row['DataCriacao']);
             $dataCriacao->modify('+1 day');
             $txt = $row['Nome'];
-            $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
+            $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
             if ($dataCriacao > $data) {
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
@@ -107,7 +123,7 @@ function mudar(){
             $dataCriacao = new DateTime($row['DataCriacao']);
             $dataCriacao->modify('+1 day');
             $txt = $row['Breve_descricao'];
-            $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
+            $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
             if ($dataCriacao > $data) {
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
@@ -147,7 +163,7 @@ function mudar(){
                 $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
             }
             $materiaisJson = json_encode($materiaisCurativo);
-            $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];            
+            $nome = getNomeUtilizador($conn, $row['UtilizadorID']);            
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
@@ -156,7 +172,7 @@ function mudar(){
         while ($row = $inf->fetch_assoc()) {
             $dataCriacao = new DateTime($row['DataCriacao']);
             $txt = $row['Nome'];
-            $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];        
+            $nome = getNomeUtilizador($conn, $row['UtilizadorID']);        
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
@@ -166,7 +182,7 @@ function mudar(){
         while ($row = $sal->fetch_assoc()) {
             $dataCriacao = new DateTime($row['DataCriacao']);
             $txt = $row['Breve_descricao'];
-            $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];      
+            $nome = getNomeUtilizador($conn, $row['UtilizadorID']);      
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
@@ -207,7 +223,7 @@ function mudar(){
                 $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
             }
             $materiaisJson = json_encode($materiaisCurativo);
-                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
+                $nome = getNomeUtilizador($conn, $row['UtilizadorID']); 
                 $dataProcura = new DateTime($_SESSION['data_procura']);
                 $hoje = new DateTime();
                 $dataFormatada = $dataCriacao->format('d/m/Y');
@@ -239,7 +255,7 @@ function mudar(){
             while ($row = $inf->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $txt = $row['Nome'];
-                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
+                $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
                 $dataProcura = new DateTime($_SESSION['data_procura']); 
                 $hoje = new DateTime();
                 $dataFormatada = $dataCriacao->format('d/m/Y');
@@ -273,7 +289,7 @@ function mudar(){
             while ($row = $sal->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $txt = $row['Breve_descricao'];
-                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
+                $nome = getNomeUtilizador($conn, $row['UtilizadorID']); 
                 $dataProcura = new DateTime($_SESSION['data_procura']);
                 $hoje = new DateTime();
                 $dataFormatada = $dataCriacao->format('d/m/Y');
@@ -302,7 +318,7 @@ function mudar(){
                     echo "<p class='item-historico'>Digite algum valor.</p>";
                 }               
             }
-        }
+        } 
         else if ($_SESSION['cis']=="Curativo"){
             while ($row = $cur->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
@@ -313,7 +329,7 @@ function mudar(){
                 $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
             }
             $materiaisJson = json_encode($materiaisCurativo);
-                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
+                $nome = getNomeUtilizador($conn, $row['UtilizadorID']); 
                 $dataProcura = new DateTime($_SESSION['data_procura']);
                 $hoje = new DateTime();
                 $dataFormatada = $dataCriacao->format('d/m/Y');
@@ -352,7 +368,7 @@ function mudar(){
             while ($row = $inf->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $txt = $row['Nome'];
-                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
+                $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
                 $dataProcura = new DateTime($_SESSION['data_procura']); 
                 $hoje = new DateTime();
                 $dataFormatada = $dataCriacao->format('d/m/Y');
@@ -392,7 +408,7 @@ function mudar(){
             while ($row = $sal->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $txt = $row['Breve_descricao'];
-                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome']; 
+                $nome = getNomeUtilizador($conn, $row['UtilizadorID']); 
                 $dataProcura = new DateTime($_SESSION['data_procura']);
                 $hoje = new DateTime();
                 $dataFormatada = $dataCriacao->format('d/m/Y');
@@ -427,7 +443,6 @@ function mudar(){
                 }               
             }
         }
-
 
         if (!$temEventos) {
             echo "<p class='item-historico'>Não existem eventos.</p>";

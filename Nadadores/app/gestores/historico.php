@@ -39,6 +39,7 @@ $materiais = $conn->query("SELECT * FROM materiais");
             <a class="sidebar-link" href="Insercao/inserir_salvamentos.php">Salvamentos</a> 
             <a class="sidebar-link active" href="historico.php">Historico</a>
             <a class="sidebar-link" href="gestao_utilizadores.php">Utilizadores</a>
+            <a class="sidebar-link" href="painel_dados.php">Painel de Dados</a>
         </aside>
 
         <main class="conteudo-utilizadores historico-conteudo">

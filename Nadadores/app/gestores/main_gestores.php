@@ -115,6 +115,7 @@ foreach ($labelsNadadores as $nome) {
             <a class="sidebar-link" href="Insercao/inserir_salvamentos.php">Salvamentos</a> 
             <a class="sidebar-link" href="historico.php">Historico</a>
             <a class="sidebar-link" href="gestao_utilizadores.php">Utilizadores</a>
+            <a class="sidebar-link" href="painel_dados.php">Painel de Dados</a>
         </aside>
 
         <main class="conteudo-gestores">

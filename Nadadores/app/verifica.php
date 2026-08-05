@@ -12,6 +12,7 @@ if ($_SERVER["REQUEST_METHOD"]=="POST"){
 
         if ($name == $min['Nome'] && $password == $min['Pass']){
                 $id = 0;
+                $nome = $min['Nome'];
                 $tipo = 3;
                 $estilo = 0;
                 $data_procura = 0;

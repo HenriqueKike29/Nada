@@ -85,6 +85,10 @@ $praias = $conn->query ("SELECT * from praias");
                     </div>
 
                     <button class="btn-registo" type="submit">Guardar</button>
+                    <?php if (isset($_SESSION['mensagem'])) { ?>
+                        <div class="alerta-sucesso"><?= $_SESSION['mensagem'] ?></div>
+                        <?php unset($_SESSION['mensagem']); ?>
+                    <?php } ?>                       
                 </div>
             </form>
             </div>
