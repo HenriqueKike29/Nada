@@ -48,15 +48,6 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                         </tr>
                     </thead>
                     <tbody>
-                        <!--<tr class="linha-adicionar">
-                            <td>Auto</td>
-                            <td>
-                                <input type="text" class="form-control form-control-sm" placeholder="Novo nome" aria-label="Novo utilizador">
-                            </td>
-                            <td>
-                                <button type="button" class="btn btn-sm btn-adicionar">Adicionar</button>
-                            </td>
-                        </tr>-->
                         <?php if ($ut && $ut->num_rows > 0) { ?>
                             <?php while ($row = $ut->fetch_assoc()) { ?>
                                 <tr>
@@ -70,7 +61,6 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                                     $totalEventos = $totalCurativos + $totalInfantarios + $totalSalvamentos;                                        
                                     ?>
                                     <td class="acoes-gestores">
-                                        <!--<button type="button" class="btn btn-sm btn-editar">Editar</button>-->
                                         <button type="button" class="btn btn-sm btn-eliminar " onclick="ver_index('<?= htmlspecialchars($row['UtilizadorID'], ENT_QUOTES) ?>', '<?= htmlspecialchars($row['Nome'], ENT_QUOTES) ?>','<?= htmlspecialchars($totalCurativos, ENT_QUOTES) ?>','<?= htmlspecialchars($totalInfantarios, ENT_QUOTES) ?>','<?= htmlspecialchars($totalSalvamentos, ENT_QUOTES) ?>','<?= htmlspecialchars($totalEventos, ENT_QUOTES) ?>')">Detalhes</button>
                                     </td>
                                 </tr>

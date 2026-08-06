@@ -2,7 +2,7 @@
 require '../../include/db_connect.php';
 include "../../include/session.php";
 verificar_tipo(1);
-$nada = $_SESSION['user']['nome'];
+$nomeUtilizador = $_SESSION['user']['nome'];
 $praias = $conn->query ("SELECT * from praias");
 $materiais = $conn->query ("SELECT * from materiais");
 $mat = $conn->query ("SELECT * from tb_material");
@@ -21,8 +21,10 @@ $mat = $conn->query ("SELECT * from tb_material");
 <body>
     <nav class="navbar navbar-utilizadores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Utilizador</span>
-            <a class="navbar-brand" href="../perfil.php">👤</a>
+            <div class="navbar-utilizadores-esquerda">
+                <a class="navbar-brand mb-0 navbar-utilizador-link" href="../perfil.php">👤</a>
+                <span class="navbar-brand mb-0"><?php echo htmlspecialchars($nomeUtilizador); ?></span>
+            </div>
             <a class="btn btn-navbar" href="../../include/logout.php">Sair</a>
         </div>
     </nav>
@@ -114,3 +116,4 @@ $mat = $conn->query ("SELECT * from tb_material");
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 </body>
 </html>
+

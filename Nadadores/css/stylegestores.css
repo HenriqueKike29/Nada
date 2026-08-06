@@ -330,6 +330,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    flex-wrap: nowrap;
     padding: 14px 16px;
     margin: 0 0 12px;
     color: #17324d;
@@ -347,6 +348,13 @@
 
 .item-historico strong {
     color: #22577a;
+}
+
+.item-historico-corpo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
 }
 
 .item-historico span {
@@ -374,6 +382,18 @@
 
 .btn-alterar:hover {
     background-color: #d9eaf6;
+}
+
+.historico-acoes-form {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.historico-acoes-form .btn-eliminar {
+    display: inline-flex;
+    align-items: center;
 }
 
 /* --- Caixas de edição (modais do histórico) --- */
@@ -943,3 +963,5 @@
         margin-bottom: 6px;
     }
 }
+
+
