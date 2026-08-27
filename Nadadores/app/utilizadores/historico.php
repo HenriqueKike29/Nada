@@ -36,11 +36,11 @@ $materiais = $conn->query("SELECT * FROM materiais");
 
     <div class="layout-utilizadores">
         <aside class="sidebar-utilizadores">
-            <a class="sidebar-link" href="main_utilizadores.php"><span>Dashboard</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_curativos.php"><span>Curativos</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><span>Infantários</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><span>Salvamentos</span></a> 
-            <a class="sidebar-link active" href="historico.php"><span>Histórico</span></a>
+            <a class="sidebar-link" href="main_utilizadores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
+            <a class="sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+            <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
+            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a> 
+            <a class="sidebar-link active" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
         </aside>
 
         <main class="conteudo-utilizadores historico-conteudo">

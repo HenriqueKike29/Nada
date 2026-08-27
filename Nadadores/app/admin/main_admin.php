@@ -21,11 +21,12 @@ $praias = $conn->query ("SELECT * from praias");
 
 <div class="admin-layout">
     <aside class="admin-sidebar">
-        <a class="admin-sidebar-link" href="dashboard.php">Dashboard</a>
-        <a class="admin-sidebar-link" href="lista_ut.php">Utilizadores</a>
-        <a class="admin-sidebar-link" href="lista_praia.php">Praias</a>
-        <a class="admin-sidebar-link" href="lista_mat.php">Materiais</a>
-        <a class="admin-sidebar-link" href="historico.php">Histórico</a>
+        <a class="admin-sidebar-link" href="dashboard.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
+        <a class="admin-sidebar-link" href="lista_ut.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
+        <a class="admin-sidebar-link" href="lista_praia.php"><i class="fa-solid fa-umbrella-beach me-2"></i><span>Praias</span></a>
+        <a class="admin-sidebar-link" href="lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
+        <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
+        <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
     </aside>
 
     <main class="admin-content">
@@ -103,3 +104,4 @@ $praias = $conn->query ("SELECT * from praias");
 <script src="../../js/adminscript.js"></script>
 </body>
 </html>
+

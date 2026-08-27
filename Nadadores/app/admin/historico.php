@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 require '../include/db_connect.php';
 include "../include/session.php";
 verificar_tipo(3);
@@ -53,7 +53,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Histórico</title>
+    <title>Historico</title>
     <link rel="stylesheet" href="../../css/styleadmin.css">
 </head>
 <body>
@@ -64,15 +64,15 @@ function getNomeUtilizador($conn, $utilizadorID) {
 
 <div class="admin-layout">
     <aside class="admin-sidebar">
-        <a class="admin-sidebar-link" href="dashboard.php">Dashboard</a>
-        <a class="admin-sidebar-link" href="insercao/inserir_curativos.php">Curativos</a>
-        <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php">Infantarios</a>
-        <a class="admin-sidebar-link" href="insercao/inserir_salvamentos.php">Salvamentos</a>
-        <a class="admin-sidebar-link" href="lista_ut.php">Utilizadores</a>
-        <a class="admin-sidebar-link" href="lista_praia.php">Praias</a>
-        <a class="admin-sidebar-link" href="lista_mat.php">Materiais</a>
-        <a class="admin-sidebar-link active" href="historico.php">Histórico</a>
-    </aside>
+        <a class="admin-sidebar-link" href="dashboard.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
+        <a class="admin-sidebar-link" href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+        <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+        <a class="admin-sidebar-link" href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
+        <a class="admin-sidebar-link" href="lista_ut.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
+        <a class="admin-sidebar-link" href="lista_praia.php"><i class="fa-solid fa-umbrella-beach me-2"></i><span>Praias</span></a>
+        <a class="admin-sidebar-link" href="lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
+        <a class="admin-sidebar-link active" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
+        <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>    </aside>
 
     <main class="admin-content">
     <section class="admin-header">
@@ -85,7 +85,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
     <div class="admin-card">
         <?php if ($estilo==1){ ?>
         <div class="historico-toolbar">
-            <h2 class="admin-subtitle">Eventos das últimas 24 horas</h2> 
+            <h2 class="admin-subtitle">Eventos das ultimas 24 horas</h2> 
             <a href="historico.php?mudar=0" class="btn-admin">Ver tudo</a>
         </div>
         <?php
@@ -131,7 +131,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
         }
 
         if (!$temEventos) {
-            echo "<div class='item-historico'>Não existem eventos nas últimas 24 horas.</div>";
+            echo "<div class='item-historico'>Não existem eventos nas ultimas 24 horas.</div>";
         }
         ?>
         <?php } else if ($estilo==0) {?>
@@ -197,7 +197,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
                 <h2 class="admin-subtitle">Todos os Eventos</h2>
                 <a href="historico.php?mudar=0" class="btn-admin">Ver tudo</a>
                 <form action="data.php" method="POST" class="form-procura-data">
-                    <input name = "utilizador" type="text" placeholder="Utilizador:">
+                    <input name = "utilizador" type="text" placeholer="Utilizador:">
                     <div class="tipo-seletor">
                         <input type="radio" name="cis" id="cis-curativo-b" value="Curativo" checked>
                         <label for="cis-curativo-b" class="tipo-curativo">Curativo</label>
@@ -609,6 +609,9 @@ function getNomeUtilizador($conn, $utilizadorID) {
 <script src="../../js/script.js"></script>
 </body>
 </html>
+
+
+
 
 
 

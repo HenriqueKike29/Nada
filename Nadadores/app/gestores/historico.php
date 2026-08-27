@@ -33,13 +33,13 @@ $materiais = $conn->query("SELECT * FROM materiais");
 
     <div class="layout-utilizadores">
         <aside class="sidebar-utilizadores">
-            <a class="sidebar-link" href="main_gestores.php">Main</a>
-            <a class="sidebar-link" href="Insercao/inserir_curativos.php">Curativos</a>
-            <a class="sidebar-link" href="Insercao/inserir_infantarios.php">Infantarios</a>
-            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php">Salvamentos</a> 
-            <a class="sidebar-link active" href="historico.php">Historico</a>
-            <a class="sidebar-link" href="gestao_utilizadores.php">Utilizadores</a>
-            <a class="sidebar-link" href="painel_dados.php">Painel de Dados</a>
+            <a class="sidebar-link" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Main</span></a>
+            <a class="sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+            <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a> 
+            <a class="sidebar-link active" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Historico</span></a>
+            <a class="sidebar-link" href="gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
+            <a class="sidebar-link" href="painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
         </aside>
 
         <main class="conteudo-utilizadores historico-conteudo">

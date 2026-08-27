@@ -1,0 +1,234 @@
+<?php
+include "../include/session.php";
+verificar_tipo(3);
+$gestor = $_SESSION['user']['nome'];
+require '../include/db_connect.php';
+
+$praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
+$listaPraias = [];
+if ($praiasResult) {
+    while ($row = $praiasResult->fetch_assoc()) {
+        $listaPraias[] = $row['Nome'];
+    }
+}
+
+$anosResult = $conn->query("
+    SELECT DISTINCT YEAR(DataCriacao) AS ano FROM tb_curativos
+    UNION
+    SELECT DISTINCT YEAR(DataCriacao) AS ano FROM tb_infantarios
+    UNION
+    SELECT DISTINCT YEAR(DataCriacao) AS ano FROM tb_salvamentos
+    ORDER BY ano DESC
+");
+$listaAnos = [];
+if ($anosResult) {
+    while ($row = $anosResult->fetch_assoc()) {
+        if (!empty($row['ano'])) {
+            $listaAnos[] = (int)$row['ano'];
+        }
+    }
+}
+
+function limparFiltro($valor) {
+    $valor = trim((string)$valor);
+    return $valor === '' ? null : $valor;
+}
+
+function idadeIntervaloFromGrupo($grupo) {
+    switch ($grupo) {
+        case 'crianca':
+            return [0, 12];
+        case 'jovem':
+            return [13, 19];
+        case 'adulto':
+            return [20, 64];
+        case 'idoso':
+            return [65, 123];
+        default:
+            return [null, null];
+    }
+}
+
+function executarConsulta($conn, $sql, $params = [], $types = '') {
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        return false;
+    }
+    if ($params) {
+        $stmt->bind_param($types, ...$params);
+    }
+    $stmt->execute();
+    return $stmt->get_result();
+}
+
+$totalSalvamentos = (int)$conn->query("SELECT COUNT(*) AS total FROM tb_salvamentos")->fetch_assoc()['total'];
+
+$salvamentoParams = [];
+$salvamentoTypes = '';
+$salvamentoWhere = [];
+if ($praia = limparFiltro($_GET['s_praia'] ?? null)) {
+    $salvamentoWhere[] = "Praia = ?";
+    $salvamentoParams[] = $praia;
+    $salvamentoTypes .= "s";
+}
+if ($genero = limparFiltro($_GET['s_genero'] ?? null)) {
+    $salvamentoWhere[] = "Genero = ?";
+    $salvamentoParams[] = $genero;
+    $salvamentoTypes .= "s";
+}
+if ($grupo = limparFiltro($_GET['s_idade_grupo'] ?? null)) {
+    [$minIdade, $maxIdade] = idadeIntervaloFromGrupo($grupo);
+    if ($minIdade !== null) {
+        $salvamentoWhere[] = "Idade BETWEEN ? AND ?";
+        $salvamentoParams[] = $minIdade;
+        $salvamentoParams[] = $maxIdade;
+        $salvamentoTypes .= "ii";
+    }
+}
+if ($horaPeriodo = limparFiltro($_GET['s_hora_periodo'] ?? null)) {
+    if ($horaPeriodo === 'manha') {
+        $salvamentoWhere[] = "TIME(STR_TO_DATE(Hora, '%H:%i')) >= '06:00:00' AND TIME(STR_TO_DATE(Hora, '%H:%i')) < '12:00:00'";
+    } elseif ($horaPeriodo === 'tarde') {
+        $salvamentoWhere[] = "TIME(STR_TO_DATE(Hora, '%H:%i')) >= '12:00:00' AND TIME(STR_TO_DATE(Hora, '%H:%i')) < '18:00:00'";
+    } elseif ($horaPeriodo === 'final_tarde') {
+        $salvamentoWhere[] = "TIME(STR_TO_DATE(Hora, '%H:%i')) >= '18:00:00' AND TIME(STR_TO_DATE(Hora, '%H:%i')) < '21:00:00'";
+    }
+}
+if ($ano = limparFiltro($_GET['s_ano'] ?? null)) {
+    $salvamentoWhere[] = "YEAR(DataCriacao) = ?";
+    $salvamentoParams[] = (int)$ano;
+    $salvamentoTypes .= "i";
+}
+$whereSalvamentos = $salvamentoWhere ? "WHERE " . implode(" AND ", $salvamentoWhere) : "";
+$salvamentos = executarConsulta(
+    $conn,
+    "SELECT Praia, Genero, Idade, Hora, Breve_descricao, DataCriacao FROM tb_salvamentos {$whereSalvamentos} ORDER BY DataCriacao DESC, SalvamentoID DESC",
+    $salvamentoParams,
+    $salvamentoTypes
+);
+$salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
+?>
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Dados</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="../../css/styleadmin.css">
+</head>
+<body>
+    <nav class="admin-topbar">
+        <span class="admin-topbar-brand">Painel Admin</span>
+        <a class="btn-admin" href="../include/logout.php">Sair</a>
+    </nav>
+
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <a class="admin-sidebar-link" href="dashboard.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
+            <a class="admin-sidebar-link" href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+            <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+            <a class="admin-sidebar-link" href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
+            <a class="admin-sidebar-link" href="lista_ut.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
+            <a class="admin-sidebar-link" href="lista_praia.php"><i class="fa-solid fa-umbrella-beach me-2"></i><span>Praias</span></a>
+            <a class="admin-sidebar-link" href="lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
+            <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
+            <a class="admin-sidebar-link active" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
+        </aside>
+
+        <main class="admin-content">
+            <section class="admin-header">
+                <div>
+                    <p class="admin-kicker">admin</p>
+                    <h1>Painel de Dados</h1>
+                </div>
+            </section>
+
+            <div class="pesquisas-grid pesquisas-grid-simple">
+                <a class="pesquisa-card" href="pesquisa_curativos.php"><i class="fa-solid fa-kit-medical"></i><span>Curativos</span></a>
+                <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantarios</span></a>
+                <a class="pesquisa-card" href="pesquisa_salvamentos.php"><i class="fa-solid fa-life-ring"></i><span>Salvamentos</span></a>
+            </div>
+
+            <div class="admin-card mt-4">
+                <div class="admin-card-header">
+                    <h2 class="admin-subtitle">Salvamentos</h2>
+                    <div class="btn-admin btn-admin-sm" style="pointer-events:none;"><?= $totalSalvamentos ?></div>
+                </div>
+
+                <form class="painel-filtro-form" method="get" action="">
+                    <select name="s_praia">
+                        <option value="">Praia</option>
+                        <?php foreach ($listaPraias as $nomePraia): ?>
+                            <option value="<?= htmlspecialchars($nomePraia) ?>" <?= (($_GET['s_praia'] ?? '') === $nomePraia) ? 'selected' : '' ?>><?= htmlspecialchars($nomePraia) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select name="s_genero">
+                        <option value="">Genero</option>
+                        <option value="M" <?= (($_GET['s_genero'] ?? '') === 'M') ? 'selected' : '' ?>>M</option>
+                        <option value="F" <?= (($_GET['s_genero'] ?? '') === 'F') ? 'selected' : '' ?>>F</option>
+                    </select>
+                    <select name="s_idade_grupo">
+                        <option value="">Grupo etario</option>
+                        <option value="crianca" <?= (($_GET['c_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Crianca (0-12)</option>
+                        <option value="jovem" <?= (($_GET['c_idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem (13-19)</option>
+                        <option value="adulto" <?= (($_GET['c_idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto (20-64)</option>
+                        <option value="idoso" <?= (($_GET['c_idade_grupo'] ?? '') === 'idoso') ? 'selected' : '' ?>>Idoso (65+)</option>
+                    </select>
+                    <select name="s_hora_periodo">
+                        <option value="">Periodo</option>
+                        <option value="manha" <?= (($_GET['s_hora_periodo'] ?? '') === 'manha') ? 'selected' : '' ?>>Manhã</option>
+                        <option value="tarde" <?= (($_GET['s_hora_periodo'] ?? '') === 'tarde') ? 'selected' : '' ?>>Tarde</option>
+                        <option value="final_tarde" <?= (($_GET['s_hora_periodo'] ?? '') === 'final_tarde') ? 'selected' : '' ?>>Final da tarde</option>
+                    </select>
+                    <select name="s_ano">
+                        <option value="">Ano</option>
+                        <?php foreach ($listaAnos as $ano): ?>
+                            <option value="<?= $ano ?>" <?= (string)($_GET['s_ano'] ?? '') === (string)$ano ? 'selected' : '' ?>><?= $ano ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="painel-filtro-acoes">
+                        <button class="btn-admin" type="submit">Pesquisar</button>
+                        <a class="btn-admin" href="pesquisa_salvamentos.php">Limpar</a>
+                    </div>
+                    <span class="total-filtrado" style="grid-column: 1 / -1; width: 100%; text-align: center;">Total filtrado: <?= $salvamentosTotalFiltrados ?></span>
+                </form>
+
+                <div class="admin-table-wrap painel-dados-tabela-wrapper">
+                    <div class="tabela-scroll">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Praia</th>
+                                    <th>Gênero</th>
+                                    <th>Idade</th>
+                                    <th>Hora</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if ($salvamentos && $salvamentos->num_rows > 0): ?>
+                                    <?php while ($row = $salvamentos->fetch_assoc()): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($row['Praia']) ?></td>
+                                            <td><?= htmlspecialchars($row['Genero']) ?></td>
+                                            <td><?= htmlspecialchars($row['Idade']) ?></td>
+                                            <td><?= htmlspecialchars($row['Hora']) ?></td>
+                                        </tr>
+                                    <?php endwhile; ?>
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted">Sem registos</td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="../../js/script.js"></script>
+</body>
+</html>
