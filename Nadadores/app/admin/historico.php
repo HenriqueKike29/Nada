@@ -556,6 +556,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
                 <option value="Manhã">Manhã</option>
                 <option value="Tarde">Tarde</option>
                 <option value="Final da tarde">Final da tarde</option>
+                <option value="Dia todo">Dia todo</option>
             </select>
         </div>
         <div class="botoes-caixa">

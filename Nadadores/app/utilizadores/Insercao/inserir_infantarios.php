@@ -31,7 +31,7 @@ $praias = $conn->query("SELECT * from praias");
         <aside class="sidebar-utilizadores">
             <a class="sidebar-link" href="../main_utilizadores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
             <a class="sidebar-link" href="inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-            <a class="sidebar-link active" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+            <a class="sidebar-link active" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link" href="inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
             <a class="sidebar-link" href="../historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Historico</span></a>
         </aside>
@@ -40,7 +40,7 @@ $praias = $conn->query("SELECT * from praias");
             <div id="reg2">
             <form method="POST" action="guarda_ut.php">
                 <input type="hidden" name="acao" value="registrar_infantarios">
-                <p class="titulo-registo">Registrar infantarios</p>
+                <p class="titulo-registo">Registar infantarios</p>
                 <div id="infantarios_selecionados" class="formulario-registo">
                     <div class="campo-registo">
                         <label for="genero-curativo">Praia</label>
@@ -80,6 +80,7 @@ $praias = $conn->query("SELECT * from praias");
                             <option value="Manhã">Manhã</option>
                             <option value="Tarde">Tarde</option>
                             <option value="Final da tarde">Final da tarde</option>
+                            <option value="Dia todo">Dia todo</option>
                         </select>
                     </div>
                     <button class="btn-registo" type="submit">Guardar</button>

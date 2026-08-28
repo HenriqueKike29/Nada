@@ -39,7 +39,7 @@ $praias = $conn->query ("SELECT * from praias");
         <?php $praias = $conn->query ("SELECT * from praias"); ?>
         <form method="POST" action="guarda.php">
             <input type="hidden" name="acao" value="registrar_infantarios">
-            <p class="titulo-registo">Registrar infantarios</p>
+            <p class="titulo-registo">Registar infantarios</p>
             <div id="infantarios_selecionados" class="formulario-registo">
                 <div class="campo-registo">
                     <label for="genero-curativo">Praia</label>
@@ -83,6 +83,7 @@ $praias = $conn->query ("SELECT * from praias");
                         <option value="Manhã">Manhã</option>
                         <option value="Tarde">Tarde</option>
                         <option value="Final da tarde">Final da tarde</option>
+                        <option value="Dia todo">Dia todo</option>
                     </select>
                 </div>
 

@@ -41,7 +41,7 @@ $mat = $conn->query ("SELECT * from tb_material");
             <div id= "reg1" >
             <form method="POST" action="guarda.php">
                 <input type="hidden" name="acao" value="registrar_curativos">
-                <p class="titulo-registo">Registrar curativos</p>
+                <p class="titulo-registo">Registar curativos</p>
                 <div id="curativos_selecionados" class="formulario-registo">                    
                     <div class="campo-registo">
                         <label for="genero-curativo">Praia</label>

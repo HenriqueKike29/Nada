@@ -16,7 +16,7 @@ session_destroy();
 <body class="body-login">
     <main class="login-container">
         <section class="login-card">
-            <h1>Gerenciador</h1>
+            <h1>Login</h1>
             <p>Iniciar sessao</p>
 
             <form method="POST" action="verifica.php" class="login-form">

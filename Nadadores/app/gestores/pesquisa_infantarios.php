@@ -118,6 +118,11 @@ if ($ano = limparFiltro($_GET['i_ano'] ?? null)) {
     $infantarioParams[] = (int)$ano;
     $infantarioTypes .= "i";
 }
+if ($mes = limparFiltro($_GET['i_mes'] ?? null)) {
+    $infantarioWhere[] = "MONTH(DataCriacao) = ?";
+    $infantarioParams[] = (int)$mes;
+    $infantarioTypes .= "i";
+}
 $whereInfantarios = $infantarioWhere ? "WHERE " . implode(" AND ", $infantarioWhere) : "";
 $infantarios = executarConsulta(
     $conn,
@@ -213,6 +218,10 @@ $salvamentos = executarConsulta(
                     <i class="fa-solid fa-life-ring painel-link-icone"></i>
                     <span>Salvamentos</span>
                 </a>
+                <a class="painel-link-card" href="pesquisa_praias.php">
+                    <i class="fa-solid fa-umbrella-beach painel-link-icone"></i>
+                    <span>Praias</span>
+                </a>
             </div>
             <div class="painel-dados-grid">
                 <section class="painel-dados-card">
@@ -238,6 +247,21 @@ $salvamentos = executarConsulta(
                             <?php foreach ($listaAnos as $ano): ?>
                                 <option value="<?= $ano ?>" <?= (string)($_GET['i_ano'] ?? '') === (string)$ano ? 'selected' : '' ?>><?= $ano ?></option>
                             <?php endforeach; ?>
+                        </select>
+                        <select name="i_mes">
+                            <option value="">Mês</option>
+                            <option value="1" <?= (($_GET['i_mes'] ?? '') === '1') ? 'selected' : '' ?>>Janeiro</option>
+                            <option value="2" <?= (($_GET['i_mes'] ?? '') === '2') ? 'selected' : '' ?>>Fevereiro</option>
+                            <option value="3" <?= (($_GET['i_mes'] ?? '') === '3') ? 'selected' : '' ?>>Março</option>
+                            <option value="4" <?= (($_GET['i_mes'] ?? '') === '4') ? 'selected' : '' ?>>Abril</option>
+                            <option value="5" <?= (($_GET['i_mes'] ?? '') === '5') ? 'selected' : '' ?>>Maio</option>
+                            <option value="6" <?= (($_GET['i_mes'] ?? '') === '6') ? 'selected' : '' ?>>Junho</option>
+                            <option value="7" <?= (($_GET['i_mes'] ?? '') === '7') ? 'selected' : '' ?>>Julho</option>
+                            <option value="8" <?= (($_GET['i_mes'] ?? '') === '8') ? 'selected' : '' ?>>Agosto</option>
+                            <option value="9" <?= (($_GET['i_mes'] ?? '') === '9') ? 'selected' : '' ?>>Setembro</option>
+                            <option value="10" <?= (($_GET['i_mes'] ?? '') === '10') ? 'selected' : '' ?>>Outubro</option>
+                            <option value="11" <?= (($_GET['i_mes'] ?? '') === '11') ? 'selected' : '' ?>>Novembro</option>
+                            <option value="12" <?= (($_GET['i_mes'] ?? '') === '12') ? 'selected' : '' ?>>Dezembro</option>
                         </select>
                         <div class="painel-filtro-acoes">
                             <button class="btn-filtro" type="submit">Pesquisar</button>

@@ -57,7 +57,7 @@ $totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
                         <input type="file" name="imagem" id="input-imagem-perfil" accept="image/*" hidden>
                     </form>
 
-                    <p class="nome-perfil"><?= htmlspecialchars($nada) ?></p>
+                    <p class="nome-perfil"><?= htmlspecialchars($nomeUtilizador) ?></p>
 
                     <!--<button type="button" class="btn-alterar-imagem">Alterar imagem</button>-->
                 </div>

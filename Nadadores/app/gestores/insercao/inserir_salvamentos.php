@@ -39,7 +39,7 @@ $praias = $conn->query ("SELECT * from praias");
             <?php $praias = $conn->query ("SELECT * from praias"); ?>
             <form method="POST" action="guarda.php">
                 <input type="hidden" name="acao" value="registrar_salvamentos">
-                <p class="titulo-registo">Registrar salvamentos</p>
+                <p class="titulo-registo">Registar salvamentos</p>
                 <div id="salvamentos_selecionados" class="formulario-registo">
                     <div class="campo-registo">
                         <label for="genero-curativo">Praia</label>

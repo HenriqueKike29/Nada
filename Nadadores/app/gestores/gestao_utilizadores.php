@@ -42,7 +42,6 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                 <table class="table table-striped table-bordered align-middle">
                     <thead>
                         <tr>
-                            <th>ID</th>
                             <th>Nome</th>
                             <th></th>
                         </tr>
@@ -51,7 +50,6 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                         <?php if ($ut && $ut->num_rows > 0) { ?>
                             <?php while ($row = $ut->fetch_assoc()) { ?>
                                 <tr>
-                                    <td><?= $row["UtilizadorID"] ?></td>
                                     <td><?= htmlspecialchars($row["Nome"]) ?></td>
                                     <?php
                                     $utilizadorID = (int)$row['UtilizadorID'];
@@ -81,14 +79,6 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                 </div>
                 
                 <div class="caixa-corpo">
-                    <div class="info-item">
-                        <span class="info-label">ID do Utilizador:</span>
-                        <span class="info-valor" id="ut_id">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Nome:</span>
-                        <span class="info-valor" id="ut_nome">-</span>
-                    </div>
                     <div class="info-item">
                         <span class="info-label">Total Curativos:</span>
                         <span class="info-valor" id="ut_cur">-</span>

@@ -41,7 +41,7 @@ $mat = $conn->query ("SELECT * from tb_material");
         <div id="reg1">
         <form method="POST" action="guarda.php">
             <input type="hidden" name="acao" value="registrar_curativos">
-            <p class="titulo-registo">Registrar curativos</p>
+            <p class="titulo-registo">Registar curativos</p>
             <div id="curativos_selecionados" class="formulario-registo">
 
                 <div class="campo-registo">
@@ -80,24 +80,37 @@ $mat = $conn->query ("SELECT * from tb_material");
                 <input type="hidden" name="lista_quantidades_json" id="lista_quantidades_json" value="[]">
 
                 <div class="admin-card admin-card-materiais">
-                    <div class="admin-card-header admin-card-header-material">
-                        <div class="campo-registo">
-                            <label for="material-curativo">Material utilizado</label>
-                            <select name = material id="material-curativo" required>
-                                <?php while($row = $materiais->fetch_assoc()) { ?>
-                                <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
-                                <?php } ?>
-                            </select>
+                    <div class="admin-card-header">
+                        <label style="display: block; margin-bottom: 15px; font-weight: 600;">Material utilizado</label>
+                        <div class="materiais-lista-grid">
+                            <?php 
+                            $materiais->data_seek(0);
+                            while($row = $materiais->fetch_assoc()) { 
+                                $mat_id = preg_replace('/[^a-z0-9]/i', '_', $row["Nome"]);
+                            ?>
+                            <div class="material-item-box">
+                                <input type="checkbox" id="mat_<?= $mat_id ?>" class="material-checkbox" data-material="<?= htmlspecialchars($row["Nome"]) ?>" onchange="toggleQuantidade(this)">
+                                <label for="mat_<?= $mat_id ?>"><?= htmlspecialchars($row["Nome"]) ?></label>
+                                
+                                <div class="quantidade-box-material" id="qty_<?= $mat_id ?>">
+                                    <button type="button" class="btn-qty" onclick="decrementarMat('<?= $mat_id ?>')">−</button>
+                                    <input type="number" class="input-qty-material" id="input_<?= $mat_id ?>" value="1" min="1" readonly>
+                                    <button type="button" class="btn-qty" onclick="incrementarMat('<?= $mat_id ?>')">+</button>
+                                </div>
+                            </div>
+                            <?php } ?>
                         </div>
-                        <div class="campo-registo campo-quantidade">
-                            <label for="material_quantidade">Quantidade</label>
-                            <input name="quantidade" type="number" id="material_quantidade" placeholder="quantidade" step="1" min="1">
-                        </div>
-                        <button type="button" class="btn-admin-add" onclick="listas()">Adicionar</button>
                     </div>
 
                     <div class="admin-table-wrap">
                         <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Material</th>
+                                    <th>Quantidade</th>
+                                    <th>Ação</th>
+                                </tr>
+                            </thead>
                             <tbody id="lista_materiais_corpo">
                             </tbody>
                         </table>
@@ -116,7 +129,195 @@ $mat = $conn->query ("SELECT * from tb_material");
 </div>
 
 <script src="../../../js/script.js"></script>
+
+<style>
+    /* Grid de materiais com checkboxes */
+    .materiais-lista-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .material-item-box {
+        padding: 12px;
+        background-color: white;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .material-item-box input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #22577a;
+    }
+
+    .material-item-box label {
+        cursor: pointer;
+        font-weight: 500;
+        color: #333;
+        user-select: none;
+    }
+
+    /* Box de quantidade (oculta até clicar no checkbox) */
+    .quantidade-box-material {
+        display: none;
+        gap: 6px;
+        align-items: center;
+        margin-top: 5px;
+    }
+
+    .quantidade-box-material.ativa {
+        display: flex;
+    }
+
+    .btn-qty {
+        width: 28px;
+        height: 28px;
+        border: 1px solid #ddd;
+        background-color: #22577a;
+        color: white;
+        cursor: pointer;
+        border-radius: 4px;
+        font-weight: bold;
+        transition: background-color 0.3s ease;
+    }
+
+    .btn-qty:hover {
+        background-color: #1a4060;
+    }
+
+    .input-qty-material {
+        width: 50px;
+        padding: 5px;
+        text-align: center;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-weight: 500;
+    }
+
+    @media (max-width: 768px) {
+        .materiais-lista-grid {
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        }
+    }
+</style>
+
+<script>
+    // Mostrar/Ocultar box de quantidade
+    function toggleQuantidade(checkbox) {
+        const mat_id = checkbox.id.replace('mat_', '');
+        const qtyBox = document.getElementById('qty_' + mat_id);
+        
+        if (checkbox.checked) {
+            qtyBox.classList.add('ativa');
+        } else {
+            qtyBox.classList.remove('ativa');
+        }
+        
+        atualizarTabelaMateriais();
+    }
+
+    // Incrementar quantidade
+    function incrementarMat(mat_id) {
+        const input = document.getElementById('input_' + mat_id);
+        input.value = parseInt(input.value) + 1;
+        atualizarTabelaMateriais();
+    }
+
+    // Decrementar quantidade
+    function decrementarMat(mat_id) {
+        const input = document.getElementById('input_' + mat_id);
+        if (parseInt(input.value) > 1) {
+            input.value = parseInt(input.value) - 1;
+        }
+        atualizarTabelaMateriais();
+    }
+
+    // Atualizar a tabela com materiais selecionados
+    function atualizarTabelaMateriais() {
+        const checkboxes = document.querySelectorAll('.material-checkbox:checked');
+        const tbody = document.querySelector('#lista_materiais_corpo');
+        const listaMateriais = [];
+        const listaQuantidades = [];
+
+        // Limpar tabela
+        tbody.innerHTML = '';
+
+        checkboxes.forEach(checkbox => {
+            const mat_id = checkbox.id.replace('mat_', '');
+            const materialNome = checkbox.dataset.material;
+            const quantidade = document.getElementById('input_' + mat_id).value;
+
+            listaMateriais.push(materialNome);
+            listaQuantidades.push(quantidade);
+
+            // Adicionar linha na tabela
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${materialNome}</td>
+                <td>${quantidade}</td>
+                <td>
+                    <button type="button" class="btn-remover" onclick="removerMaterial('${mat_id}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Atualizar inputs hidden
+        document.getElementById('lista_materiais_json').value = JSON.stringify(listaMateriais);
+        document.getElementById('lista_quantidades_json').value = JSON.stringify(listaQuantidades);
+
+        // Se nenhum material selecionado, mostrar mensagem
+        if (listaMateriais.length === 0) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = '<td colspan="3" style="text-align: center; color: #999;">Nenhum material selecionado</td>';
+            tbody.appendChild(tr);
+        }
+    }
+
+    // Remover material da tabela
+    function removerMaterial(mat_id) {
+        const checkbox = document.getElementById('mat_' + mat_id);
+        checkbox.checked = false;
+        checkbox.dispatchEvent(new Event('change'));
+    }
+
+    // Estilos para o botão de remover
+    const style = document.createElement('style');
+    style.textContent = `
+        .btn-remover {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn-remover:hover {
+            background-color: #c62828;
+        }
+
+        .admin-table thead {
+            background-color: #22577a;
+            color: white;
+        }
+
+        .admin-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+    `;
+    document.head.appendChild(style);
+</script>
 </body>
 </html>
-
-

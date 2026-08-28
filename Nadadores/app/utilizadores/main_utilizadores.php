@@ -97,7 +97,6 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
             <div class="dashboard-header d-flex align-items-center justify-content-between flex-wrap gap-3">
                 <div>
                     <h2 class="m-0 fw-bold"><i class="fa-solid fa-chart-line me-2"></i> Painel Geral de Desempenho</h2>
-                    <p class="m-0 mt-1 opacity-75">Resumo estatístico das tuas ocorrências e atividade no terreno.</p>
                 </div>
                 <div class="bg-white bg-opacity-10 px-3 py-2 rounded-3 border border-white border-opacity-25">
                     <small class="d-block text-uppercase fw-bold dashboard-badge-title">Praia com Mais Ocorrências</small>

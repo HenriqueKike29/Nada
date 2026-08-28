@@ -31,7 +31,7 @@ $praias = $conn->query("SELECT * from praias");
         <aside class="sidebar-utilizadores">
             <a class="sidebar-link" href="../main_utilizadores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
             <a class="sidebar-link" href="inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-            <a class="sidebar-link" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+            <a class="sidebar-link" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link active" href="inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
             <a class="sidebar-link" href="../historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Historico</span></a>
         </aside>
@@ -40,7 +40,7 @@ $praias = $conn->query("SELECT * from praias");
             <div id="reg3">
             <form method="POST" action="guarda_ut.php">
                 <input type="hidden" name="acao" value="registrar_salvamentos">
-                <p class="titulo-registo">Registrar salvamentos</p>
+                <p class="titulo-registo">Registar salvamentos</p>
                 <div id="salvamentos_selecionados" class="formulario-registo">
                     <div class="campo-registo">
                         <label for="genero-curativo">Praia</label>

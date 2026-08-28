@@ -227,7 +227,7 @@
 
 .painel-dados-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px;
     margin-top: 20px;
 }
@@ -305,6 +305,10 @@
 
 .painel-salvamentos {
     background: linear-gradient(135deg, #f4b26e 0%, #ea8e4d 100%);
+}
+
+.painel-praias {
+    background: linear-gradient(135deg, #a8d5f0 0%, #6bb6d9 100%);
 }
 
 .painel-dados-titulo {
@@ -1280,7 +1284,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .painel-dados-card:last-child {
+    .painel-dados-card {
         grid-column: 1 / -1;
     }
 }
@@ -1316,5 +1320,3 @@
 }
 
 }
-
-

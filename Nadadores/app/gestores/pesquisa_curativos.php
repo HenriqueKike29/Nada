@@ -39,9 +39,9 @@ function idadeIntervaloFromGrupo($grupo) {
         case 'crianca':
             return [0, 12];
         case 'jovem':
-            return [13, 24];
+            return [13, 19];
         case 'adulto':
-            return [25, 64];
+            return [20, 64];
         case 'idoso':
             return [65, 123];
         default:
@@ -99,6 +99,11 @@ if ($horaPeriodo = limparFiltro($_GET['c_hora_periodo'] ?? null)) {
 if ($ano = limparFiltro($_GET['c_ano'] ?? null)) {
     $curativoWhere[] = "YEAR(DataCriacao) = ?";
     $curativoParams[] = (int)$ano;
+    $curativoTypes .= "i";
+}
+if ($mes = limparFiltro($_GET['c_mes'] ?? null)) {
+    $curativoWhere[] = "MONTH(DataCriacao) = ?";
+    $curativoParams[] = (int)$mes;
     $curativoTypes .= "i";
 }
 $whereCurativos = $curativoWhere ? "WHERE " . implode(" AND ", $curativoWhere) : "";
@@ -222,6 +227,10 @@ $salvamentos = executarConsulta(
                     <i class="fa-solid fa-life-ring painel-link-icone"></i>
                     <span>Salvamentos</span>
                 </a>
+                <a class="painel-link-card" href="pesquisa_praias.php">
+                    <i class="fa-solid fa-umbrella-beach painel-link-icone"></i>
+                    <span>Praias</span>
+                </a>
             </div>
             <div class="painel-dados-grid">
                 <section class="painel-dados-card">
@@ -243,10 +252,10 @@ $salvamentos = executarConsulta(
                         </select>
                         <select name="c_idade_grupo">
                             <option value="">Grupo etario</option>
-                            <option value="crianca" <?= (($_GET['c_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Crianca</option>
-                            <option value="jovem" <?= (($_GET['c_idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem</option>
-                            <option value="adulto" <?= (($_GET['c_idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto</option>
-                            <option value="idoso" <?= (($_GET['c_idade_grupo'] ?? '') === 'idoso') ? 'selected' : '' ?>>Idoso</option>
+                            <option value="crianca" <?= (($_GET['c_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Crianca (0-12)</option>
+                            <option value="jovem" <?= (($_GET['c_idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem (13-19)</option>
+                            <option value="adulto" <?= (($_GET['c_idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto (20-64)</option>
+                            <option value="idoso" <?= (($_GET['c_idade_grupo'] ?? '') === 'idoso') ? 'selected' : '' ?>>Idoso (65+)</option>
                         </select>
                         <select name="c_hora_periodo">
                             <option value="">Periodo</option>
@@ -259,6 +268,21 @@ $salvamentos = executarConsulta(
                             <?php foreach ($listaAnos as $ano): ?>
                                 <option value="<?= $ano ?>" <?= (string)($_GET['c_ano'] ?? '') === (string)$ano ? 'selected' : '' ?>><?= $ano ?></option>
                             <?php endforeach; ?>
+                        </select>
+                        <select name="c_mes">
+                            <option value="">Mês</option>
+                            <option value="1" <?= (($_GET['c_mes'] ?? '') === '1') ? 'selected' : '' ?>>Janeiro</option>
+                            <option value="2" <?= (($_GET['c_mes'] ?? '') === '2') ? 'selected' : '' ?>>Fevereiro</option>
+                            <option value="3" <?= (($_GET['c_mes'] ?? '') === '3') ? 'selected' : '' ?>>Março</option>
+                            <option value="4" <?= (($_GET['c_mes'] ?? '') === '4') ? 'selected' : '' ?>>Abril</option>
+                            <option value="5" <?= (($_GET['c_mes'] ?? '') === '5') ? 'selected' : '' ?>>Maio</option>
+                            <option value="6" <?= (($_GET['c_mes'] ?? '') === '6') ? 'selected' : '' ?>>Junho</option>
+                            <option value="7" <?= (($_GET['c_mes'] ?? '') === '7') ? 'selected' : '' ?>>Julho</option>
+                            <option value="8" <?= (($_GET['c_mes'] ?? '') === '8') ? 'selected' : '' ?>>Agosto</option>
+                            <option value="9" <?= (($_GET['c_mes'] ?? '') === '9') ? 'selected' : '' ?>>Setembro</option>
+                            <option value="10" <?= (($_GET['c_mes'] ?? '') === '10') ? 'selected' : '' ?>>Outubro</option>
+                            <option value="11" <?= (($_GET['c_mes'] ?? '') === '11') ? 'selected' : '' ?>>Novembro</option>
+                            <option value="12" <?= (($_GET['c_mes'] ?? '') === '12') ? 'selected' : '' ?>>Dezembro</option>
                         </select>
                         <div class="painel-filtro-acoes">
                             <button class="btn-filtro" type="submit">Pesquisar</button>

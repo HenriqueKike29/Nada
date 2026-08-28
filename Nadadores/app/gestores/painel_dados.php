@@ -212,6 +212,10 @@ $salvamentos = executarConsulta(
                         <i class="fa-solid fa-life-ring painel-link-icone"></i>
                         <span>Salvamentos</span>
                     </a>
+                    <a class="painel-link-card" href="pesquisa_praias.php">
+                        <i class="fa-solid fa-umbrella-beach painel-link-icone"></i>
+                        <span>Praias</span>
+                    </a>
                 </div>
             </div>
         </main>

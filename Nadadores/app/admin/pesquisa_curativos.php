@@ -101,6 +101,11 @@ if ($ano = limparFiltro($_GET['c_ano'] ?? null)) {
     $curativoParams[] = (int)$ano;
     $curativoTypes .= "i";
 }
+if ($mes = limparFiltro($_GET['c_mes'] ?? null)) {
+    $curativoWhere[] = "MONTH(DataCriacao) = ?";
+    $curativoParams[] = (int)$mes;
+    $curativoTypes .= "i";
+}
 $whereCurativos = $curativoWhere ? "WHERE " . implode(" AND ", $curativoWhere) : "";
 $curativos = executarConsulta(
     $conn,
@@ -223,6 +228,7 @@ $salvamentos = executarConsulta(
                     <span>Infantarios</span>
                 </a>
                 <a class="pesquisa-card" href="pesquisa_salvamentos.php"><i class="fa-solid fa-life-ring"></i><span>Salvamentos</span></a>
+                <a class="pesquisa-card" href="pesquisa_praias.php"><i class="fa-solid fa-umbrella-beach"></i><span>Praias</span></a>
             </div>
             <div class="admin-card mt-4">
                 <div class="admin-card-header">
@@ -260,6 +266,21 @@ $salvamentos = executarConsulta(
                                 <option value="<?= $ano ?>" <?= (string)($_GET['c_ano'] ?? '') === (string)$ano ? 'selected' : '' ?>><?= $ano ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <select name="c_mes">
+                            <option value="">Mês</option>
+                            <option value="1" <?= (($_GET['c_mes'] ?? '') === '1') ? 'selected' : '' ?>>Janeiro</option>
+                            <option value="2" <?= (($_GET['c_mes'] ?? '') === '2') ? 'selected' : '' ?>>Fevereiro</option>
+                            <option value="3" <?= (($_GET['c_mes'] ?? '') === '3') ? 'selected' : '' ?>>Março</option>
+                            <option value="4" <?= (($_GET['c_mes'] ?? '') === '4') ? 'selected' : '' ?>>Abril</option>
+                            <option value="5" <?= (($_GET['c_mes'] ?? '') === '5') ? 'selected' : '' ?>>Maio</option>
+                            <option value="6" <?= (($_GET['c_mes'] ?? '') === '6') ? 'selected' : '' ?>>Junho</option>
+                            <option value="7" <?= (($_GET['c_mes'] ?? '') === '7') ? 'selected' : '' ?>>Julho</option>
+                            <option value="8" <?= (($_GET['c_mes'] ?? '') === '8') ? 'selected' : '' ?>>Agosto</option>
+                            <option value="9" <?= (($_GET['c_mes'] ?? '') === '9') ? 'selected' : '' ?>>Setembro</option>
+                            <option value="10" <?= (($_GET['c_mes'] ?? '') === '10') ? 'selected' : '' ?>>Outubro</option>
+                            <option value="11" <?= (($_GET['c_mes'] ?? '') === '11') ? 'selected' : '' ?>>Novembro</option>
+                            <option value="12" <?= (($_GET['c_mes'] ?? '') === '12') ? 'selected' : '' ?>>Dezembro</option>
+                        </select>
                         <div class="painel-filtro-acoes">
                             <button class="btn-admin" type="submit">Pesquisar</button>
                             <a class="btn-admin" href="pesquisa_curativos.php">Limpar</a>
@@ -295,5 +316,3 @@ $salvamentos = executarConsulta(
     <script src="../../js/script.js"></script>
 </body>
 </html>
-
-
