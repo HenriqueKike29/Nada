@@ -472,7 +472,7 @@
     background-color: #fbfeff;
 }
 
-/* --- Wrapper genérico tipo cartão (reaproveita o estilo do grafico-wrapper) --- */
+
 .historico-wrapper {
     background: #fff;
     border-radius: 10px;
@@ -481,7 +481,7 @@
     margin-bottom: 24px;
 }
 
-/* --- Toolbar do histórico (título + mudar vista + form de procura) --- */
+
 .historico-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -515,7 +515,7 @@
     color: #22577a;
 }
 
-/* --- Form de procura por data (histórico) --- */
+
 .form-procura-data {
     display: flex;
     flex-wrap: wrap;
@@ -588,7 +588,7 @@
     color: #374151;
 }
 
-/* --- Lista de eventos do histórico --- */
+
 .item-historico {
     display: flex;
     align-items: center;
@@ -660,7 +660,7 @@
     align-items: center;
 }
 
-/* --- Caixas de edição (modais do histórico) --- */
+
 #caixac,
 #caixai,
 #caixas {
@@ -839,9 +839,9 @@
     }
 }
 
-/* --- CAIXA DE DETALHES (CARD MODAL RESPONSIVO) --- */
+
 #caixa_info {
-    display: none; /* Controlado via JS */
+    display: none; 
     position: fixed;
     top: 50%;
     left: 50%;
@@ -971,7 +971,7 @@
     .grafico-canvas-container {
         height: 240px;
     }
-    /* Caixa Info em tablets */
+ 
     #caixa_info {
         width: 92%;
         padding: 20px;
@@ -989,7 +989,7 @@
     .grafico-canvas-container {
           height: 200px;
     }
-    /* Força quebra de linha em ecrãs minúsculos para não esmagar as palavras */
+
     .info-item {
         flex-direction: column;
         align-items: flex-start;
@@ -1000,7 +1000,7 @@
     }
 }
 
-/* --- ALERTAS E FEEDBACKS --- */
+
 .alerta-sucesso {
     display: flex;
     align-items: center;
@@ -1125,7 +1125,7 @@
     flex-shrink: 0;
 }
 
-/* Animação de entrada */
+
 @keyframes slideInDown {
     from {
         opacity: 0;
@@ -1137,7 +1137,7 @@
     }
 }
 
-/* Versão dismissível (com botão de fechar) */
+
 .alerta-sucesso.dismissible,
 .alerta-erro.dismissible,
 .alerta-aviso.dismissible,

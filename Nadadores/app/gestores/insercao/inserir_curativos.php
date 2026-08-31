@@ -137,14 +137,14 @@ $mat = $conn->query ("SELECT * from tb_material");
 <style>
     .materiais-lista-grid {
         display: grid;
-        /* Aumentado para 230px mínimos por coluna */
+        
         grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
         gap: 12px;
         margin-bottom: 20px;
     }
 
     .material-item-box {
-        padding: 8px 10px; /* Reduzido ligeiramente para dar mais espaço interno */
+        padding: 8px 10px;
         background-color: white;
         border: 1px solid #ddd;
         border-radius: 6px;
@@ -153,7 +153,7 @@ $mat = $conn->query ("SELECT * from tb_material");
         justify-content: space-between;
         align-items: center;
         gap: 6px;
-        box-sizing: border-box; /* Garante que o padding não aumenta a largura total */
+        box-sizing: border-box; 
     }
 
     .material-checkbox-wrapper {
@@ -161,7 +161,7 @@ $mat = $conn->query ("SELECT * from tb_material");
         align-items: center;
         gap: 6px;
         flex: 1;
-        min-width: 0; /* Permite ao texto truncar (...) se o nome for muito grande */
+        min-width: 0;
     }
 
     .material-item-box input[type="checkbox"] {

@@ -318,7 +318,7 @@ body {
     margin-left: 10px;
 }
 
-/* --- ALERTAS --- */
+
 .alerta-sucesso {
     display: flex;
     align-items: center;
@@ -435,7 +435,7 @@ body {
     }
 }
 
-/* ===== Layout com sidebar à esquerda (igual à área de gestores) ===== */
+
 .admin-topbar {
     display: flex;
     align-items: center;
@@ -1038,7 +1038,7 @@ body {
     }
 }
 
-/* --- Caixas de edição (modais do histórico) --- */
+
 #caixac,
 #caixai,
 #caixas {
@@ -1107,7 +1107,7 @@ body {
     box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.25);
 }
 
-/* --- Seletor de tipo (Curativo / Infantario / Salvamento) --- */
+
 .tipo-seletor {
     display: inline-flex;
     flex-wrap: wrap;
@@ -1178,7 +1178,7 @@ body {
     }
 }
 
-/* --- Zona de adicionar materiais (curativo) --- */
+
 .admin-card-materiais {
     margin-top: 4px;
 }
@@ -1273,7 +1273,7 @@ body {
     }
 }
 
-/* --- Formulários de registo (curativos / infantarios / salvamentos) --- */
+
 .titulo-registo {
     display: block;
     max-width: 720px;
