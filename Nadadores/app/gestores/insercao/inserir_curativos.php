@@ -1,7 +1,7 @@
 <?php
 require '../../include/db_connect.php';
 include "../../include/session.php";
-verificar_tipo(2);
+verificar_tipo_dentro(2);
 $nada = $_SESSION['user']['nome'];
 $praias = $conn->query ("SELECT * from praias");
 $materiais = $conn->query ("SELECT * from materiais");
@@ -17,6 +17,7 @@ $mat = $conn->query ("SELECT * from tb_material");
     <title>Utilizadores</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../../css/styleutilizadores.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <nav class="navbar navbar-utilizadores">
@@ -78,22 +79,41 @@ $mat = $conn->query ("SELECT * from tb_material");
                     <input type="hidden" name="lista_materiais_json" id="lista_materiais_json" value="[]">
                     <input type="hidden" name="lista_quantidades_json" id="lista_quantidades_json" value="[]">
 
-                    <div class="admin-card">
-                        <div class="admin-card-header">
-                                <div class="campo-registo">
-                                <label for="material-curativo">Material utilizado</label>
-                                    <select name = material id="material-curativo" required>
-                                        <?php while($row = $materiais->fetch_assoc()) { ?>
-                                        <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
-                                        <?php } ?>
-                                    </select>
+                    <div class="admin-card admin-card-materiais">
+                        <div class="admin-card-header-simples">
+                            <label style="display: block; margin-bottom: 15px; font-weight: 600; color: #22577a;">Material utilizado</label>
+                        </div>
+                        
+                        <div class="materiais-lista-grid">
+                            <?php 
+                            $materiais->data_seek(0);
+                            while($row = $materiais->fetch_assoc()) { 
+                                $mat_id = preg_replace('/[^a-z0-9]/i', '_', $row["Nome"]);
+                            ?>
+                            <div class="material-item-box">
+                                <div class="material-checkbox-wrapper">
+                                    <input type="checkbox" id="mat_<?= $mat_id ?>" class="material-checkbox" data-material="<?= htmlspecialchars($row["Nome"]) ?>" onchange="toggleQuantidade(this)">
+                                    <label for="mat_<?= $mat_id ?>"><?= htmlspecialchars($row["Nome"]) ?></label>
                                 </div>
-                            <input name="quantidade" type="number" id="material_quantidade" placeholder="quantidade" step ="1" min=1>
-                            <button type="button" class="btn-admin-add" onclick="listas()">Adicionar</button>
+                                
+                                <div class="quantidade-box-material" id="qty_<?= $mat_id ?>">
+                                    <button type="button" class="btn-qty" onclick="decrementarMat('<?= $mat_id ?>')">−</button>
+                                    <input type="number" class="input-qty-material" id="input_<?= $mat_id ?>" value="1" min="1" max="1000" readonly>
+                                    <button type="button" class="btn-qty" onclick="incrementarMat('<?= $mat_id ?>')">+</button>
+                                </div>
+                            </div>
+                            <?php } ?>
                         </div>
 
                         <div class="admin-table-wrap">
                             <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Material</th>
+                                        <th>Quantidade</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
                                 <tbody id="lista_materiais_corpo">
                                 </tbody>
                             </table>
@@ -110,7 +130,227 @@ $mat = $conn->query ("SELECT * from tb_material");
             </div>
         </main>
     </div>
+
 <script src="../../../js/script.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+
+<style>
+    .materiais-lista-grid {
+        display: grid;
+        /* Aumentado para 230px mínimos por coluna */
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .material-item-box {
+        padding: 8px 10px; /* Reduzido ligeiramente para dar mais espaço interno */
+        background-color: white;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        box-sizing: border-box; /* Garante que o padding não aumenta a largura total */
+    }
+
+    .material-checkbox-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+        min-width: 0; /* Permite ao texto truncar (...) se o nome for muito grande */
+    }
+
+    .material-item-box input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #22577a;
+        flex-shrink: 0;
+    }
+
+    .material-item-box label {
+        cursor: pointer;
+        font-weight: 500;
+        color: #333;
+        user-select: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .quantidade-box-material {
+        display: none;
+        gap: 4px;
+        align-items: center;
+        flex-shrink: 0;
+    }
+
+    .quantidade-box-material.ativa {
+        display: flex;
+    }
+
+    .btn-qty {
+        width: 24px;
+        height: 24px;
+        border: 1px solid #ddd;
+        background-color: #22577a;
+        color: white;
+        cursor: pointer;
+        border-radius: 4px;
+        font-weight: bold;
+        transition: background-color 0.3s ease;
+        padding: 0;
+        font-size: 14px;
+    }
+
+    .btn-qty:hover {
+        background-color: #1a4060;
+    }
+
+    .input-qty-material {
+        width: 55px;
+        padding: 4px;
+        text-align: center;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-weight: 500;
+        font-size: 14px;
+    }
+
+    .input-qty-material::-webkit-outer-spin-button,
+    .input-qty-material::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .input-qty-material[type=number] {
+        -moz-appearance: textfield;
+    }
+
+    @media (max-width: 768px) {
+        .materiais-lista-grid {
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        }
+
+        .material-item-box {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .quantidade-box-material {
+            margin-left: 26px;
+        }
+    }
+</style>
+
+<script>
+    function toggleQuantidade(checkbox) {
+        const mat_id = checkbox.id.replace('mat_', '');
+        const qtyBox = document.getElementById('qty_' + mat_id);
+        
+        if (checkbox.checked) {
+            qtyBox.classList.add('ativa');
+        } else {
+            qtyBox.classList.remove('ativa');
+        }
+        
+        atualizarTabelaMateriais();
+    }
+
+    function incrementarMat(mat_id) {
+        const input = document.getElementById('input_' + mat_id);
+        const novoValor = parseInt(input.value) + 1;
+        if (novoValor <= 1000) {
+            input.value = novoValor;
+        }
+        atualizarTabelaMateriais();
+    }
+
+    function decrementarMat(mat_id) {
+        const input = document.getElementById('input_' + mat_id);
+        if (parseInt(input.value) > 1) {
+            input.value = parseInt(input.value) - 1;
+        }
+        atualizarTabelaMateriais();
+    }
+
+    function atualizarTabelaMateriais() {
+        const checkboxes = document.querySelectorAll('.material-checkbox:checked');
+        const tbody = document.querySelector('#lista_materiais_corpo');
+        const listaMateriais = [];
+        const listaQuantidades = [];
+
+        tbody.innerHTML = '';
+
+        checkboxes.forEach(checkbox => {
+            const mat_id = checkbox.id.replace('mat_', '');
+            const materialNome = checkbox.dataset.material;
+            const quantidade = document.getElementById('input_' + mat_id).value;
+
+            listaMateriais.push(materialNome);
+            listaQuantidades.push(quantidade);
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${materialNome}</td>
+                <td>${quantidade}</td>
+                <td>
+                    <button type="button" class="btn-remover" onclick="removerMaterial('${mat_id}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('lista_materiais_json').value = JSON.stringify(listaMateriais);
+        document.getElementById('lista_quantidades_json').value = JSON.stringify(listaQuantidades);
+
+        if (listaMateriais.length === 0) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = '<td colspan="3" style="text-align: center; color: #999;">Nenhum material selecionado</td>';
+            tbody.appendChild(tr);
+        }
+    }
+
+    function removerMaterial(mat_id) {
+        const checkbox = document.getElementById('mat_' + mat_id);
+        checkbox.checked = false;
+        checkbox.dispatchEvent(new Event('change'));
+    }
+
+    const style = document.createElement('style');
+    style.textContent = `
+        .btn-remover {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn-remover:hover {
+            background-color: #c62828;
+        }
+
+        .admin-table thead {
+            background-color: #22577a;
+            color: white;
+        }
+
+        .admin-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+    `;
+    document.head.appendChild(style);
+</script>
 </body>
 </html>

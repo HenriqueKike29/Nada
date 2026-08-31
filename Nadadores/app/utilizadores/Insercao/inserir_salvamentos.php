@@ -1,7 +1,7 @@
 <?php
 require '../../include/db_connect.php';
 include "../../include/session.php";
-verificar_tipo(1);
+verificar_tipo_dentro(1);
 $nomeUtilizador = $_SESSION['user']['nome'];
 $praias = $conn->query("SELECT * from praias");
 ?>

@@ -4,6 +4,11 @@ verificar_tipo(2);
 $gestor = $_SESSION['user']['nome'];
 require '../include/db_connect.php';
 
+if (isset($_GET['export']) && $_GET['export'] === 'excel') {
+    header('Location: export_infantarios.php?' . http_build_query($_GET));
+    exit;
+}
+
 $praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
 $listaPraias = [];
 if ($praiasResult) {
@@ -266,6 +271,9 @@ $salvamentos = executarConsulta(
                         <div class="painel-filtro-acoes">
                             <button class="btn-filtro" type="submit">Pesquisar</button>
                             <a class="btn-filtro btn-filtro-limpar" href="pesquisa_infantarios.php">Limpar</a>
+                            <button class="btn-filtro" type="submit" name="export" value="excel" style="background-color: #28a745;">
+                                <i class="fa-solid fa-download me-2"></i>Exportar Excel
+                            </button>                            
                         </div>
                         <span class="total-filtrado" style="grid-column: 1 / -1; width: 100%; text-align: center;">Total filtrado: <?= $infantariosTotalFiltrados ?></span>
                     </form>

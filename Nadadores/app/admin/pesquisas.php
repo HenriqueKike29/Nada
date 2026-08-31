@@ -39,7 +39,7 @@ verificar_tipo(3);
 
         <div class="pesquisas-grid pesquisas-grid-simple">
             <a class="pesquisa-card" href="pesquisa_curativos.php"><i class="fa-solid fa-kit-medical"></i><span>Curativos</span></a>
-            <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantarios</span></a>
+            <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantários</span></a>
             <a class="pesquisa-card" href="pesquisa_salvamentos.php"><i class="fa-solid fa-life-ring"></i><span>Salvamentos</span></a>
             <a class="pesquisa-card" href="pesquisa_praias.php"><i class="fa-solid fa-umbrella-beach"></i><span>Praias</span></a>
         </div>

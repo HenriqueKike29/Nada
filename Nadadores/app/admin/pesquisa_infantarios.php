@@ -4,6 +4,13 @@ verificar_tipo(3);
 $gestor = $_SESSION['user']['nome'];
 require '../include/db_connect.php';
 
+
+if (isset($_GET['export']) && $_GET['export'] === 'excel') {
+    header('Location: export_infantarios.php?' . http_build_query($_GET));
+    exit;
+}
+
+
 $praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
 $listaPraias = [];
 if ($praiasResult) {
@@ -118,7 +125,7 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
 
             <div class="pesquisas-grid pesquisas-grid-simple">
                 <a class="pesquisa-card" href="pesquisa_curativos.php"><i class="fa-solid fa-kit-medical"></i><span>Curativos</span></a>
-                <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantarios</span></a>
+                <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantários</span></a>
                 <a class="pesquisa-card" href="pesquisa_salvamentos.php"><i class="fa-solid fa-life-ring"></i><span>Salvamentos</span></a>
                 <a class="pesquisa-card" href="pesquisa_praias.php"><i class="fa-solid fa-umbrella-beach"></i><span>Praias</span></a>
             </div>
@@ -166,6 +173,11 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
                     <div class="painel-filtro-acoes">
                         <button class="btn-admin" type="submit">Pesquisar</button>
                         <a class="btn-admin" href="pesquisa_infantarios.php">Limpar</a>
+                        <!-- ===== NOVO: Botão de Exportação ===== -->
+                        <button class="btn-admin" type="submit" name="export" value="excel" style="background-color: #28a745;">
+                            <i class="fa-solid fa-download me-2"></i>Exportar Excel
+                        </button>
+                        <!-- ===== FIM DA ADIÇÃO ===== -->
                     </div>
                     <span class="total-filtrado" style="grid-column: 1 / -1; width: 100%; text-align: center;">Total filtrado: <?= $infantariosTotalFiltrados ?></span>
                 </form>

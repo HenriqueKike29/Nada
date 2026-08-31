@@ -4,6 +4,11 @@ verificar_tipo(3);
 $gestor = $_SESSION['user']['nome'];
 require '../include/db_connect.php';
 
+if (isset($_GET['export']) && $_GET['export'] === 'excel') {
+    header('Location: export_praias.php?' . http_build_query($_GET));
+    exit;
+}
+
 $praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
 $listaPraias = [];
 if ($praiasResult) {
@@ -61,7 +66,7 @@ function executarConsulta($conn, $sql, $params = [], $types = '') {
     return $stmt->get_result();
 }
 
-// Preparar filtros
+
 $curativoParams = [];
 $curativoTypes = '';
 $infantarioParams = [];
@@ -73,7 +78,7 @@ $curativoWhere = [];
 $infantarioWhere = [];
 $salvamentoWhere = [];
 
-// Filtro Ano
+
 if ($ano = limparFiltro($_GET['ano'] ?? null)) {
     $curativoWhere[] = "YEAR(DataCriacao) = ?";
     $curativoParams[] = (int)$ano;
@@ -88,7 +93,7 @@ if ($ano = limparFiltro($_GET['ano'] ?? null)) {
     $salvamentoTypes .= "i";
 }
 
-// Filtro Mês
+
 if ($mes = limparFiltro($_GET['mes'] ?? null)) {
     $curativoWhere[] = "MONTH(DataCriacao) = ?";
     $curativoParams[] = (int)$mes;
@@ -103,7 +108,6 @@ if ($mes = limparFiltro($_GET['mes'] ?? null)) {
     $salvamentoTypes .= "i";
 }
 
-// Filtro Grupo Etário (apenas para curativos e salvamentos)
 if ($grupo = limparFiltro($_GET['idade_grupo'] ?? null)) {
     [$minIdade, $maxIdade] = idadeIntervaloFromGrupo($grupo);
     if ($minIdade !== null) {
@@ -119,7 +123,7 @@ if ($grupo = limparFiltro($_GET['idade_grupo'] ?? null)) {
     }
 }
 
-// Executar consultas para cada tipo
+
 $whereCurativos = $curativoWhere ? "WHERE " . implode(" AND ", $curativoWhere) : "";
 $curativos = executarConsulta(
     $conn,
@@ -144,7 +148,7 @@ $salvamentos = executarConsulta(
     $salvamentoTypes
 );
 
-// Organizar dados em arrays associativos
+
 $curativosData = [];
 if ($curativos) {
     while ($row = $curativos->fetch_assoc()) {
@@ -204,7 +208,7 @@ if ($salvamentos) {
 
             <div class="pesquisas-grid pesquisas-grid-simple">
                 <a class="pesquisa-card" href="pesquisa_curativos.php"><i class="fa-solid fa-kit-medical"></i><span>Curativos</span></a>
-                <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantarios</span></a>
+                <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantários</span></a>
                 <a class="pesquisa-card" href="pesquisa_salvamentos.php"><i class="fa-solid fa-life-ring"></i><span>Salvamentos</span></a>
                 <a class="pesquisa-card" href="pesquisa_praias.php"><i class="fa-solid fa-umbrella-beach"></i><span>Praias</span></a>
             </div>
@@ -249,6 +253,9 @@ if ($salvamentos) {
                     <div class="painel-filtro-acoes">
                         <button class="btn-admin" type="submit">Pesquisar</button>
                         <a class="btn-admin" href="pesquisa_praias.php">Limpar</a>
+                        <button class="btn-admin" type="submit" name="export" value="excel" style="background-color: #28a745;">
+                            <i class="fa-solid fa-download me-2"></i>Exportar Excel
+                        </button>                        
                     </div>
                 </form>
 

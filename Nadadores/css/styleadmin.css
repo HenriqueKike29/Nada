@@ -295,7 +295,10 @@ body {
 }
 
 .btn-admin {
-    display: inline-block;
+    display: inline-flex;       
+    align-items: center;       
+    justify-content: center;    
+    text-align: center;
     padding: 10px 18px;
     color: #22577a;
     background-color: #ffffff;

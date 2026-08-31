@@ -4,6 +4,11 @@ verificar_tipo(3);
 $gestor = $_SESSION['user']['nome'];
 require '../include/db_connect.php';
 
+if (isset($_GET['export']) && $_GET['export'] === 'excel') {
+    header('Location: export_salvamentos.php?' . http_build_query($_GET));
+    exit;
+}
+
 $praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
 $listaPraias = [];
 if ($praiasResult) {
@@ -151,7 +156,7 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
 
             <div class="pesquisas-grid pesquisas-grid-simple">
                 <a class="pesquisa-card" href="pesquisa_curativos.php"><i class="fa-solid fa-kit-medical"></i><span>Curativos</span></a>
-                <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantarios</span></a>
+                <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantários</span></a>
                 <a class="pesquisa-card" href="pesquisa_salvamentos.php"><i class="fa-solid fa-life-ring"></i><span>Salvamentos</span></a>
                 <a class="pesquisa-card" href="pesquisa_praias.php"><i class="fa-solid fa-umbrella-beach"></i><span>Praias</span></a>
             </div>
@@ -176,10 +181,10 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
                     </select>
                     <select name="s_idade_grupo">
                         <option value="">Grupo etario</option>
-                        <option value="crianca" <?= (($_GET['c_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Crianca (0-12)</option>
-                        <option value="jovem" <?= (($_GET['c_idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem (13-19)</option>
-                        <option value="adulto" <?= (($_GET['c_idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto (20-64)</option>
-                        <option value="idoso" <?= (($_GET['c_idade_grupo'] ?? '') === 'idoso') ? 'selected' : '' ?>>Idoso (65+)</option>
+                        <option value="crianca" <?= (($_GET['s_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Crianca (0-12)</option>
+                        <option value="jovem" <?= (($_GET['s_idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem (13-19)</option>
+                        <option value="adulto" <?= (($_GET['s_idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto (20-64)</option>
+                        <option value="idoso" <?= (($_GET['s_idade_grupo'] ?? '') === 'idoso') ? 'selected' : '' ?>>Idoso (65+)</option>
                     </select>
                     <select name="s_hora_periodo">
                         <option value="">Periodo</option>
@@ -211,6 +216,9 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
                     <div class="painel-filtro-acoes">
                         <button class="btn-admin" type="submit">Pesquisar</button>
                         <a class="btn-admin" href="pesquisa_salvamentos.php">Limpar</a>
+                        <button class="btn-admin" type="submit" name="export" value="excel" style="background-color: #28a745;">
+                            <i class="fa-solid fa-download me-2"></i>Exportar Excel
+                        </button>                       
                     </div>
                     <span class="total-filtrado" style="grid-column: 1 / -1; width: 100%; text-align: center;">Total filtrado: <?= $salvamentosTotalFiltrados ?></span>
                 </form>

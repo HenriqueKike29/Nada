@@ -206,7 +206,7 @@ $salvamentos = executarConsulta(
                     </a>
                     <a class="painel-link-card" href="pesquisa_infantarios.php">
                         <i class="fa-solid fa-children painel-link-icone"></i>
-                        <span>Infantarios</span>
+                        <span>Infantários</span>
                     </a>
                     <a class="painel-link-card" href="pesquisa_salvamentos.php">
                         <i class="fa-solid fa-life-ring painel-link-icone"></i>

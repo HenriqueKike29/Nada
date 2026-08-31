@@ -36,4 +36,15 @@ function verificar_tipo($tipos) {
     }
 }
 
+function verificar_tipo_dentro($tipos) {
+    verificar_sessao();
+    if (!is_array($tipos)) {
+        $tipos = [$tipos];
+    }
+    if (!in_array($_SESSION['role'] ?? '', $tipos)) {
+        header('Location: ../../index.php');
+        exit();
+    }
+}
+
 ?>

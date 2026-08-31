@@ -1,7 +1,7 @@
 ﻿<?php
 require '../../include/db_connect.php';
 include "../../include/session.php";
-verificar_tipo(3);
+verificar_tipo_dentro(3);
 $nada = $_SESSION['user']['nome'];
 $praias = $conn->query ("SELECT * from praias");
 $materiais = $conn->query ("SELECT * from materiais");
@@ -89,12 +89,14 @@ $mat = $conn->query ("SELECT * from tb_material");
                                 $mat_id = preg_replace('/[^a-z0-9]/i', '_', $row["Nome"]);
                             ?>
                             <div class="material-item-box">
-                                <input type="checkbox" id="mat_<?= $mat_id ?>" class="material-checkbox" data-material="<?= htmlspecialchars($row["Nome"]) ?>" onchange="toggleQuantidade(this)">
-                                <label for="mat_<?= $mat_id ?>"><?= htmlspecialchars($row["Nome"]) ?></label>
+                                <div class="material-checkbox-wrapper">
+                                    <input type="checkbox" id="mat_<?= $mat_id ?>" class="material-checkbox" data-material="<?= htmlspecialchars($row["Nome"]) ?>" onchange="toggleQuantidade(this)">
+                                    <label for="mat_<?= $mat_id ?>"><?= htmlspecialchars($row["Nome"]) ?></label>
+                                </div>
                                 
                                 <div class="quantidade-box-material" id="qty_<?= $mat_id ?>">
                                     <button type="button" class="btn-qty" onclick="decrementarMat('<?= $mat_id ?>')">−</button>
-                                    <input type="number" class="input-qty-material" id="input_<?= $mat_id ?>" value="1" min="1" readonly>
+                                    <input type="number" class="input-qty-material" id="input_<?= $mat_id ?>" value="1" min="1" max="1000" readonly>
                                     <button type="button" class="btn-qty" onclick="incrementarMat('<?= $mat_id ?>')">+</button>
                                 </div>
                             </div>
@@ -108,7 +110,7 @@ $mat = $conn->query ("SELECT * from tb_material");
                                 <tr>
                                     <th>Material</th>
                                     <th>Quantidade</th>
-                                    <th>Ação</th>
+                                    <th></th>
                                 </tr>
                             </thead>
                             <tbody id="lista_materiais_corpo">
@@ -131,7 +133,7 @@ $mat = $conn->query ("SELECT * from tb_material");
 <script src="../../../js/script.js"></script>
 
 <style>
-    /* Grid de materiais com checkboxes */
+
     .materiais-lista-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -145,8 +147,17 @@ $mat = $conn->query ("SELECT * from tb_material");
         border: 1px solid #ddd;
         border-radius: 6px;
         display: flex;
-        flex-direction: column;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
         gap: 8px;
+    }
+
+    .material-checkbox-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
     }
 
     .material-item-box input[type="checkbox"] {
@@ -154,6 +165,7 @@ $mat = $conn->query ("SELECT * from tb_material");
         height: 18px;
         cursor: pointer;
         accent-color: #22577a;
+        flex-shrink: 0;
     }
 
     .material-item-box label {
@@ -161,14 +173,16 @@ $mat = $conn->query ("SELECT * from tb_material");
         font-weight: 500;
         color: #333;
         user-select: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    /* Box de quantidade (oculta até clicar no checkbox) */
     .quantidade-box-material {
         display: none;
-        gap: 6px;
+        gap: 4px;
         align-items: center;
-        margin-top: 5px;
+        flex-shrink: 0;
     }
 
     .quantidade-box-material.ativa {
@@ -176,8 +190,8 @@ $mat = $conn->query ("SELECT * from tb_material");
     }
 
     .btn-qty {
-        width: 28px;
-        height: 28px;
+        width: 24px;
+        height: 24px;
         border: 1px solid #ddd;
         background-color: #22577a;
         color: white;
@@ -185,6 +199,8 @@ $mat = $conn->query ("SELECT * from tb_material");
         border-radius: 4px;
         font-weight: bold;
         transition: background-color 0.3s ease;
+        padding: 0;
+        font-size: 14px;
     }
 
     .btn-qty:hover {
@@ -192,23 +208,44 @@ $mat = $conn->query ("SELECT * from tb_material");
     }
 
     .input-qty-material {
-        width: 50px;
-        padding: 5px;
+        width: 55px;
+        padding: 4px;
         text-align: center;
         border: 1px solid #ddd;
         border-radius: 4px;
         font-weight: 500;
+        font-size: 14px;
+    }
+
+
+    .input-qty-material::-webkit-outer-spin-button,
+    .input-qty-material::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .input-qty-material[type=number] {
+        -moz-appearance: textfield;
     }
 
     @media (max-width: 768px) {
         .materiais-lista-grid {
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        }
+
+        .material-item-box {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .quantidade-box-material {
+            margin-left: 26px;
         }
     }
 </style>
 
 <script>
-    // Mostrar/Ocultar box de quantidade
+
     function toggleQuantidade(checkbox) {
         const mat_id = checkbox.id.replace('mat_', '');
         const qtyBox = document.getElementById('qty_' + mat_id);
@@ -222,14 +259,16 @@ $mat = $conn->query ("SELECT * from tb_material");
         atualizarTabelaMateriais();
     }
 
-    // Incrementar quantidade
+
     function incrementarMat(mat_id) {
         const input = document.getElementById('input_' + mat_id);
-        input.value = parseInt(input.value) + 1;
+        const novoValor = parseInt(input.value) + 1;
+        if (novoValor <= 1000) {
+            input.value = novoValor;
+        }
         atualizarTabelaMateriais();
     }
 
-    // Decrementar quantidade
     function decrementarMat(mat_id) {
         const input = document.getElementById('input_' + mat_id);
         if (parseInt(input.value) > 1) {
@@ -238,14 +277,12 @@ $mat = $conn->query ("SELECT * from tb_material");
         atualizarTabelaMateriais();
     }
 
-    // Atualizar a tabela com materiais selecionados
     function atualizarTabelaMateriais() {
         const checkboxes = document.querySelectorAll('.material-checkbox:checked');
         const tbody = document.querySelector('#lista_materiais_corpo');
         const listaMateriais = [];
         const listaQuantidades = [];
 
-        // Limpar tabela
         tbody.innerHTML = '';
 
         checkboxes.forEach(checkbox => {
@@ -256,7 +293,6 @@ $mat = $conn->query ("SELECT * from tb_material");
             listaMateriais.push(materialNome);
             listaQuantidades.push(quantidade);
 
-            // Adicionar linha na tabela
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>${materialNome}</td>
@@ -270,11 +306,9 @@ $mat = $conn->query ("SELECT * from tb_material");
             tbody.appendChild(tr);
         });
 
-        // Atualizar inputs hidden
         document.getElementById('lista_materiais_json').value = JSON.stringify(listaMateriais);
         document.getElementById('lista_quantidades_json').value = JSON.stringify(listaQuantidades);
 
-        // Se nenhum material selecionado, mostrar mensagem
         if (listaMateriais.length === 0) {
             const tr = document.createElement('tr');
             tr.innerHTML = '<td colspan="3" style="text-align: center; color: #999;">Nenhum material selecionado</td>';
@@ -282,14 +316,13 @@ $mat = $conn->query ("SELECT * from tb_material");
         }
     }
 
-    // Remover material da tabela
+
     function removerMaterial(mat_id) {
         const checkbox = document.getElementById('mat_' + mat_id);
         checkbox.checked = false;
         checkbox.dispatchEvent(new Event('change'));
     }
 
-    // Estilos para o botão de remover
     const style = document.createElement('style');
     style.textContent = `
         .btn-remover {
