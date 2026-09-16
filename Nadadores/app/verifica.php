@@ -2,52 +2,71 @@
 require 'include/db_connect.php';
 require 'include/session.php';
 
-if ($_SERVER["REQUEST_METHOD"]=="POST"){
-    $name = $_POST['name'];
-    $password = $_POST['password'];
-    $ad = $conn->query("SELECT Nome, Pass from adminteste where Nome ='admin'");
-    if ($user = $conn->query("SELECT Pass, Cargo, Nome, UtilizadorID from gestores_utilizadores where Nome = '$name'")){
-        $row = $user->fetch_assoc();
-        $min = $ad->fetch_assoc();
+inicializar_sessao_segura();
 
-        if ($name == $min['Nome'] && $password == $min['Pass']){
-                $id = 0;
-                $nome = $min['Nome'];
-                $tipo = 3;
-                $estilo = 0;
-                $data_procura = 0;
-                $ut ="";
-                $cis = "";
-                iniciar_sessao($id, $nome, $tipo, $estilo, $data_procura, $ut, $cis);
-                header("location:admin/dashboard.php");
-                exit();
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $token = $_POST['csrf_token'] ?? '';
+    if (!validar_token_csrf($token)) {
+        header('Location: index.php');
+        exit();
+    }
+
+    $name = trim((string)($_POST['name'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
+
+    if ($name === '' || $password === '') {
+        header('Location: index.php');
+        exit();
+    }
+
+    $adminStmt = $conn->prepare("SELECT Nome, Pass FROM adminteste WHERE Nome = ? LIMIT 1");
+    $adminStmt->bind_param("s", $name);
+    $adminStmt->execute();
+    $adminResult = $adminStmt->get_result();
+    $adminUser = $adminResult->fetch_assoc();
+
+    if ($adminUser && $name === $adminUser['Nome'] && $password === $adminUser['Pass']) {
+        $id = 0;
+        $nome = $adminUser['Nome'];
+        $tipo = 3;
+        $estilo = 0;
+        $data_procura = 0;
+        $ut = "";
+        $cis = "";
+        iniciar_sessao($id, $nome, $tipo, $estilo, $data_procura, $ut, $cis);
+        header("Location: admin/dashboard.php");
+        exit();
+    }
+
+    $userStmt = $conn->prepare("SELECT Pass, Cargo, Nome, UtilizadorID FROM gestores_utilizadores WHERE Nome = ? LIMIT 1");
+    $userStmt->bind_param("s", $name);
+    $userStmt->execute();
+    $userResult = $userStmt->get_result();
+    $row = $userResult->fetch_assoc();
+
+    if ($row && $row['Pass'] === $password) {
+        $id = (int)$row['UtilizadorID'];
+        $nome = $row['Nome'];
+
+        if ((int)$row['Cargo'] === 1) {
+            $tipo = 1;
+            iniciar_sessao($id, $nome, $tipo);
+            header("Location: utilizadores/main_utilizadores.php");
+            exit();
         }
 
-        else if ($row['Pass'] == $password){
-            $id  = $row['UtilizadorID'];
-            $nome = $row ['Nome'];
-
-            if ($row['Cargo'] == 1){
-                $tipo = 1;
-                iniciar_sessao($id, $nome, $tipo);
-                header("location:utilizadores/main_utilizadores.php");
-                exit();
-            }
-            else if ($row['Cargo'] == 2){
-                $tipo = 2;
-                iniciar_sessao($id, $nome, $tipo);
-                header("location:gestores/main_gestores.php");
-                exit();
-            }
-        }
-        else{
-            echo "<script>alert('Pass errada')";
-            header("location:index.php");
+        if ((int)$row['Cargo'] === 2) {
+            $tipo = 2;
+            iniciar_sessao($id, $nome, $tipo);
+            header("Location: gestores/main_gestores.php");
+            exit();
         }
     }
+
+    header("Location: index.php");
+    exit();
 }
-else {
-    echo "<script>alert('a')";
-    header("location:index.php");
-}
+
+header("Location: index.php");
+exit();
 ?>

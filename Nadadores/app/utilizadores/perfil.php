@@ -28,7 +28,6 @@ $totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
     <nav class="navbar navbar-utilizadores">
         <div class="container-fluid">
             <div class="navbar-utilizadores-esquerda">
-                <a class="navbar-brand mb-0 navbar-utilizador-link" href="perfil.php">👤</a>
                 <span class="navbar-brand mb-0"><?php echo htmlspecialchars($nomeUtilizador); ?></span>
             </div>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>

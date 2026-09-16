@@ -1,9 +1,180 @@
 <?php
-function iniciar_sessao($id, $nome, $tipo, $estilo = 0, $data_procura = 0, $ut="", $cis="") {
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
+function inicializar_sessao_segura() {
+    if (session_status() !== PHP_SESSION_NONE) {
+        return;
     }
+
+    ini_set('session.use_strict_mode', 1);
+    ini_set('session.use_only_cookies', 1);
+    ini_set('session.cookie_httponly', 1);
+    ini_set('session.cookie_samesite', 'Lax');
+    session_start();
+}
+
+function gerar_token_csrf() {
+    inicializar_sessao_segura();
+
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION['csrf_token'];
+}
+
+function validar_token_csrf($token) {
+    inicializar_sessao_segura();
+
+    if (!is_string($token) || !isset($_SESSION['csrf_token'])) {
+        return false;
+    }
+
+    return hash_equals($_SESSION['csrf_token'], $token);
+}
+
+function exigir_token_csrf() {
+    inicializar_sessao_segura();
+
+    if (!isset($_POST['csrf_token'])) {
+        $_SESSION['erro_formulario'] = 'Token de segurança ausente.';
+        return false;
+    }
+
+    if (!validar_token_csrf($_POST['csrf_token'])) {
+        $_SESSION['erro_formulario'] = 'Token de segurança inválido ou expirado.';
+        return false;
+    }
+
+    return true;
+}
+
+function limpar_texto($valor) {
+    return trim((string) $valor);
+}
+
+function definir_flash($tipo, $mensagem) {
+    inicializar_sessao_segura();
+
+    $_SESSION['flash'] = [
+        'tipo' => in_array($tipo, ['success', 'error', 'warning'], true) ? $tipo : 'success',
+        'mensagem' => (string) $mensagem
+    ];
+}
+
+function obter_flash() {
+    inicializar_sessao_segura();
+
+    if (!isset($_SESSION['flash'])) {
+        return null;
+    }
+
+    $flash = $_SESSION['flash'];
+    unset($_SESSION['flash']);
+
+    return $flash;
+}
+
+function classe_flash($tipo) {
+    $tipoNormalizado = strtolower((string) $tipo);
+
+    if ($tipoNormalizado === 'warning') {
+        return 'aviso';
+    }
+
+    if ($tipoNormalizado === 'error') {
+        return 'erro';
+    }
+
+    return 'sucesso';
+}
+
+function ler_json_array($campo, $limite = 200) {
+    $valor = $_POST[$campo] ?? '[]';
+    $dados = json_decode((string) $valor, true);
+
+    if (!is_array($dados)) {
+        return [];
+    }
+
+    $dados = array_values(array_filter($dados, static function ($item) {
+        return $item !== null && $item !== '';
+    }));
+
+    return array_slice($dados, 0, $limite);
+}
+
+function filtrar_parametros_url(array $dados): array {
+    $resultado = [];
+
+    foreach ($dados as $chave => $valor) {
+        if ($valor === null || $valor === '') {
+            continue;
+        }
+
+        if (is_array($valor)) {
+            if ($valor === []) {
+                continue;
+            }
+
+            $resultado[$chave] = $valor;
+            continue;
+        }
+
+        if (is_string($valor)) {
+            $valorLimpo = trim($valor);
+            if ($valorLimpo === '') {
+                continue;
+            }
+
+            $resultado[$chave] = $valorLimpo;
+            continue;
+        }
+
+        $resultado[$chave] = $valor;
+    }
+
+    return $resultado;
+}
+
+function validar_genero($valor) {
+    $genero = strtoupper(limpar_texto($valor));
+    return in_array($genero, ['M', 'F'], true) ? $genero : '';
+}
+
+function validar_idade($valor, $min = 0, $max = 123) {
+    $idade = filter_var($valor, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => $min, 'max_range' => $max]
+    ]);
+
+    return $idade !== false ? (int) $idade : null;
+}
+
+function validar_numero_positivo($valor, $min = 0) {
+    $numero = filter_var($valor, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => $min]
+    ]);
+
+    return $numero !== false ? (int) $numero : null;
+}
+
+function idadeIntervaloFromGrupo($grupo) {
+    switch (strtolower((string) $grupo)) {
+        case 'crianca':
+            return [0, 12];
+        case 'jovem':
+            return [13, 19];
+        case 'adulto':
+            return [20, 64];
+        case 'idoso':
+            return [65, 123];
+        default:
+            return [null, null];
+    }
+}
+
+function iniciar_sessao($id, $nome, $tipo, $estilo = 0, $data_procura = 0, $ut = "", $cis = "") {
+    inicializar_sessao_segura();
     session_regenerate_id(true);
+
     $_SESSION['user'] = [
         'id' => $id,
         'nome' => $nome
@@ -16,9 +187,8 @@ function iniciar_sessao($id, $nome, $tipo, $estilo = 0, $data_procura = 0, $ut="
 }
 
 function verificar_sessao() {
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
+    inicializar_sessao_segura();
+
     if (!isset($_SESSION['user'])) {
         header('Location: ../index.php');
         exit();

@@ -1,4 +1,32 @@
-console.log(5)
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('form').forEach(function (form) {
+        if (form.dataset.confirmBound === 'true') {
+            return;
+        }
+
+        if (form.hasAttribute('onsubmit')) {
+            return;
+        }
+
+        const action = (form.getAttribute('action') || '').toLowerCase();
+        const shouldConfirm = /eliminar|delete/.test(action) || form.dataset.confirm;
+
+        if (!shouldConfirm) {
+            return;
+        }
+
+        form.dataset.confirmBound = 'true';
+
+        form.addEventListener('submit', function (event) {
+            const message = form.dataset.confirm || 'Tem a certeza que pretende eliminar este registo? Esta ação não pode ser anulada.';
+            if (!window.confirm(message)) {
+                event.preventDefault();
+                return false;
+            }
+        });
+    });
+});
+
 const reg1 = document.getElementById("reg1")
 const reg2 = document.getElementById("reg2")
 const reg3 = document.getElementById("reg3")
@@ -86,6 +114,11 @@ function listas() {
     }
 }
 
+
+
+
+
+
 function ver_index(id, nome, curativos, infantarios, salvamentos, total){
     index.style.display = "block"
     console.log(1)
@@ -116,18 +149,59 @@ if (reg1 && reg2 && reg3) {
     })
 }
 
-function selecionacaixa1(id, praia, genero, idade, resumo, materiaisJson, hora){
-    if (!cc) return
-    if (curativoId) curativoId.value = id || ""
-    if (curativoPraia) curativoPraia.value = praia || "Bahia"
-    if (curativoGenero) curativoGenero.value = genero || "M"
-    if (curativoIdade) curativoIdade.value = idade || ""
-    if (curativoResumo) curativoResumo.value = resumo || ""
-    if (curativoHora) curativoHora.value = hora || ""
-    carregarMateriaisEdit(materiaisJson)
-    cc.style.display = "block"
-    ci.style.display = "none"
-    cs.style.display = "none"
+
+
+
+function selecionacaixa1(id, praia, genero, idade, resumo, materiaisJson, hora) {
+    document.getElementById('curativo-id').value = id;
+    document.getElementById('praia-curativo').value = praia;
+    document.getElementById('curativo-genero').value = genero;
+    document.getElementById('curativo-idade').value = idade;
+    document.getElementById('curativo-resumo').value = resumo;
+    document.getElementById('curativo-hora').value = hora;
+
+  
+    document.querySelectorAll('.item-checkbox input[type="checkbox"]').forEach(cb => {
+        cb.checked = false;
+        toggleQuantidadeEdit(cb.value);
+    });
+
+  
+    if (materiaisJson) {
+        try {
+            const listaMateriais = JSON.parse(materiaisJson);
+            listaMateriais.forEach(item => {
+                const cb = document.getElementById('mat_edit_' + item.material);
+                const qtdInput = document.getElementById('qtd_edit_' + item.material);
+                
+                if (cb) {
+                    cb.checked = true;
+                    if (qtdInput) {
+                        qtdInput.style.display = 'inline-block';
+                        qtdInput.value = item.quantidade;
+                    }
+                }
+            });
+        } catch (e) {
+            console.error("Erro ao carregar materiais no modal:", e);
+        }
+    }
+
+    document.getElementById('caixac').style.display = 'block';
+}
+
+function selecionacaixa2(id, praia, nome, criancas, educadores, frequencia, periodo) {
+    if (!ci) return;
+    if (infantarioId) infantarioId.value = id || "";
+    if (infantarioPraia) infantarioPraia.value = praia || "";
+    if (infantarioNome) infantarioNome.value = nome || "";
+    if (infantarioCriancas) infantarioCriancas.value = criancas || "";
+    if (infantarioEducadores) infantarioEducadores.value = educadores || "";
+    if (infantarioFrequencia) infantarioFrequencia.value = frequencia || "";
+    if (infantarioPeriodo) infantarioPeriodo.value = periodo || "";
+    if (cc) cc.style.display = "none";
+    if (cs) cs.style.display = "none";
+    ci.style.display = "block";
 }
 
 let lista_material_edit = []
@@ -196,28 +270,64 @@ function carregarMateriaisEdit(materiaisJson) {
 
     lista.forEach(item => adicionarLinhaMaterialEdit(item.material, item.quantidade))
 }
-function selecionacaixa2(id, praia, nome, criancas, educadores, frequencia, periodo){
-    if (!ci) return
-    if (infantarioId) infantarioId.value = id || ""
-    if (infantarioPraia) infantarioPraia.value = praia || "Bahia"
-    if (infantarioNome) infantarioNome.value = nome || ""
-    if (infantarioCriancas) infantarioCriancas.value = criancas || ""
-    if (infantarioEducadores) infantarioEducadores.value = educadores || ""
-    if (infantarioFrequencia) infantarioFrequencia.value = frequencia || "Mensalmente"
-    if (infantarioPeriodo) {
-        const valorValido = Array.from(infantarioPeriodo.options).some(opt => opt.value === periodo)
-        if (periodo && !valorValido) {
-            const optAntiga = document.createElement("option")
-            optAntiga.value = periodo
-            optAntiga.textContent = periodo + " (valor antigo, escolhe um novo período)"
-            infantarioPeriodo.appendChild(optAntiga)
+function toggleQuantidadeEdit(nomeMaterial) {
+    const cb = document.getElementById('mat_edit_' + nomeMaterial);
+    const qtdInput = document.getElementById('qtd_edit_' + nomeMaterial);
+    if (!cb || !qtdInput) return;
+
+    if (cb.checked) {
+        qtdInput.style.display = 'inline-block';
+        if (!qtdInput.value || qtdInput.value <= 0) qtdInput.value = 1;
+    } else {
+        qtdInput.style.display = 'none';
+        qtdInput.value = '';
+    }
+}
+
+function selecionacaixa1(id, praia, genero, idade, resumo, materiaisJson, hora) {
+    document.getElementById('curativo-id').value = id;
+    document.getElementById('praia-curativo').value = praia;
+    document.getElementById('curativo-genero').value = genero;
+    document.getElementById('curativo-idade').value = idade;
+    document.getElementById('curativo-resumo').value = resumo;
+    document.getElementById('curativo-hora').value = hora;
+
+    const modal = document.getElementById('caixac');
+    const checkboxes = modal.querySelectorAll('input[type="checkbox"][name="materiais[]"]');
+    
+    checkboxes.forEach(cb => {
+        cb.checked = false;
+        const qtdInput = document.getElementById('qtd_edit_' + cb.value);
+        if (qtdInput) {
+            qtdInput.value = '';
+            qtdInput.style.display = 'none';
         }
-        infantarioPeriodo.value = periodo || "Manhã"
+    });
+
+    if (materiaisJson) {
+        try {
+            const lista = typeof materiaisJson === 'string' ? JSON.parse(materiaisJson) : materiaisJson;
+            
+            if (Array.isArray(lista)) {
+                lista.forEach(item => {
+                    const cb = document.getElementById('mat_edit_' + item.material);
+                    const qtdInput = document.getElementById('qtd_edit_' + item.material);
+                    
+                    if (cb) {
+                        cb.checked = true;
+                        if (qtdInput) {
+                            qtdInput.style.display = 'inline-block';
+                            qtdInput.value = item.quantidade;
+                        }
+                    }
+                });
+            }
+        } catch (e) {
+            console.error(e);
+        }
     }
 
-    cc.style.display = "none"
-    ci.style.display = "block"
-    cs.style.display = "none"
+    modal.style.display = 'block';
 }
 function selecionacaixa3(id, praia, genero, idade, hora, descricao){
     if (!cs) return

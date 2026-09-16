@@ -17,31 +17,34 @@ $mat = $conn->query ("SELECT * from tb_material");
     <title>Utilizadores</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../../css/styleutilizadores.css">
+    <link rel="stylesheet" href="../../../css/stylegestores.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
-    <nav class="navbar navbar-utilizadores">
+    <nav class="navbar navbar-gestores">
         <div class="container-fluid">
             <span class="navbar-brand mb-0">Gestor</span>
             <a class="btn btn-navbar" href="../../include/logout.php">Sair</a>
         </div>
     </nav>
 
-    <div class="layout-utilizadores">
-        <aside class="sidebar-utilizadores">
+    <div class="layout-gestores">
+        <aside class="sidebar-gestores">
             <a class="sidebar-link" href="../main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Main</span></a>
             <a class="sidebar-link active" href="inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-            <a class="sidebar-link" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+            <a class="sidebar-link" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link" href="inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a> 
-            <a class="sidebar-link" href="../historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Historico</span></a>
+            <a class="sidebar-link" href="../historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
             <a class="sidebar-link" href="../gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
-            <a class="sidebar-link" href="../painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
+            <a class="sidebar-link" href="../painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+            <a class="sidebar-link" href="../../admin/comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
         </aside>
 
-        <main class="conteudo-utilizadores">
+        <main class="conteudo-gestores">
             <div id= "reg1" >
             <form method="POST" action="guarda.php">
                 <input type="hidden" name="acao" value="registrar_curativos">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                 <p class="titulo-registo">Registar curativos</p>
                 <div id="curativos_selecionados" class="formulario-registo">                    
                     <div class="campo-registo">
@@ -81,7 +84,7 @@ $mat = $conn->query ("SELECT * from tb_material");
 
                     <div class="admin-card admin-card-materiais">
                         <div class="admin-card-header-simples">
-                            <label style="display: block; margin-bottom: 15px; font-weight: 600; color: #22577a;">Material utilizado</label>
+                            <p style="display: block; margin-bottom: 15px; font-weight: 600; color: #22577a;">Material utilizado</p>
                         </div>
                         
                         <div class="materiais-lista-grid">
@@ -121,10 +124,9 @@ $mat = $conn->query ("SELECT * from tb_material");
                     </div>
                     <input type="hidden" name="total_contador" id="total_contador" value="0">            
                     <button class="btn-registo" type="submit">Guardar</button>
-                    <?php if (isset($_SESSION['mensagem'])) { ?>
-                        <div class="alerta-sucesso"><?= $_SESSION['mensagem'] ?></div>
-                        <?php unset($_SESSION['mensagem']); ?>
-                    <?php } ?>                    
+                    <?php $flash = obter_flash(); if ($flash): ?>
+                        <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
+                    <?php endif; ?>
                 </div>
             </form>
             </div>

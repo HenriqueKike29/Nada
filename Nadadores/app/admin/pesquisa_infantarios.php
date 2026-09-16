@@ -6,7 +6,9 @@ require '../include/db_connect.php';
 
 
 if (isset($_GET['export']) && $_GET['export'] === 'excel') {
-    header('Location: export_infantarios.php?' . http_build_query($_GET));
+    $parametrosExport = filtrar_parametros_url($_GET);
+    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'csv') === 'xls' ? 'xls' : 'csv';
+    header('Location: export_infantarios.php?' . http_build_query($parametrosExport));
     exit;
 }
 
@@ -35,6 +37,14 @@ if ($anosResult) {
         }
     }
 }
+$anoAtual = (int)date('Y');
+if (!in_array($anoAtual, $listaAnos, true)) {
+    array_unshift($listaAnos, $anoAtual);
+}
+$anoPadrao = (string)$anoAtual;
+$filtroAnoCurativos = array_key_exists('c_ano', $_GET) ? (string)($_GET['c_ano'] ?? '') : $anoPadrao;
+$filtroAnoInfantarios = array_key_exists('i_ano', $_GET) ? (string)($_GET['i_ano'] ?? '') : $anoPadrao;
+$filtroAnoSalvamentos = array_key_exists('s_ano', $_GET) ? (string)($_GET['s_ano'] ?? '') : $anoPadrao;
 
 function limparFiltro($valor) {
     $valor = trim((string)$valor);
@@ -68,7 +78,7 @@ if ($periodo = limparFiltro($_GET['i_periodo'] ?? null)) {
     $infantarioParams[] = $periodo;
     $infantarioTypes .= "s";
 }
-if ($ano = limparFiltro($_GET['i_ano'] ?? null)) {
+if ($ano = limparFiltro($filtroAnoInfantarios)) {
     $infantarioWhere[] = "YEAR(DataCriacao) = ?";
     $infantarioParams[] = (int)$ano;
     $infantarioTypes .= "i";
@@ -92,7 +102,7 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel de Dados</title>
+    <title>Dados</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../css/styleadmin.css">
 </head>
@@ -106,20 +116,21 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
         <aside class="admin-sidebar">
             <a class="admin-sidebar-link" href="dashboard.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
             <a class="admin-sidebar-link" href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-            <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+            <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="admin-sidebar-link" href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
             <a class="admin-sidebar-link" href="lista_ut.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
             <a class="admin-sidebar-link" href="lista_praia.php"><i class="fa-solid fa-umbrella-beach me-2"></i><span>Praias</span></a>
             <a class="admin-sidebar-link" href="lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
             <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
-            <a class="admin-sidebar-link active" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
+            <a class="admin-sidebar-link active" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+            <a class="admin-sidebar-link" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
         </aside>
 
         <main class="admin-content">
             <section class="admin-header">
                 <div>
                     <p class="admin-kicker">admin</p>
-                    <h1>Painel de Dados</h1>
+                    <h1>Dados</h1>
                 </div>
             </section>
 
@@ -152,7 +163,7 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
                     <select name="i_ano">
                         <option value="">Ano</option>
                         <?php foreach ($listaAnos as $ano): ?>
-                            <option value="<?= $ano ?>" <?= (string)($_GET['i_ano'] ?? '') === (string)$ano ? 'selected' : '' ?>><?= $ano ?></option>
+                            <option value="<?= $ano ?>" <?= $filtroAnoInfantarios === (string)$ano ? 'selected' : '' ?>><?= $ano ?></option>
                         <?php endforeach; ?>
                     </select>
                     <select name="i_mes">
@@ -173,13 +184,15 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
                     <div class="painel-filtro-acoes">
                         <button class="btn-admin" type="submit">Pesquisar</button>
                         <a class="btn-admin" href="pesquisa_infantarios.php">Limpar</a>
-                        <!-- ===== NOVO: Botão de Exportação ===== -->
-                        <button class="btn-admin" type="submit" name="export" value="excel" style="background-color: #28a745;">
+                        <button class="btn-admin btn-exportar" type="submit" name="export" value="excel">
                             <i class="fa-solid fa-download me-2"></i>Exportar Excel
                         </button>
-                        <!-- ===== FIM DA ADIÇÃO ===== -->
+                        <select class="btn-admin formato-exportacao" name="formato_exportacao" aria-label="Formato da exportação">
+                            <option value="csv">CSV</option>
+                            <option value="xls">XLS</option>
+                        </select>
                     </div>
-                    <span class="total-filtrado" style="grid-column: 1 / -1; width: 100%; text-align: center;">Total filtrado: <?= $infantariosTotalFiltrados ?></span>
+                    <span class="total-filtrado total-filtrado-full">Total filtrado: <?= $infantariosTotalFiltrados ?></span>
                 </form>
 
                 <div class="admin-table-wrap painel-dados-tabela-wrapper">
@@ -193,6 +206,7 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
                                     <th>Educadores</th>
                                     <th>Frequência</th>
                                     <th>Período</th>
+                                    <th>Data</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -205,11 +219,12 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
                                             <td><?= htmlspecialchars($row['Numero_educadores']) ?></td>
                                             <td><?= htmlspecialchars($row['Frequência']) ?></td>
                                             <td><?= htmlspecialchars($row['Periodo']) ?></td>
+                                            <td><?= htmlspecialchars(substr($row['DataCriacao'], 0, 10)) ?></td>
                                         </tr>
                                     <?php endwhile; ?>
                                 <?php else: ?>
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted">Sem registos</td>
+                                        <td colspan="7" class="text-center text-muted">Sem registos</td>
                                     </tr>
                                 <?php endif; ?>
                             </tbody>

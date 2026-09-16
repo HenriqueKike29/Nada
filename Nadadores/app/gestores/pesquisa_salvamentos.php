@@ -5,7 +5,9 @@ $gestor = $_SESSION['user']['nome'];
 require '../include/db_connect.php';
 
 if (isset($_GET['export']) && $_GET['export'] === 'excel') {
-    header('Location: export_salvamentos.php?' . http_build_query($_GET));
+    $parametrosExport = filtrar_parametros_url($_GET);
+    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'csv') === 'xls' ? 'xls' : 'csv';
+    header('Location: export_salvamentos.php?' . http_build_query($parametrosExport));
     exit;
 }
 
@@ -33,25 +35,18 @@ if ($anosResult) {
         }
     }
 }
+$anoAtual = (int)date('Y');
+if (!in_array($anoAtual, $listaAnos, true)) {
+    array_unshift($listaAnos, $anoAtual);
+}
+$anoPadrao = (string)$anoAtual;
+$filtroAnoCurativos = array_key_exists('c_ano', $_GET) ? (string)($_GET['c_ano'] ?? '') : $anoPadrao;
+$filtroAnoInfantarios = array_key_exists('i_ano', $_GET) ? (string)($_GET['i_ano'] ?? '') : $anoPadrao;
+$filtroAnoSalvamentos = array_key_exists('s_ano', $_GET) ? (string)($_GET['s_ano'] ?? '') : $anoPadrao;
 
 function limparFiltro($valor) {
     $valor = trim((string)$valor);
     return $valor === '' ? null : $valor;
-}
-
-function idadeIntervaloFromGrupo($grupo) {
-    switch ($grupo) {
-        case 'crianca':
-            return [0, 12];
-        case 'jovem':
-            return [13, 19];
-        case 'adulto':
-            return [20, 64];
-        case 'idoso':
-            return [65, 123];
-        default:
-            return [null, null];
-    }
 }
 
 function executarConsulta($conn, $sql, $params = [], $types = '') {
@@ -92,7 +87,7 @@ if ($grupo = limparFiltro($_GET['c_idade_grupo'] ?? null)) {
         $curativoTypes .= "ii";
     }
 }
-if ($ano = limparFiltro($_GET['c_ano'] ?? null)) {
+if ($ano = limparFiltro($filtroAnoCurativos)) {
     $curativoWhere[] = "YEAR(DataCriacao) = ?";
     $curativoParams[] = (int)$ano;
     $curativoTypes .= "i";
@@ -118,7 +113,7 @@ if ($periodo = limparFiltro($_GET['i_periodo'] ?? null)) {
     $infantarioParams[] = $periodo;
     $infantarioTypes .= "s";
 }
-if ($ano = limparFiltro($_GET['i_ano'] ?? null)) {
+if ($ano = limparFiltro($filtroAnoInfantarios)) {
     $infantarioWhere[] = "YEAR(DataCriacao) = ?";
     $infantarioParams[] = (int)$ano;
     $infantarioTypes .= "i";
@@ -162,7 +157,7 @@ if ($horaPeriodo = limparFiltro($_GET['s_hora_periodo'] ?? null)) {
         $salvamentoWhere[] = "TIME(STR_TO_DATE(Hora, '%H:%i')) >= '18:00:00' AND TIME(STR_TO_DATE(Hora, '%H:%i')) < '21:00:00'";
     }
 }
-if ($ano = limparFiltro($_GET['s_ano'] ?? null)) {
+if ($ano = limparFiltro($filtroAnoSalvamentos)) {
     $salvamentoWhere[] = "YEAR(DataCriacao) = ?";
     $salvamentoParams[] = (int)$ano;
     $salvamentoTypes .= "i";
@@ -186,7 +181,7 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel de Dados</title>
+    <title>Dados</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../css/stylegestores.css">
 </head>
@@ -201,15 +196,16 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
         <aside class="sidebar-gestores">
             <a class="sidebar-link" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Main</span></a>
             <a class="sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+            <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
-            <a class="sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Historico</span></a>
+            <a class="sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
             <a class="sidebar-link" href="gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
-            <a class="sidebar-link active" href="painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
+            <a class="sidebar-link active" href="painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+            <a class="sidebar-link" href="../admin/comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
         </aside>
         <main class="conteudo-gestores painel-dados-page">
             <div class="painel-dados-content">
-            <p class="texto-gestores">Painel de Dados</p>
+            <p class="texto-gestores">Dados</p>
             <div class="painel-dados-grid">
                 <a class="painel-link-card" href="pesquisa_curativos.php">
                     <i class="fa-solid fa-kit-medical painel-link-icone"></i>
@@ -262,7 +258,7 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
                         <select name="s_ano">
                             <option value="">Ano</option>
                             <?php foreach ($listaAnos as $ano): ?>
-                                <option value="<?= $ano ?>" <?= (string)($_GET['s_ano'] ?? '') === (string)$ano ? 'selected' : '' ?>><?= $ano ?></option>
+                                <option value="<?= $ano ?>" <?= $filtroAnoSalvamentos === (string)$ano ? 'selected' : '' ?>><?= $ano ?></option>
                             <?php endforeach; ?>
                         </select>
                         <select name="s_mes">
@@ -283,16 +279,20 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
                         <div class="painel-filtro-acoes">
                             <button class="btn-filtro" type="submit">Pesquisar</button>
                             <a class="btn-filtro btn-filtro-limpar" href="pesquisa_salvamentos.php">Limpar</a>
-                            <button class="btn-filtro" type="submit" name="export" value="excel" style="background-color: #28a745;">
+                            <button class="btn-filtro btn-exportar" type="submit" name="export" value="excel">
                                 <i class="fa-solid fa-download me-2"></i>Exportar Excel
                             </button>                            
+                            <select class="btn-filtro formato-exportacao" name="formato_exportacao" aria-label="Formato da exportação">
+                                <option value="csv">CSV</option>
+                                <option value="xls">XLS</option>
+                            </select>
                         </div>
-                        <span class="total-filtrado" style="grid-column: 1 / -1; width: 100%; text-align: center;">Total filtrado: <?= $salvamentosTotalFiltrados ?></span>
+                        <span class="total-filtrado total-filtrado-full">Total filtrado: <?= $salvamentosTotalFiltrados ?></span>
                     </form>
                     <div class="tabela-gestores-wrapper painel-dados-tabela-wrapper">
                         <div class="tabela-scroll">
                             <table class="table mb-0 painel-dados-table">
-                                <thead><tr><th>Praia</th><th>G</th><th>Idade</th><th>Hora</th></tr></thead>
+                                <thead><tr><th>Praia</th><th>G</th><th>Idade</th><th>Hora</th><th>Data</th></tr></thead>
                                 <tbody>
                                 <?php if ($salvamentos && $salvamentos->num_rows > 0): ?>
                                     <?php while ($row = $salvamentos->fetch_assoc()): ?>
@@ -301,6 +301,7 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
                                             <td><?= htmlspecialchars($row['Genero']) ?></td>
                                             <td><?= htmlspecialchars($row['Idade']) ?></td>
                                             <td><?= htmlspecialchars($row['Hora']) ?></td>
+                                            <td><?= htmlspecialchars(substr($row['DataCriacao'], 0, 10)) ?></td>
                                         </tr>
                                     <?php endwhile; ?>
                                 <?php else: ?>

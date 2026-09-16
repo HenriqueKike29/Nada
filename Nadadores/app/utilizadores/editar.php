@@ -27,25 +27,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmtDel->bind_param("ii", $id, $utilizadorID);
         $stmtDel->execute();
 
-        $materiais = json_decode($_POST['lista_materiais_json'] ?? '[]', true);
-        $quantidades = json_decode($_POST['lista_quantidades_json'] ?? '[]', true);
+        if (isset($_POST['materiais']) && is_array($_POST['materiais'])) {
+            $stmt_material = $conn->prepare(
+                "INSERT INTO tb_material (Quantidade, UtilizadorID, tb_curativosID, material)
+                 VALUES (?, ?, ?, ?)"
+            );
 
-        $stmt_material = $conn->prepare(
-            "INSERT INTO tb_material (Quantidade, UtilizadorID, tb_curativosID, material)
-             VALUES (?, ?, ?, ?)"
-        );
+            foreach ($_POST['materiais'] as $material) {
+                $material = trim((string)$material);
+                $quantidade = isset($_POST['quantidades'][$material]) ? (int)$_POST['quantidades'][$material] : 1;
 
-        $total = min(count($materiais), count($quantidades));
-        for ($i = 0; $i < $total; $i++) {
-            $material = trim((string)$materiais[$i]);
-            $quantidade = (int)$quantidades[$i];
-
-            if ($material === '' || $quantidade <= 0) {
-                continue;
+                if ($material !== '' && $quantidade > 0) {
+                    $stmt_material->bind_param("iiis", $quantidade, $utilizadorID, $id, $material);
+                    $stmt_material->execute();
+                }
             }
-
-            $stmt_material->bind_param("iiis", $quantidade, $utilizadorID, $id, $material);
-            $stmt_material->execute();
         }
 
         header("location:historico.php");
@@ -67,6 +63,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt->bind_param("ssiissii", $praia, $nome, $criancas, $educadores, $frequencia, $periodo, $id, $utilizadorID);
         $stmt->execute();
         header("location:historico.php");
+        exit;
     }
 
     if ($acao == "alterar_salvamento") {
@@ -83,7 +80,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt->bind_param("ssissii", $praia, $genero, $idade, $hora, $descricao, $id, $utilizadorID);
         $stmt->execute();
         header("location:historico.php");
+        exit;
     }
 }
 ?>
-

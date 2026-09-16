@@ -1,7 +1,7 @@
 <?php
 require '../include/db_connect.php';
 require '../include/session.php';
-verificar_sessao();
+verificar_tipo(3);
 $utilizadorID = $_SESSION['user']['id'];
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {

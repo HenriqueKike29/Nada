@@ -1,8 +1,7 @@
 <?php
 require '../include/db_connect.php';
 require '../include/session.php';
-verificar_sessao();
-$utilizadorID = $_SESSION['user']['id'];
+verificar_tipo(3);
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $acao = $_POST['acao'] ?? '';
@@ -14,6 +13,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $hora = $_POST['hora'];
         $resumo = $_POST['resumo'];
         $id = $_POST['id'];
+
+        $ownerStmt = $conn->prepare("SELECT UtilizadorID FROM tb_curativos WHERE tb_curativosID = ?");
+        $ownerStmt->bind_param("i", $id);
+        $ownerStmt->execute();
+        $ownerResult = $ownerStmt->get_result();
+        $owner = $ownerResult->fetch_assoc();
+        $ownerStmt->close();
+
+        if (!$owner) {
+            header("location:historico.php");
+            exit;
+        }
+        $curativoUtilizadorID = (int)$owner['UtilizadorID'];
 
         $stmt = $conn->prepare(
             "UPDATE tb_curativos
@@ -36,11 +48,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         if (count($materiais) > 0) {
             $insert = $conn->prepare(
-                "INSERT INTO tb_material (tb_curativosID, material, Quantidade) VALUES (?, ?, ?)"
+                "INSERT INTO tb_material (tb_curativosID, material, Quantidade, UtilizadorID) VALUES (?, ?, ?, ?)"
             );
+            $materiaisUnicos = [];
             foreach ($materiais as $i => $nomeMaterial) {
+                $nomeMaterial = trim((string)$nomeMaterial);
                 $qtd = isset($quantidades[$i]) ? (int)$quantidades[$i] : 0;
-                $insert->bind_param("isi", $id, $nomeMaterial, $qtd);
+                if ($nomeMaterial !== '' && $qtd > 0) {
+                    $materiaisUnicos[$nomeMaterial] = ($materiaisUnicos[$nomeMaterial] ?? 0) + $qtd;
+                }
+            }
+            foreach ($materiaisUnicos as $nomeMaterial => $qtd) {
+                $insert->bind_param("isii", $id, $nomeMaterial, $qtd, $curativoUtilizadorID);
                 $insert->execute();
             }
             $insert->close();

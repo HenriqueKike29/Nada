@@ -18,6 +18,7 @@ create table tb_curativos (
     Praia varchar(225) not null,
     Genero ENUM('M', 'F') not null,
     Idade int not null,
+    Hora varchar(20) not null,
     Resumo_incidente varchar(225) not null,
     UtilizadorID int not null,
     DataCriacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -58,7 +59,7 @@ create table tb_salvamentos (
 create table tb_imagem (
     id_imagem int auto_increment primary key,
     UtilizadorID int not null unique,
-    caminho varchar(255) not null default 'uploads/default_avatar.png',
+    caminho varchar(255) not null default 'default_avatar.png',
     DataUpload datetime not null default current_timestamp,
     
     foreign key (UtilizadorID) references gestores_utilizadores (UtilizadorID)
@@ -102,7 +103,7 @@ Insert into gestores_utilizadores (Nome , Pass, Cargo) VALUES
 ('Ricardo','123',2),
 ('Jorge','123',2),
 ('Kike','123',1),
-('Paulo','123',1)
+('Paulo','123',1);
 
 Insert into adminTeste (Nome , Pass) VALUES
 ('admin','321')

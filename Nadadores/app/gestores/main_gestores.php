@@ -8,6 +8,10 @@ $totalCurativos   = (int)$conn->query("SELECT COUNT(*) as total FROM tb_curativo
 $totalInfantarios = (int)$conn->query("SELECT COUNT(*) as total FROM tb_infantarios")->fetch_assoc()['total'];
 $totalSalvamentos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_salvamentos")->fetch_assoc()['total'];
 $totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
+$dataHoje = (new DateTime())->format('d/m/Y');
+$percentagemCurativos = $totalEventos ? round(($totalCurativos / $totalEventos) * 100) : 0;
+$percentagemInfantarios = $totalEventos ? round(($totalInfantarios / $totalEventos) * 100) : 0;
+$percentagemSalvamentos = $totalEventos ? round(($totalSalvamentos / $totalEventos) * 100) : 0;
 
 $sqlPraias = "SELECT Praia, SUM(total) as total_eventos FROM (
     SELECT Praia, COUNT(*) as total FROM tb_curativos GROUP BY Praia
@@ -96,74 +100,100 @@ foreach ($labelsNadadores as $nome) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestores</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../../css/stylegestores.css">
+    <link rel="stylesheet" href="../../css/styleadmin.css">
 </head>
-<body>
-    <nav class="navbar navbar-gestores">
-        <div class="container-fluid">
-            <span class="navbar-brand mb-0">Gestor: <?= htmlspecialchars($gestor) ?></span>
-            <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
+<body class="dashboard-page">
+<nav class="admin-topbar">
+    <span class="admin-topbar-brand">Painel Gestor</span>
+    <a class="btn-admin" href="../include/logout.php">Sair</a>
+</nav>
+
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <a class="admin-sidebar-link active" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
+        <a class="admin-sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+        <a class="admin-sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
+        <a class="admin-sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
+        <a class="admin-sidebar-link" href="gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
+        <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
+        <a class="admin-sidebar-link" href="painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+        <a class="admin-sidebar-link" href="../admin/comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+    </aside>
+
+    <main class="admin-content">
+    <section class="dashboard-hero">
+        <div>
+            <p class="dashboard-eyebrow"><span></span> Centro de controlo</p>
+            <h1>Bom dia, <?= htmlspecialchars($gestor) ?>.</h1>
+            <p class="dashboard-intro">Acompanhe a atividade das equipas e intervenha rapidamente quando for preciso.</p>
         </div>
-    </nav>
+        <div class="dashboard-hero-meta">
+            <span><i class="fa-regular fa-calendar"></i> Hoje <strong><?= $dataHoje ?></strong></span>
+            <a href="painel_dados.php">Ver dados <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+    </section>
 
-    <div class="layout-gestores">
-        <aside class="sidebar-gestores">
-            <a class="sidebar-link active" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Main</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a> 
-            <a class="sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Historico</span></a>
-            <a class="sidebar-link" href="gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
-            <a class="sidebar-link" href="painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
-        </aside>
+    <section class="admin-header dashboard-title">
+        <div>
+            <p class="admin-kicker">gestores</p>
+            <h1>Dashboard</h1>
+        </div>
+    </section>
 
-        <main class="conteudo-gestores">
-            <p class="texto-gestores">Dashboard</p>
-
-            <div class="cards-dashboard">
-                <div class="card-dashboard">
-                    <div class="valor"><?= $totalEventos ?></div>
-                    <div class="legenda">Total de eventos</div>
-                </div>
-                <div class="card-dashboard">
-                    <div class="valor"><?= $totalCurativos ?></div>
-                    <div class="legenda">Curativos</div>
-                </div>
-                <div class="card-dashboard">
-                    <div class="valor"><?= $totalInfantarios ?></div>
-                    <div class="legenda">Infantarios</div>
-                </div>
-                <div class="card-dashboard">
-                    <div class="valor"><?= $totalSalvamentos ?></div>
-                    <div class="legenda">Salvamentos</div>
-                </div>
-            </div>
-
-            <div class="grafico-wrapper">
-                <h3>Evolução nos últimos 30 dias</h3>
-                <div class="grafico-canvas-container">
-                    <canvas id="graficoTempo"></canvas>
-                </div>
-            </div>
-
-            <div class="grafico-wrapper">
-                <h3>Eventos por nadador</h3>
-                <div class="grafico-canvas-container">
-                    <canvas id="graficoNadador"></canvas>
-                </div>
-            </div>
-
-            <div class="grafico-wrapper">
-                <h3>Top 5 praias com mais atividade</h3>
-                <div class="grafico-canvas-container">
-                    <canvas id="graficoPraias"></canvas>
-                </div>
-            </div>
-        </main>
+    <div class="cards-dashboard">
+        <div class="card-dashboard card-total">
+            <div class="card-dashboard-top"><i class="fa-solid fa-chart-line"></i><span>Registo total</span></div>
+            <div class="valor"><?= $totalEventos ?></div>
+            <div class="legenda">Total de eventos</div>
+        </div>
+        <div class="card-dashboard card-curativos">
+            <div class="card-dashboard-top"><i class="fa-solid fa-kit-medical"></i><span><?= $percentagemCurativos ?>% do total</span></div>
+            <div class="valor"><?= $totalCurativos ?></div>
+            <div class="legenda">Curativos</div>
+        </div>
+        <div class="card-dashboard card-infantarios">
+            <div class="card-dashboard-top"><i class="fa-solid fa-children"></i><span><?= $percentagemInfantarios ?>% do total</span></div>
+            <div class="valor"><?= $totalInfantarios ?></div>
+            <div class="legenda">Infantários</div>
+        </div>
+        <div class="card-dashboard card-salvamentos">
+            <div class="card-dashboard-top"><i class="fa-solid fa-life-ring"></i><span><?= $percentagemSalvamentos ?>% do total</span></div>
+            <div class="valor"><?= $totalSalvamentos ?></div>
+            <div class="legenda">Salvamentos</div>
+        </div>
     </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <section class="dashboard-quick-actions">
+        <div><p>Acesso rápido</p><h2>Registar uma nova ocorrência</h2></div>
+        <nav>
+            <a href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical"></i> Curativo</a>
+            <a href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children"></i> Infantário</a>
+            <a href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring"></i> Salvamento</a>
+        </nav>
+    </section>
+
+    <div class="grafico-wrapper grafico-tempo">
+        <h3>Evolução nos últimos 30 dias</h3>
+        <div class="grafico-canvas-container">
+            <canvas id="graficoTempo"></canvas>
+        </div>
+    </div>
+
+    <div class="grafico-wrapper grafico-nadadores">
+        <h3>Eventos por nadador</h3>
+        <div class="grafico-canvas-container">
+            <canvas id="graficoNadador"></canvas>
+        </div>
+    </div>
+
+    <div class="grafico-wrapper grafico-praias">
+        <h3>Top 5 praias com mais atividade</h3>
+        <div class="grafico-canvas-container">
+            <canvas id="graficoPraias"></canvas>
+        </div>
+    </div>
+    </main>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
     const labelsDias = <?= json_encode($labelsDias) ?>;
@@ -178,7 +208,6 @@ foreach ($labelsNadadores as $nome) {
 
     const labelsPraias = <?= json_encode($labelsPraias) ?>;
     const dadosPraias = <?= json_encode($dadosPraias) ?>;
-
     new Chart(document.getElementById('graficoTempo'), {
         type: 'line',
         data: {

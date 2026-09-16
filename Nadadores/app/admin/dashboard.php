@@ -8,6 +8,10 @@ $totalCurativos   = (int)$conn->query("SELECT COUNT(*) as total FROM tb_curativo
 $totalInfantarios = (int)$conn->query("SELECT COUNT(*) as total FROM tb_infantarios")->fetch_assoc()['total'];
 $totalSalvamentos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_salvamentos")->fetch_assoc()['total'];
 $totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
+$dataHoje = (new DateTime())->format('d/m/Y');
+$percentagemCurativos = $totalEventos ? round(($totalCurativos / $totalEventos) * 100) : 0;
+$percentagemInfantarios = $totalEventos ? round(($totalInfantarios / $totalEventos) * 100) : 0;
+$percentagemSalvamentos = $totalEventos ? round(($totalSalvamentos / $totalEventos) * 100) : 0;
 
 $sqlPraias = "SELECT Praia, SUM(total) as total_eventos FROM (
     SELECT Praia, COUNT(*) as total FROM tb_curativos GROUP BY Praia
@@ -98,7 +102,7 @@ foreach ($labelsNadadores as $nome) {
     <title>Dashboard</title>
     <link rel="stylesheet" href="../../css/styleadmin.css">
 </head>
-<body>
+<body class="dashboard-page">
 <nav class="admin-topbar">
     <span class="admin-topbar-brand">Painel Admin</span>
     <a class="btn-admin" href="../include/logout.php">Sair</a>
@@ -108,17 +112,29 @@ foreach ($labelsNadadores as $nome) {
     <aside class="admin-sidebar">
         <a class="admin-sidebar-link active" href="dashboard.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
         <a class="admin-sidebar-link" href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-        <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+        <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
         <a class="admin-sidebar-link" href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
         <a class="admin-sidebar-link" href="lista_ut.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
         <a class="admin-sidebar-link" href="lista_praia.php"><i class="fa-solid fa-umbrella-beach me-2"></i><span>Praias</span></a>
         <a class="admin-sidebar-link" href="lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
         <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
-        <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
+        <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+        <a class="admin-sidebar-link" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
     </aside>
 
     <main class="admin-content">
-    <section class="admin-header">
+    <section class="dashboard-hero">
+        <div>
+            <p class="dashboard-eyebrow"><span></span> Centro de controlo</p>
+            <h1>Bom dia, <?= htmlspecialchars($gestor) ?>.</h1>
+            <p class="dashboard-intro">Acompanhe a atividade das equipas e intervenha rapidamente quando for preciso.</p>
+        </div>
+        <div class="dashboard-hero-meta">
+            <span><i class="fa-regular fa-calendar"></i> Hoje <strong><?= $dataHoje ?></strong></span>
+            <a href="pesquisas.php">Ver dados <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+    </section>
+    <section class="admin-header dashboard-title">
         <div>
             <p class="admin-kicker">admin</p>
             <h1>Dashboard</h1>
@@ -126,39 +142,52 @@ foreach ($labelsNadadores as $nome) {
     </section>
 
     <div class="cards-dashboard">
-        <div class="card-dashboard">
+        <div class="card-dashboard card-total">
+            <div class="card-dashboard-top"><i class="fa-solid fa-chart-line"></i><span>Registo total</span></div>
             <div class="valor"><?= $totalEventos ?></div>
             <div class="legenda">Total de eventos</div>
         </div>
-        <div class="card-dashboard">
+        <div class="card-dashboard card-curativos">
+            <div class="card-dashboard-top"><i class="fa-solid fa-kit-medical"></i><span><?= $percentagemCurativos ?>% do total</span></div>
             <div class="valor"><?= $totalCurativos ?></div>
             <div class="legenda">Curativos</div>
         </div>
-        <div class="card-dashboard">
+        <div class="card-dashboard card-infantarios">
+            <div class="card-dashboard-top"><i class="fa-solid fa-children"></i><span><?= $percentagemInfantarios ?>% do total</span></div>
             <div class="valor"><?= $totalInfantarios ?></div>
             <div class="legenda">Infantarios</div>
         </div>
-        <div class="card-dashboard">
+        <div class="card-dashboard card-salvamentos">
+            <div class="card-dashboard-top"><i class="fa-solid fa-life-ring"></i><span><?= $percentagemSalvamentos ?>% do total</span></div>
             <div class="valor"><?= $totalSalvamentos ?></div>
             <div class="legenda">Salvamentos</div>
         </div>
     </div>
 
-    <div class="grafico-wrapper">
+    <section class="dashboard-quick-actions">
+        <div><p>Acesso rápido</p><h2>Registar uma nova ocorrência</h2></div>
+        <nav>
+            <a href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical"></i> Curativo</a>
+            <a href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children"></i> Infantário</a>
+            <a href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring"></i> Salvamento</a>
+        </nav>
+    </section>
+
+    <div class="grafico-wrapper grafico-tempo">
         <h3>Evolução nos últimos 30 dias</h3>
         <div class="grafico-canvas-container">
             <canvas id="graficoTempo"></canvas>
         </div>
     </div>
 
-    <div class="grafico-wrapper">
+    <div class="grafico-wrapper grafico-nadadores">
         <h3>Eventos por nadador</h3>
         <div class="grafico-canvas-container">
             <canvas id="graficoNadador"></canvas>
         </div>
     </div>
 
-    <div class="grafico-wrapper">
+    <div class="grafico-wrapper grafico-praias">
         <h3>Top 5 praias com mais atividade</h3>
         <div class="grafico-canvas-container">
             <canvas id="graficoPraias"></canvas>

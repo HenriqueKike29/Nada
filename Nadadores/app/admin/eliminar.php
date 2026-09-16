@@ -1,8 +1,7 @@
 <?php
 require '../include/db_connect.php';
 require '../include/session.php';
-verificar_sessao();
-$utilizadorID = $_SESSION['user']['id'];
+verificar_tipo(3);
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $acao = $_POST['acao'] ?? '';
@@ -19,7 +18,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt->execute();
         $stmt->close();
 
-        $_SESSION['mensagem'] = "Curativo eliminado com sucesso!";
+        definir_flash('success', 'Curativo eliminado com sucesso.');
         header("location:historico.php");
     }
 
@@ -29,7 +28,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt->execute();
         $stmt->close();
 
-        $_SESSION['mensagem'] = "Infantário eliminado com sucesso!";
+        definir_flash('success', 'Infantário eliminado com sucesso.');
         header("location:historico.php");
     }
 
@@ -39,7 +38,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt->execute();
         $stmt->close();
 
-        $_SESSION['mensagem'] = "Salvamento eliminado com sucesso!";
+        definir_flash('success', 'Salvamento eliminado com sucesso.');
         header("location:historico.php");
     }
 }

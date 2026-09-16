@@ -1,8 +1,7 @@
-<?php 
-require 'include/db_connect.php';
-session_start();
-$_SESSION = [];
-session_destroy();
+<?php
+require 'include/session.php';
+inicializar_sessao_segura();
+$csrfToken = gerar_token_csrf();
 ?>
 
 <!DOCTYPE html>
@@ -20,6 +19,8 @@ session_destroy();
             <p>Iniciar sessao</p>
 
             <form method="POST" action="verifica.php" class="login-form">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+
                 <div class="campo-login">
                     <label for="login-name">Nome</label>
                     <input id="login-name" name="name" type="text" required>
@@ -34,6 +35,5 @@ session_destroy();
             </form>
         </section>
     </main>
-    
 </body>
 </html>

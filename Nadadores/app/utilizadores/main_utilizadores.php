@@ -77,7 +77,6 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
     <nav class="navbar navbar-utilizadores">
         <div class="container-fluid">
             <div class="navbar-utilizadores-esquerda">
-                <a class="navbar-brand mb-0 navbar-utilizador-link" href="perfil.php">👤</a>
                 <span class="navbar-brand mb-0"><?php echo htmlspecialchars($nomeUtilizador); ?></span>
             </div>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
@@ -132,23 +131,23 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card-metric d-flex align-items-center justify-content-between">
                         <div>
-                            <div class="text-muted small fw-bold text-uppercase">Salvamentos</div>
-                            <div class="fs-2 fw-bold text-dark mt-1"><?php echo $total_salvamentos; ?></div>
-                        </div>
-                        <div class="metric-icon bg-danger bg-opacity-10 text-danger">
-                            <i class="fa-solid fa-life-ring"></i>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-12 col-sm-6 col-xl-3">
-                    <div class="card-metric d-flex align-items-center justify-content-between">
-                        <div>
                             <div class="text-muted small fw-bold text-uppercase">Infantários</div>
                             <div class="fs-2 fw-bold text-dark mt-1"><?php echo $total_infantarios; ?></div>
                         </div>
                         <div class="metric-icon bg-warning bg-opacity-10 text-warning">
                             <i class="fa-solid fa-children"></i>
+                        </div>
+                    </div>
+                </div>                
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card-metric d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small fw-bold text-uppercase">Salvamentos</div>
+                            <div class="fs-2 fw-bold text-dark mt-1"><?php echo $total_salvamentos; ?></div>
+                        </div>
+                        <div class="metric-icon bg-danger bg-opacity-10 text-danger">
+                            <i class="fa-solid fa-life-ring"></i>
                         </div>
                     </div>
                 </div>

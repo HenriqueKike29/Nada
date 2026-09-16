@@ -2,6 +2,7 @@
 include "../include/session.php";
 verificar_tipo(2);
 require '../include/db_connect.php';
+require '../include/export_excel.php';
 $conn->set_charset("utf8mb4");
 
 if (($_GET['export'] ?? '') !== 'excel') {
@@ -14,22 +15,6 @@ function limparFiltro($valor) {
     $valor = trim((string)$valor);
     return $valor === '' ? null : $valor;
 }
-
-function idadeIntervaloFromGrupo($grupo) {
-    switch ($grupo) {
-        case 'crianca':
-            return [0, 12];
-        case 'jovem':
-            return [13, 19];
-        case 'adulto':
-            return [20, 64];
-        case 'idoso':
-            return [65, 123];
-        default:
-            return [null, null];
-    }
-}
-
 
 $curativoParams = [];
 $curativoTypes = '';
@@ -103,41 +88,49 @@ $stmt->execute();
 $result = $stmt->get_result();
 
 
-function toISO88591($text) {
-    return iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $text);
-}
+$grupoLabel = [
+    'crianca' => 'Criança (0-12)',
+    'jovem' => 'Jovem (13-17)',
+    'adulto' => 'Adulto (18-64)',
+    'idoso' => 'Idoso (65+)'
+];
+$horaLabel = [
+    'manha' => 'Manhã (06:00-12:00)',
+    'tarde' => 'Tarde (12:00-18:00)',
+    'final_tarde' => 'Final da tarde (18:00-21:00)'
+];
+$filtros = [
+    'Praia' => $praia ?? 'Todas',
+    'Género' => $genero ?? 'Todos',
+    'Grupo etário' => $grupoLabel[$grupo ?? ''] ?? ($grupo ?? 'Todos'),
+    'Período horário' => $horaLabel[$horaPeriodo ?? ''] ?? ($horaPeriodo ?? 'Todos'),
+    'Ano' => $ano ?? 'Todos',
+    'Mês' => [
+        1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril',
+        5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto',
+        9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'
+    ][(int)($mes ?? 0)] ?? 'Todos'
+];
 
-header('Content-Type: text/csv; charset=ISO-8859-1');
-header(
-    'Content-Disposition: attachment; filename="curativos_' .
-    date('Y-m-d_H-i-s') .
-    '.csv"'
+iniciarExportacaoExcel(
+    'curativos_' . date('Y-m-d_H-i-s') . '.csv',
+    'Relatório de Curativos',
+    $filtros,
+    ['Praia', 'Género', 'Idade', 'Hora', 'Resumo do Incidente', 'Data de Criação'],
+    $result->num_rows
 );
-header('Cache-Control: no-cache, no-store, must-revalidate');
-header('Pragma: no-cache');
-header('Expires: 0');
-
-$output = fopen('php://output', 'w');
-
-fputcsv($output, [
-    toISO88591('Praia'),
-    toISO88591('Género'),
-    toISO88591('Idade'),
-    toISO88591('Hora'),
-    toISO88591('Resumo do Incidente'),
-    toISO88591('Data de Criação')
-], ';');
 
 while ($row = $result->fetch_assoc()) {
-    fputcsv($output, [
-        toISO88591($row['Praia']),
-        toISO88591($row['Genero']),
-        toISO88591($row['Idade']),
-        toISO88591($row['Hora']),
-        toISO88591($row['Resumo_incidente']),
-        toISO88591($row['DataCriacao'])
-    ], ';');
+    $dataCriacao = substr($row['DataCriacao'], 0, 10);
+
+    linhaExportacaoExcel([
+        $row['Praia'],
+        $row['Genero'],
+        $row['Idade'],
+        $row['Hora'],
+        $row['Resumo_incidente'],
+        $dataCriacao
+    ]);
 }
 
-fclose($output);
-exit;
+finalizarExportacaoExcel();

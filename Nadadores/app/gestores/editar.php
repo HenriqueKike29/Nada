@@ -1,7 +1,7 @@
 <?php
 require '../include/db_connect.php';
 require '../include/session.php';
-verificar_sessao();
+verificar_tipo(2);
 $utilizadorID = $_SESSION['user']['id'];
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -18,13 +18,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt = $conn->prepare(
             "UPDATE tb_curativos
             SET Praia = ?, Genero = ?, Idade = ?, Resumo_incidente = ?, Hora = ?
-            WHERE tb_curativosID = ? AND UtilizadorID = ?"
+            WHERE tb_curativosID = ?"
         );
-        $stmt->bind_param("ssissii", $praia, $genero, $idade, $resumo, $hora, $id, $utilizadorID);
+        $stmt->bind_param("ssissi", $praia, $genero, $idade, $resumo, $hora, $id);
         $stmt->execute();
 
-        $stmtDel = $conn->prepare("DELETE FROM tb_material WHERE tb_curativosID = ? AND UtilizadorID = ?");
-        $stmtDel->bind_param("ii", $id, $utilizadorID);
+        $stmtDel = $conn->prepare("DELETE FROM tb_material WHERE tb_curativosID = ?");
+        $stmtDel->bind_param("i", $id);
         $stmtDel->execute();
 
         $materiais = json_decode($_POST['lista_materiais_json'] ?? '[]', true);
@@ -62,9 +62,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt = $conn->prepare(
             "UPDATE tb_infantarios
             SET Praia = ?, Nome = ?, Numero_kids = ?, Numero_educadores = ?, Frequência = ?, Periodo = ?
-            WHERE InfatarioID = ? AND UtilizadorID = ?"
+            WHERE InfatarioID = ?"
         );
-        $stmt->bind_param("ssiissii", $praia, $nome, $criancas, $educadores, $frequencia, $periodo, $id, $utilizadorID);
+        $stmt->bind_param("ssiissi", $praia, $nome, $criancas, $educadores, $frequencia, $periodo, $id);
         $stmt->execute();
         header("location:historico.php");
     }
@@ -78,9 +78,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt = $conn->prepare(
             "UPDATE tb_salvamentos
             SET Praia = ?, Genero = ?, Idade = ?, Hora = ?, Breve_descricao = ?
-            WHERE SalvamentoID = ? AND UtilizadorID = ?"
+            WHERE SalvamentoID = ?"
         );
-        $stmt->bind_param("ssissii", $praia, $genero, $idade, $hora, $descricao, $id, $utilizadorID);
+        $stmt->bind_param("ssissi", $praia, $genero, $idade, $hora, $descricao, $id);
         $stmt->execute();
         header("location:historico.php");
     }

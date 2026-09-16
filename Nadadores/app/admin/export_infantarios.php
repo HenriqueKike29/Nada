@@ -4,6 +4,7 @@ include "../include/session.php";
 verificar_tipo(3);
 
 require '../include/db_connect.php';
+require '../include/export_excel.php';
 $conn->set_charset("utf8mb4");
 
 if (($_GET['export'] ?? '') !== 'excel') {
@@ -83,46 +84,39 @@ $stmt->execute();
 
 $result = $stmt->get_result();
 
-// Função auxiliar para converter UTF-8 para ISO-8859-1
-function toISO88591($text) {
-    return iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $text);
-}
+$mesLabel = [
+    1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril',
+    5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto',
+    9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'
+];
+$filtros = [
+    'Praia' => $praia ?? 'Todas',
+    'Período' => $periodo ?? 'Todos',
+    'Ano' => $ano ?? 'Todos',
+    'Mês' => $mesLabel[(int)($mes ?? 0)] ?? 'Todos'
+];
 
-header('Content-Type: text/csv; charset=ISO-8859-1');
-header(
-    'Content-Disposition: attachment; filename="infantarios_' .
-    date('Y-m-d_H-i-s') .
-    '.csv"'
+iniciarExportacaoExcel(
+    'infantarios_' . date('Y-m-d_H-i-s') . '.csv',
+    'Relatório de Infantários',
+    $filtros,
+    ['Praia', 'Nome', 'Crianças', 'Educadores', 'Frequência', 'Período', 'Data de Criação'],
+    $result->num_rows
 );
-header('Cache-Control: no-cache, no-store, must-revalidate');
-header('Pragma: no-cache');
-header('Expires: 0');
-
-$output = fopen('php://output', 'w');
-
-
-fputcsv($output, [
-    toISO88591('Praia'),
-    toISO88591('Nome'),
-    toISO88591('Crianças'),
-    toISO88591('Educadores'),
-    toISO88591('Frequência'),
-    toISO88591('Período'),
-    toISO88591('Data de Criação')
-], ';');
 
 
 while ($row = $result->fetch_assoc()) {
-    fputcsv($output, [
-        toISO88591($row['Praia']),
-        toISO88591($row['Nome']),
-        toISO88591($row['Numero_kids']),
-        toISO88591($row['Numero_educadores']),
-        toISO88591($row['Frequência']),
-        toISO88591($row['Periodo']),
-        toISO88591($row['DataCriacao'])
-    ], ';');
+    $dataCriacao = substr($row['DataCriacao'], 0, 10);
+
+    linhaExportacaoExcel([
+        $row['Praia'],
+        $row['Nome'],
+        $row['Numero_kids'],
+        $row['Numero_educadores'],
+        $row['Frequência'],
+        $row['Periodo'],
+        $dataCriacao
+    ]);
 }
 
-fclose($output);
-exit;
+finalizarExportacaoExcel();

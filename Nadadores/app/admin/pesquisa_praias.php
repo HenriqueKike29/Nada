@@ -5,7 +5,9 @@ $gestor = $_SESSION['user']['nome'];
 require '../include/db_connect.php';
 
 if (isset($_GET['export']) && $_GET['export'] === 'excel') {
-    header('Location: export_praias.php?' . http_build_query($_GET));
+    $parametrosExport = filtrar_parametros_url($_GET);
+    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'csv') === 'xls' ? 'xls' : 'csv';
+    header('Location: export_praias.php?' . http_build_query($parametrosExport));
     exit;
 }
 
@@ -33,25 +35,15 @@ if ($anosResult) {
         }
     }
 }
+$anoAtual = (int)date('Y');
+if (!in_array($anoAtual, $listaAnos, true)) {
+    array_unshift($listaAnos, $anoAtual);
+}
+$filtroAno = array_key_exists('ano', $_GET) ? (string)($_GET['ano'] ?? '') : (string)$anoAtual;
 
 function limparFiltro($valor) {
     $valor = trim((string)$valor);
     return $valor === '' ? null : $valor;
-}
-
-function idadeIntervaloFromGrupo($grupo) {
-    switch ($grupo) {
-        case 'crianca':
-            return [0, 12];
-        case 'jovem':
-            return [13, 24];
-        case 'adulto':
-            return [25, 64];
-        case 'idoso':
-            return [65, 123];
-        default:
-            return [null, null];
-    }
 }
 
 function executarConsulta($conn, $sql, $params = [], $types = '') {
@@ -79,7 +71,7 @@ $infantarioWhere = [];
 $salvamentoWhere = [];
 
 
-if ($ano = limparFiltro($_GET['ano'] ?? null)) {
+if ($ano = limparFiltro($filtroAno)) {
     $curativoWhere[] = "YEAR(DataCriacao) = ?";
     $curativoParams[] = (int)$ano;
     $curativoTypes .= "i";
@@ -121,6 +113,16 @@ if ($grupo = limparFiltro($_GET['idade_grupo'] ?? null)) {
         $salvamentoParams[] = $maxIdade;
         $salvamentoTypes .= "ii";
     }
+}
+
+if ($genero = limparFiltro($_GET['genero'] ?? null)) {
+    $curativoWhere[] = "Genero = ?";
+    $curativoParams[] = $genero;
+    $curativoTypes .= "s";
+    
+    $salvamentoWhere[] = "Genero = ?";
+    $salvamentoParams[] = $genero;
+    $salvamentoTypes .= "s";
 }
 
 
@@ -189,20 +191,22 @@ if ($salvamentos) {
         <aside class="admin-sidebar">
             <a class="admin-sidebar-link" href="dashboard.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
             <a class="admin-sidebar-link" href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-            <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+            <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="admin-sidebar-link" href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
             <a class="admin-sidebar-link" href="lista_ut.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
             <a class="admin-sidebar-link" href="lista_praia.php"><i class="fa-solid fa-umbrella-beach me-2"></i><span>Praias</span></a>
             <a class="admin-sidebar-link" href="lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
             <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
-            <a class="admin-sidebar-link active" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
+            <a class="admin-sidebar-link active" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+            <a class="admin-sidebar-link" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
         </aside>
 
         <main class="admin-content">
             <section class="admin-header">
                 <div>
                     <p class="admin-kicker">admin</p>
-                    <h1>Painel de Dados</h1>
+                    <h1>Dados</h1>
+                   
                 </div>
             </section>
 
@@ -215,14 +219,17 @@ if ($salvamentos) {
 
             <div class="admin-card mt-4">
                 <div class="admin-card-header">
-                    <h2 class="admin-subtitle">Resumo por Praia</h2>
+                    <div>
+                        <h2 class="admin-subtitle">Praias</h2>
+                        
+                    </div>
                 </div>
 
                 <form class="painel-filtro-form" method="get" action="">
                     <select name="ano">
                         <option value="">Ano</option>
                         <?php foreach ($listaAnos as $anoOpcao): ?>
-                            <option value="<?= $anoOpcao ?>" <?= (string)($_GET['ano'] ?? '') === (string)$anoOpcao ? 'selected' : '' ?>><?= $anoOpcao ?></option>
+                            <option value="<?= $anoOpcao ?>" <?= $filtroAno === (string)$anoOpcao ? 'selected' : '' ?>><?= $anoOpcao ?></option>
                         <?php endforeach; ?>
                     </select>
 
@@ -245,17 +252,27 @@ if ($salvamentos) {
                     <select name="idade_grupo">
                         <option value="">Grupo Etário</option>
                         <option value="crianca" <?= (($_GET['idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Criança (0-12)</option>
-                        <option value="jovem" <?= (($_GET['idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem (13-24)</option>
-                        <option value="adulto" <?= (($_GET['idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto (25-64)</option>
+                        <option value="jovem" <?= (($_GET['idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem (13-19)</option>
+                        <option value="adulto" <?= (($_GET['idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto (20-64)</option>
                         <option value="idoso" <?= (($_GET['idade_grupo'] ?? '') === 'idoso') ? 'selected' : '' ?>>Idoso (65+)</option>
+                    </select>
+
+                    <select name="genero">
+                        <option value="">Género</option>
+                        <option value="M" <?= (($_GET['genero'] ?? '') === 'M') ? 'selected' : '' ?>>M</option>
+                        <option value="F" <?= (($_GET['genero'] ?? '') === 'F') ? 'selected' : '' ?>>F</option>
                     </select>
 
                     <div class="painel-filtro-acoes">
                         <button class="btn-admin" type="submit">Pesquisar</button>
                         <a class="btn-admin" href="pesquisa_praias.php">Limpar</a>
-                        <button class="btn-admin" type="submit" name="export" value="excel" style="background-color: #28a745;">
+                        <button class="btn-admin btn-exportar" type="submit" name="export" value="excel">
                             <i class="fa-solid fa-download me-2"></i>Exportar Excel
-                        </button>                        
+                        </button>
+                        <select class="btn-admin formato-exportacao" name="formato_exportacao" aria-label="Formato da exportação">
+                            <option value="csv">CSV</option>
+                            <option value="xls">XLS</option>
+                        </select>
                     </div>
                 </form>
 
@@ -295,10 +312,10 @@ if ($salvamentos) {
                                 ?>
                                 <tr>
                                     <td><?= htmlspecialchars($praia) ?></td>
-                                    <td style="text-align: center;"><strong><?= $curativos ?></strong></td>
-                                    <td style="text-align: center;"><strong><?= $infantarios ?></strong></td>
-                                    <td style="text-align: center;"><strong><?= $salvamentos ?></strong></td>
-                                    <td style="text-align: center;"><strong><?= $total ?></strong></td>
+                                    <td><?= $curativos ?></td>
+                                    <td><?= $infantarios ?></td>
+                                    <td><?= $salvamentos ?></td>
+                                    <td><?= $total ?></td>
                                 </tr>
                                 <?php 
                                         endif;
@@ -306,10 +323,10 @@ if ($salvamentos) {
                                 ?>
                                 <tr>
                                     <td>TOTAL</td>
-                                    <td style="text-align: center;"><strong><?= $totalCurativosGeral ?></strong></td>
-                                    <td style="text-align: center;"><strong><?= $totalInfantariosGeral ?></strong></td>
-                                    <td style="text-align: center;"><strong><?= $totalSalvamentosGeral ?></strong></td>
-                                    <td style="text-align: center;"><strong><?= $totalGeral ?></strong></td>
+                                    <td><?= $totalCurativosGeral ?></td>
+                                    <td><?= $totalInfantariosGeral ?></td>
+                                    <td><?= $totalSalvamentosGeral ?></td>
+                                    <td><?= $totalGeral ?></td>
                                 </tr>
                                 <?php else: ?>
                                 <tr>

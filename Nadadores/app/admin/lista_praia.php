@@ -24,13 +24,14 @@ $carg = "";
     <aside class="admin-sidebar">
         <a class="admin-sidebar-link" href="dashboard.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
         <a class="admin-sidebar-link" href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-        <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantarios</span></a>
+        <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
         <a class="admin-sidebar-link" href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
         <a class="admin-sidebar-link" href="lista_ut.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
         <a class="admin-sidebar-link active" href="lista_praia.php"><i class="fa-solid fa-umbrella-beach me-2"></i><span>Praias</span></a>
         <a class="admin-sidebar-link" href="lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
         <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
-        <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Painel de Dados</span></a>
+        <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+        <a class="admin-sidebar-link" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
     </aside>
 
     <main class="admin-content">
@@ -53,7 +54,7 @@ $carg = "";
                 </div>
 
                 <div class="admin-table-wrap">
-                    <table class="admin-table">
+                    <table class="admin-table admin-list-table admin-list-table-actions">
                         <tbody>
                             <?php while($row = $praias->fetch_assoc()) { ?>
                             <tr>
@@ -62,16 +63,18 @@ $carg = "";
                                     <input type="text" class="mat-nome-input" value="<?= htmlspecialchars($row["Nome"]) ?>" style="display:none;">
                                 </td>
                                 <td class="text-end">
-                                    <form action="editar_praia.php" method="POST" class="d-inline mat-form">
+                                    <div class="admin-list-actions">
+                                    <form action="editar_praia.php" method="POST" class="mat-form">
                                         <input type="hidden" name="id" value="<?= htmlspecialchars($row["PraiaID"]) ?>">
                                         <input type="hidden" name="nome" class="mat-nome-hidden">
                                         <button type="button" class="btn-admin btn-admin-sm btn-editar">Editar</button>
                                         <button type="submit" class="btn-admin btn-admin-sm btn-guardar" style="display:none;">Guardar</button>
                                     </form>
-                                    <form action="eliminar_praia.php" method="POST" onsubmit="return confirm('Apagar esta praia?');" class="d-inline">
+                                    <form action="eliminar_praia.php" method="POST" onsubmit="return confirm('Apagar esta praia?');">
                                         <input type="hidden" name="id" value="<?= htmlspecialchars($row["PraiaID"]) ?>">
                                         <button type="submit" class="btn-admin btn-admin-sm">Eliminar</button>
                                     </form>
+                                    </div>
                                 </td>
                             </tr>
                             <?php } ?>

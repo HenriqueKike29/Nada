@@ -27,7 +27,6 @@ $materiais = $conn->query("SELECT * FROM materiais");
     <nav class="navbar navbar-utilizadores">
         <div class="container-fluid">
             <div class="navbar-utilizadores-esquerda">
-                <a class="navbar-brand mb-0 navbar-utilizador-link" href="perfil.php">👤</a>
                 <span class="navbar-brand mb-0"><?php echo htmlspecialchars($nomeUtilizador); ?></span>
             </div>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
@@ -50,7 +49,6 @@ $materiais = $conn->query("SELECT * FROM materiais");
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $dataCriacao->modify('+1 day');
                 $txt = $row['Resumo_incidente'];
-                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
 
                 $matRes = $conn->query("SELECT material, Quantidade FROM tb_material WHERE tb_curativosID = " . (int)$row['tb_curativosID']);
                 $materiaisCurativo = [];
@@ -63,30 +61,32 @@ $materiais = $conn->query("SELECT * FROM materiais");
                     $temEventos = true;
                     $diferenca = $data->diff($dataCriacao);
                     $horasRestantes = $diferenca->h +1;
-                    echo "<div class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' class='historico-acoes-form' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></div>";            }
+                    echo "<div class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' class='historico-acoes-form' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Alterar</button></div>";
+                }
             }
+
             while ($row = $inf->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $dataCriacao->modify('+1 day');
                 $txt = $row['Nome'];
-                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
                 if ($dataCriacao > $data) {
                     $temEventos = true;
                     $diferenca = $data->diff($dataCriacao);
                     $horasRestantes = $diferenca->h +1;
-                    echo "<div class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' class='historico-acoes-form' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID'], ENT_QUOTES) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></div>";                }
+                    echo "<div class='item-historico'><strong>Infantario</strong> - Nome: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' class='historico-acoes-form' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID'], ENT_QUOTES) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></div>";
+                }
             }
 
             while ($row = $sal->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $dataCriacao->modify('+1 day');
                 $txt = $row['Breve_descricao'];
-                $nome = $conn->query("SELECT * FROM gestores_utilizadores WHERE UtilizadorID = " . $row['UtilizadorID'])->fetch_assoc()['Nome'];
                 if ($dataCriacao > $data) {
                     $temEventos = true;
                     $diferenca = $data->diff($dataCriacao);
                     $horasRestantes = $diferenca->h +1;
-                    echo "<div class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' class='historico-acoes-form' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID'], ENT_QUOTES) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></div>";                }
+                    echo "<div class='item-historico'><strong>Salvamento</strong> - Descricao: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' class='historico-acoes-form' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID'], ENT_QUOTES) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></div>";
+                }
             }
 
             if (!$temEventos) {
@@ -98,13 +98,16 @@ $materiais = $conn->query("SELECT * FROM materiais");
 
     <div id="caixac" style="display:none;">
         <p class="caixa-titulo">Editar curativo</p>
-        <form class="caixa-form" method="POST" action="editar.php" >
+        <form class="caixa-form" method="POST" action="editar.php">
             <input type="hidden" name="acao" value="alterar_curativo">
             <input type="hidden" name="id" id="curativo-id">
+            
             <div class="campo-registo">
-                <label for="genero-curativo">Praia</label>
+                <label for="praia-curativo">Praia</label>
                 <select name="praia" id="praia-curativo" required>
-                    <?php while($row = $praias->fetch_assoc()) { ?>
+                    <?php 
+                    $praias->data_seek(0);
+                    while($row = $praias->fetch_assoc()) { ?>
                         <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
                     <?php } ?>
                 </select>
@@ -117,42 +120,54 @@ $materiais = $conn->query("SELECT * FROM materiais");
                     <option value="F">F</option>
                 </select>
             </div>
+            
             <div class="campo-registo">
                 <label for="curativo-idade">Idade</label>
                 <input name="idade" id="curativo-idade" type="number" min="0" max="123" required>
             </div>
+            
             <div class="campo-registo">
                 <label for="curativo-hora">Hora</label>
                 <input name="hora" id="curativo-hora" type="time" required>
             </div>
+            
             <div class="campo-registo">
                 <label for="curativo-resumo">Resumo do incidente</label>
                 <input name="resumo" id="curativo-resumo" type="text" required>
             </div>
 
-            <div class="admin-card">
-                <div class="admin-card-header">
-                    <div class="campo-registo">
-                        <label for="material-curativo-edit">Material utilizado</label>
-                        <select id="material-curativo-edit" required>
-                            <?php $materiais->data_seek(0); while($row = $materiais->fetch_assoc()) { ?>
-                                <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
-                            <?php } ?>
-                        </select>
-                    </div>
-                    <input type="number" id="material_quantidade_edit" placeholder="quantidade" step ="1" min=0>
-                    <button type="button" class="btn-admin-add" onclick="listasEdit()">Adicionar</button>
-                </div>
-
-                <div class="admin-table-wrap">
-                    <table class="admin-table">
-                        <tbody id="lista_materiais_corpo_edit"></tbody>
-                    </table>
+            <div class="campo-registo">
+                <label>Materiais utilizados</label>
+                <div style="max-height: 200px; overflow-y: auto; border: 1px solid #ccc; border-radius: 4px; padding: 10px; background-color: #fff;">
+                    <?php 
+                    $materiais->data_seek(0); 
+                    while($m = $materiais->fetch_assoc()): 
+                        $nomeMat = htmlspecialchars($m['Nome']);
+                    ?>
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eee;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <input type="checkbox" 
+                                       name="materiais[]" 
+                                       value="<?= $nomeMat ?>" 
+                                       id="mat_edit_<?= $nomeMat ?>"
+                                       onchange="toggleQuantidadeEdit('<?= $nomeMat ?>')"
+                                       style="width: auto; margin: 0; cursor: pointer;">
+                                <label for="mat_edit_<?= $nomeMat ?>" style="margin: 0; cursor: pointer; font-weight: normal; text-transform: none; color: #333; font-size: 0.95rem;">
+                                    <?= $nomeMat ?>
+                                </label>
+                            </div>
+                            
+                            <input type="number" 
+                                   name="quantidades[<?= $nomeMat ?>]" 
+                                   id="qtd_edit_<?= $nomeMat ?>" 
+                                   placeholder="Qtd" 
+                                   min="1" 
+                                   style="display: none; width: 75px; padding: 4px 8px; font-size: 0.9rem; border: 1px solid #ccc; border-radius: 4px; margin: 0;">
+                        </div>
+                    <?php endwhile; ?>
                 </div>
             </div>
-            <input type="hidden" id="lista_materiais_json_edit" name="lista_materiais_json" value="">
-            <input type="hidden" id="lista_quantidades_json_edit" name="lista_quantidades_json" value="">
-            <input type="hidden" name="total_contador" id="total_contador_edit" value="0">
+
             <div class="botoes-caixa">
                 <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
                 <button class="btn-guardar" type="submit">Guardar</button>
@@ -161,15 +176,16 @@ $materiais = $conn->query("SELECT * FROM materiais");
     </div>
 
     <div id="caixai" style="display:none;">
-        <?php $praias = $conn->query ("SELECT * from praias"); ?>
         <p class="caixa-titulo">Editar infantario</p>
         <form class="caixa-form" method="POST" action="editar.php">
             <input type="hidden" name="acao" value="alterar_infantario">
             <input type="hidden" name="id" id="infantario-id">
             <div class="campo-registo">
-                <label for="genero-curativo">Praia</label>
+                <label for="praia-infantario">Praia</label>
                 <select name="praia" id="praia-infantario" required>
-                    <?php while($row = $praias->fetch_assoc()) { ?>
+                    <?php 
+                    $praias->data_seek(0);
+                    while($row = $praias->fetch_assoc()) { ?>
                         <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
                     <?php } ?>
                 </select>
@@ -215,15 +231,16 @@ $materiais = $conn->query("SELECT * FROM materiais");
     </div>
 
     <div id="caixas" style="display:none;">
-        <?php $praias = $conn->query ("SELECT * from praias"); ?>
         <p class="caixa-titulo">Editar salvamento</p>
-        <form  class="caixa-form" method="POST" action="editar.php">
+        <form class="caixa-form" method="POST" action="editar.php">
             <input type="hidden" name="acao" value="alterar_salvamento">
             <input type="hidden" name="id" id="salvamento-id">
             <div class="campo-registo">
-                <label for="genero-curativo">Praia</label>
+                <label for="praia-salvamento">Praia</label>
                 <select name="praia" id="praia-salvamento" required>
-                    <?php while($row = $praias->fetch_assoc()) { ?>
+                    <?php 
+                    $praias->data_seek(0);
+                    while($row = $praias->fetch_assoc()) { ?>
                         <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
                     <?php } ?>
                 </select>

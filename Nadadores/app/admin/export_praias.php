@@ -3,6 +3,7 @@
 include "../include/session.php";
 verificar_tipo(3);
 require '../include/db_connect.php';
+require '../include/export_excel.php';
 $conn->set_charset("utf8mb4");
 
 if (($_GET['export'] ?? '') !== 'excel') {
@@ -14,21 +15,6 @@ if (($_GET['export'] ?? '') !== 'excel') {
 function limparFiltro($valor) {
     $valor = trim((string)$valor);
     return $valor === '' ? null : $valor;
-}
-
-function idadeIntervaloFromGrupo($grupo) {
-    switch ($grupo) {
-        case 'crianca':
-            return [0, 12];
-        case 'jovem':
-            return [13, 24];
-        case 'adulto':
-            return [25, 64];
-        case 'idoso':
-            return [65, 123];
-        default:
-            return [null, null];
-    }
 }
 
 function executarConsulta($conn, $sql, $params = [], $types = '') {
@@ -106,6 +92,16 @@ if ($grupo = limparFiltro($_GET['idade_grupo'] ?? null)) {
     }
 }
 
+if ($genero = limparFiltro($_GET['genero'] ?? null)) {
+    $curativoWhere[] = "Genero = ?";
+    $curativoParams[] = $genero;
+    $curativoTypes .= "s";
+    
+    $salvamentoWhere[] = "Genero = ?";
+    $salvamentoParams[] = $genero;
+    $salvamentoTypes .= "s";
+}
+
 $whereCurativos = $curativoWhere ? "WHERE " . implode(" AND ", $curativoWhere) : "";
 $curativos = executarConsulta(
     $conn,
@@ -153,29 +149,41 @@ if ($salvamentos) {
 }
 
 
-function toISO88591($text) {
-    return iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $text);
+$grupoLabel = [
+    'crianca' => 'Criança (0-12)',
+    'jovem' => 'Jovem (13-19)',
+    'adulto' => 'Adulto (20-64)',
+    'idoso' => 'Idoso (65+)'
+];
+$mesLabel = [
+    1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril',
+    5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto',
+    9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'
+];
+$filtros = [
+    'Ano' => $ano ?? 'Todos',
+    'Mês' => $mesLabel[(int)($mes ?? 0)] ?? 'Todos',
+    'Grupo etário' => $grupoLabel[$grupo ?? ''] ?? ($grupo ?? 'Todos'),
+    'Género' => $genero ?? 'Todos'
+];
+
+$totalPraiasExportadas = 0;
+foreach ($listaPraias as $praia) {
+    $total = ($curativosData[$praia] ?? 0)
+        + ($infantariosData[$praia] ?? 0)
+        + ($salvamentosData[$praia] ?? 0);
+    if ($total > 0) {
+        $totalPraiasExportadas++;
+    }
 }
 
-header('Content-Type: text/csv; charset=ISO-8859-1');
-header(
-    'Content-Disposition: attachment; filename="resumo_praias_' .
-    date('Y-m-d_H-i-s') .
-    '.csv"'
+iniciarExportacaoExcel(
+    'resumo_praias_' . date('Y-m-d_H-i-s') . '.csv',
+    'Resumo de Ocorrências por Praia',
+    $filtros,
+    ['Praia', 'Curativos', 'Infantários', 'Salvamentos', 'Total'],
+    $totalPraiasExportadas
 );
-header('Cache-Control: no-cache, no-store, must-revalidate');
-header('Pragma: no-cache');
-header('Expires: 0');
-
-$output = fopen('php://output', 'w');
-
-fputcsv($output, [
-    toISO88591('Praia'),
-    toISO88591('Curativos'),
-    toISO88591('Infantários'),
-    toISO88591('Salvamentos'),
-    toISO88591('Total')
-], ';');
 
 $totalCurativosGeral = 0;
 $totalInfantariosGeral = 0;
@@ -190,13 +198,13 @@ foreach ($listaPraias as $praia) {
     
     
     if ($total > 0) {
-        fputcsv($output, [
-            toISO88591($praia),
+        linhaExportacaoExcel([
+            $praia,
             $curativos,
             $infantarios,
             $salvamentos,
             $total
-        ], ';');
+        ]);
         
         $totalCurativosGeral += $curativos;
         $totalInfantariosGeral += $infantarios;
@@ -206,13 +214,12 @@ foreach ($listaPraias as $praia) {
 }
 
 
-fputcsv($output, [
-    toISO88591('TOTAL'),
+linhaExportacaoExcel([
+    'TOTAL',
     $totalCurativosGeral,
     $totalInfantariosGeral,
     $totalSalvamentosGeral,
     $totalGeral
-], ';');
+], 'total');
 
-fclose($output);
-exit;
+finalizarExportacaoExcel();

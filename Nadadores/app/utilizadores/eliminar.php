@@ -18,6 +18,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $stmt->bind_param("ii", $id, $utilizadorID);
         $stmt->execute();
         $stmt->close();
+
+        definir_flash('success', 'Curativo eliminado com sucesso.');
     }
 
     if ($acao === "eliminar_infantario") {
@@ -25,6 +27,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $stmt->bind_param("ii", $id, $utilizadorID);
         $stmt->execute();
         $stmt->close();
+
+        definir_flash('success', 'Infantário eliminado com sucesso.');
     }
 
     if ($acao === "eliminar_salvamento") {
@@ -32,6 +36,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $stmt->bind_param("ii", $id, $utilizadorID);
         $stmt->execute();
         $stmt->close();
+
+        definir_flash('success', 'Salvamento eliminado com sucesso.');
     }
 }
 
