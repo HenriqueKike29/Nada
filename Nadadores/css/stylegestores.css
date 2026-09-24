@@ -1,18 +1,29 @@
 @import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css");
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
 
-.navbar-gestores {
-    background-color: #8ecae6;
+.navbar-gestores,
+.admin-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     min-height: 56px;
+    padding: 10px 20px;
+    background-color: #8ecae6;
     box-shadow: 0 1px 0 rgba(34, 87, 122, 0.08);
 }
 
-.navbar-gestores .container-fluid {
-    gap: 12px;
+.navbar-gestores .container-fluid,
+.admin-topbar {
+    width: 100%;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 12px;
 }
 
-.navbar-gestores .navbar-brand {
+.navbar-gestores .navbar-brand,
+.admin-topbar-brand {
     color: white;
     font-weight: 700;
     font-size: 22px;
@@ -20,7 +31,8 @@
     overflow-wrap: anywhere;
 }
 
-.btn-navbar {
+.btn-navbar,
+.admin-topbar .btn-admin {
     background-color: white;
     color: #22577a;
     font-weight: 600;
@@ -81,13 +93,31 @@
 }
 
 @media (max-width: 768px) {
-    .navbar-gestores .container-fluid {
-        flex-wrap: wrap;
-        justify-content: space-between;
+    .navbar-gestores,
+    .admin-topbar {
+        padding: 10px 12px;
+        align-items: center;
+        flex-direction: row;
     }
 
-    .navbar-gestores .navbar-brand {
+    .navbar-gestores .container-fluid,
+    .admin-topbar {
+        width: 100%;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .navbar-gestores .navbar-brand,
+    .admin-topbar-brand {
         font-size: 18px;
+    }
+
+    .navbar-gestores .btn-navbar,
+    .admin-topbar .btn-admin {
+        width: auto;
+        min-height: 38px;
+        padding: 8px 12px;
+        border-radius: 10px;
     }
 
     .layout-gestores {
@@ -110,12 +140,22 @@
         padding: 10px 12px;
         text-align: center;
         border: 1px solid #cfe8f3;
+        border-radius: 10px;
         background-color: #ffffff;
-        box-shadow: 0 1px 3px rgba(34, 87, 122, 0.05);
+        box-shadow: none;
     }
 
     .conteudo-gestores {
-        padding: 16px;
+        padding: 16px 14px 20px;
+    }
+
+    .texto-gestores {
+        font-size: 20px;
+    }
+
+    .tabela-gestores-titulo {
+        padding: 12px 14px;
+        font-size: 18px;
     }
 
     .painel-dados-content {
@@ -459,6 +499,33 @@ body {
     .grafico-canvas-container {
         height: 260px;
     }
+
+    .painel-dados-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .painel-link-card {
+        padding: 12px 14px;
+    }
+
+    .sidebar-gestores {
+        gap: 6px;
+        padding: 8px;
+    }
+
+    .sidebar-link {
+        justify-content: center;
+        padding: 10px 8px;
+        min-height: 42px;
+        font-size: 11.5px;
+    }
+
+    .item-historico,
+    .item-historico-vazio,
+    .admin-card {
+        box-shadow: none;
+    }
 }
 
 @media (max-width: 480px) {
@@ -468,6 +535,38 @@ body {
 
     .grafico-canvas-container {
         height: 220px;
+    }
+
+    .painel-dados-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-filtro-form {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-filtro-acoes {
+        flex-direction: column;
+    }
+
+    .formato-exportacao {
+        width: 100%;
+        min-width: 0;
+        flex: 0 0 auto;
+    }
+
+    .navbar-gestores .navbar-brand {
+        font-size: 15px;
+    }
+
+    .sidebar-gestores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .painel-link-card {
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
     }
 }
 
@@ -959,11 +1058,15 @@ body {
 
 .item-historico-campo {
     display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
     flex-shrink: 0;
-    white-space: nowrap;
     max-width: 300px;
+    padding: 8px 10px;
+    background: #f5fbff;
+    border: 1px solid #dfeaf2;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .item-historico-campo .campo-label {
@@ -985,6 +1088,21 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
     flex-shrink: 1;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.item-historico-vazio {
+    width: 100%;
+    padding: 18px 20px;
+    background: linear-gradient(180deg, #f8fbfd 0%, #edf7fc 100%);
+    border: 1px dashed #bfe0ef;
+    border-left: 4px solid #8ecae6;
+    border-radius: 12px;
+    color: #22577a;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: 0 8px 18px rgba(34, 87, 122, 0.04);
 }
 
 .item-historico-acoes {
@@ -1179,9 +1297,23 @@ body {
 }
 
 @media (max-width: 768px) {
+    .historico-page {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: start;
+    }
+
+    .historico-page > .texto-gestores,
+    .historico-page > .historico-toolbar,
+    .historico-page > .item-historico-vazio {
+        grid-column: 1 / -1;
+    }
+
     .historico-toolbar {
         flex-direction: column;
         align-items: stretch;
+        grid-column: 1 / -1;
     }
 
     .historico-toolbar .form-procura-data {
@@ -1201,12 +1333,16 @@ body {
         width: 100%;
     }
 
-    .item-historico {
+    .historico-page > .item-historico {
         display: flex;
         align-items: stretch;
         flex-direction: column;
         padding: 12px;
         gap: 12px;
+        margin: 0;
+        min-height: 170px;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .item-historico-corpo {
@@ -1214,6 +1350,13 @@ body {
         align-items: flex-start;
         width: 100%;
         gap: 10px;
+    }
+
+    .item-historico-tipo {
+        width: 100%;
+        justify-content: center;
+        padding: 8px 12px;
+        border-radius: 8px;
     }
 
     .item-historico-campo {
@@ -1697,19 +1840,30 @@ body {
 }
 
 @media (max-width: 700px) {
+    .navbar-gestores {
+        align-items: center;
+        flex-direction: row;
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
     .navbar-gestores .container-fluid {
-        align-items: flex-start;
-        flex-direction: column;
-        padding-top: 12px;
-        padding-bottom: 12px;
+        align-items: center;
+        flex-direction: row;
+        padding-top: 0;
+        padding-bottom: 0;
+        gap: 8px;
     }
 
     .navbar-gestores .navbar-brand {
-        font-size: 24px;
+        font-size: 20px;
     }
 
     .btn-navbar {
-        width: 100%;
+        width: auto;
+        min-height: 38px;
+        padding: 8px 12px;
+        border-radius: 10px;
     }
 
     .layout-gestores {
@@ -1834,7 +1988,7 @@ body {
 /* Filtros do histórico dos gestores alinhados com o formulário dos admins. */
 .historico-toolbar .gestores-historico-filtros {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 10px;
     margin: 0 0 18px;
@@ -1844,19 +1998,26 @@ body {
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(34, 87, 122, 0.08);
     flex-basis: 100%;
+    width: 100%;
+    overflow-x: auto;
+}
+
+.gestores-historico-filtros > * {
+    flex-shrink: 0;
 }
 
 .gestores-historico-filtros .tipo-seletor {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 4px;
     padding: 4px;
     background: #f1f8fb;
     border: 1px solid #cfe8f3;
     border-radius: 999px;
+    white-space: nowrap;
 }
 
-.gestores-historico-filtros .tipo-seletor input[type="radio"] {
+.gestores-historico-filtros .tipo-seletor input[type="checkbox"] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1878,21 +2039,21 @@ body {
     transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.gestores-historico-filtros .tipo-seletor input[type="radio"]:focus-visible + label {
+.gestores-historico-filtros .tipo-seletor input[type="checkbox"]:focus-visible + label {
     box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.35);
 }
 
-.gestores-historico-filtros .tipo-seletor input[type="radio"]:checked + .tipo-curativo {
+.gestores-historico-filtros .tipo-seletor input[type="checkbox"]:checked + .tipo-curativo {
     color: #ffffff;
     background: #4fa3a3;
 }
 
-.gestores-historico-filtros .tipo-seletor input[type="radio"]:checked + .tipo-infantario {
+.gestores-historico-filtros .tipo-seletor input[type="checkbox"]:checked + .tipo-infantario {
     color: #ffffff;
     background: #cc9a4a;
 }
 
-.gestores-historico-filtros .tipo-seletor input[type="radio"]:checked + .tipo-salvamento {
+.gestores-historico-filtros .tipo-seletor input[type="checkbox"]:checked + .tipo-salvamento {
     color: #ffffff;
     background: #c66660;
 }

@@ -2,6 +2,7 @@
 require 'include/session.php';
 inicializar_sessao_segura();
 $csrfToken = gerar_token_csrf();
+$flash = obter_flash();
 ?>
 
 <!DOCTYPE html>
@@ -32,6 +33,12 @@ $csrfToken = gerar_token_csrf();
                 </div>
 
                 <button type="submit" class="btn-login">Entrar</button>
+
+                <?php if ($flash && !empty($flash['mensagem'])): ?>
+                    <div class="alerta-login" role="alert">
+                        <?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?>
+                    </div>
+                <?php endif; ?>
             </form>
         </section>
     </main>

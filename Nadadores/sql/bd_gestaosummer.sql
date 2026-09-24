@@ -1,7 +1,7 @@
-create database bd_gestaosummer;
+create database if not exists bd_gestaosummer;
 use bd_gestaosummer;
 
-create table adminTeste (
+create table adminteste (
     Nome varchar(200) not null,
     Pass varchar(300) not null
 );
@@ -10,7 +10,7 @@ create table gestores_utilizadores (
     UtilizadorID int auto_increment primary key,
     Nome varchar(150) not null,
     Pass varchar(255) not null,
-    Cargo int not null 
+    Cargo int not null
 );
 
 create table tb_curativos (
@@ -18,42 +18,43 @@ create table tb_curativos (
     Praia varchar(225) not null,
     Genero ENUM('M', 'F') not null,
     Idade int not null,
-    Hora varchar(20) not null,
     Resumo_incidente varchar(225) not null,
-    UtilizadorID int not null,
+    UtilizadorID int default null,
     DataCriacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Hora varchar(20) not null,
     constraint fk_curativo
         foreign key (UtilizadorID) references gestores_utilizadores (UtilizadorID)
-        on update cascade on delete restrict
+        on update cascade,
+    constraint chk_idade_curativo check (Idade >= 0 and Idade <= 123)
 );
 
 create table tb_infantarios (
     InfatarioID int auto_increment primary key,
-    Praia varchar(255)  not null,
+    Praia varchar(255) not null,
     Nome varchar(255) not null,
     Numero_kids int not null,
-    Numero_educadores varchar(20),
+    Numero_educadores varchar(20) default null,
     Frequência varchar(255) not null,
-    Periodo varchar(20),
-    UtilizadorID int not null,
+    Periodo varchar(20) not null,
+    UtilizadorID int default null,
     DataCriacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     constraint fk_infantario
         foreign key (UtilizadorID) references gestores_utilizadores (UtilizadorID)
-        on update cascade on delete restrict
+        on update cascade
 );
 
 create table tb_salvamentos (
     SalvamentoID int auto_increment primary key,
     Praia varchar(225) not null,
-    Genero ENUM('M', 'F') not null, 
+    Genero ENUM('M', 'F') not null,
     Idade int not null,
-    Hora varchar(20) not null,
-    Breve_descricao varchar (225) not null,
-    UtilizadorID int not null,
+    Hora varchar(6) not null,
+    Breve_descricao varchar(225) not null,
+    UtilizadorID int default null,
     DataCriacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     constraint fk_salvamentos
         foreign key (UtilizadorID) references gestores_utilizadores (UtilizadorID)
-        on update cascade on delete restrict
+        on update cascade
 );
 
 create table tb_imagem (
@@ -61,29 +62,32 @@ create table tb_imagem (
     UtilizadorID int not null unique,
     caminho varchar(255) not null default 'default_avatar.png',
     DataUpload datetime not null default current_timestamp,
-    
-    foreign key (UtilizadorID) references gestores_utilizadores (UtilizadorID)
+
+    constraint tb_imagem_ibfk_1
+        foreign key (UtilizadorID) references gestores_utilizadores (UtilizadorID)
         on update cascade on delete cascade
 );
 
-create table Praias (
-    PraiaID int AUTO_INCREMENT PRIMARY KEY,
-    Nome varchar (225) not null UNIQUE
+create table praias (
+    PraiaID int auto_increment primary key,
+    Nome varchar(225) not null unique
 );
 
-create table Materiais (
-    MateriaisID int AUTO_INCREMENT PRIMARY KEY,
-    Nome varchar (225) not null UNIQUE
+create table materiais (
+    MateriaisID int auto_increment primary key,
+    Nome varchar(225) not null unique
 );
 
 create table tb_material (
     MaterialID int auto_increment primary key,
     Quantidade int not null,
-    UtilizadorID int not null,
+    UtilizadorID int default null,
     tb_curativosID int not null,
-    material varchar(225) not null,
+    material varchar(225) not null default '',
 
-    foreign key (tb_curativosID) references tb_curativos (tb_curativosID)
+    key tb_curativosID (tb_curativosID),
+    constraint tb_material_ibfk_1
+        foreign key (tb_curativosID) references tb_curativos (tb_curativosID)
         on update cascade on delete cascade
 );
 
@@ -99,11 +103,11 @@ END$$
 
 DELIMITER ;
 
-Insert into gestores_utilizadores (Nome , Pass, Cargo) VALUES
-('Ricardo','123',2),
-('Jorge','123',2),
-('Kike','123',1),
-('Paulo','123',1);
+INSERT INTO gestores_utilizadores (Nome, Pass, Cargo) VALUES
+('Ricardo', '123', 2),
+('Jorge', '123', 2),
+('Kike', '123', 1),
+('Paulo', '123', 1);
 
-Insert into adminTeste (Nome , Pass) VALUES
-('admin','321')
+INSERT INTO adminteste (Nome, Pass) VALUES
+('admin', '321');

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 include "../include/session.php";
 verificar_tipo(2);
 $gestor = $_SESSION['user']['nome'];
@@ -188,13 +188,13 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
 <body>
     <nav class="navbar navbar-gestores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Gestor</span>
+            <span class="navbar-brand mb-0">Painel Gestor</span>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
         </div>
     </nav>
     <div class="layout-gestores">
         <aside class="sidebar-gestores">
-            <a class="sidebar-link" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Main</span></a>
+            <a class="sidebar-link" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
             <a class="sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
             <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
@@ -243,8 +243,8 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
                             <option value="F" <?= (($_GET['s_genero'] ?? '') === 'F') ? 'selected' : '' ?>>F</option>
                         </select>
                         <select name="s_idade_grupo">
-                            <option value="">Grupo etario</option>
-                            <option value="crianca" <?= (($_GET['s_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Crianca (0-12)</option>
+                            <option value="">Grupo etário</option>
+                            <option value="crianca" <?= (($_GET['s_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Criança (0-12)</option>
                             <option value="jovem" <?= (($_GET['s_idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem (13-19)</option>
                             <option value="adulto" <?= (($_GET['s_idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto (20-64)</option>
                             <option value="idoso" <?= (($_GET['s_idade_grupo'] ?? '') === 'idoso') ? 'selected' : '' ?>>Idoso (65+)</option>
@@ -292,7 +292,7 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
                     <div class="tabela-gestores-wrapper painel-dados-tabela-wrapper">
                         <div class="tabela-scroll">
                             <table class="table mb-0 painel-dados-table">
-                                <thead><tr><th>Praia</th><th>G</th><th>Idade</th><th>Hora</th><th>Data</th></tr></thead>
+                                <thead><tr><th>Praia</th><th>Gênero</th><th>Idade</th><th>Hora</th><th>Data</th></tr></thead>
                                 <tbody>
                                 <?php if ($salvamentos && $salvamentos->num_rows > 0): ?>
                                     <?php while ($row = $salvamentos->fetch_assoc()): ?>

@@ -188,13 +188,13 @@ $salvamentos = executarConsulta(
 <body>
     <nav class="navbar navbar-gestores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Gestor</span>
+            <span class="navbar-brand mb-0">Painel Gestor</span>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
         </div>
     </nav>
     <div class="layout-gestores">
         <aside class="sidebar-gestores">
-            <a class="sidebar-link" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Main</span></a>
+            <a class="sidebar-link" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
             <a class="sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
             <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
@@ -227,7 +227,7 @@ $salvamentos = executarConsulta(
             <div class="painel-dados-grid">
                 <section class="painel-dados-card">
                     <div class="painel-dados-head painel-infantarios">
-                        <h3 class="painel-dados-titulo">Infantarios</h3>
+                        <h3 class="painel-dados-titulo">Infantários</h3>
                         <div class="painel-dados-total"><?= $totalInfantarios ?></div>
                     </div>
                     <form class="painel-filtro-form" method="get" action="">
@@ -238,7 +238,7 @@ $salvamentos = executarConsulta(
                             <?php endforeach; ?>
                         </select>
                         <select name="i_periodo">
-                            <option value="">Periodo</option>
+                            <option value="">Período</option>
                             <option value="Manhã" <?= (($_GET['i_periodo'] ?? '') === 'Manhã') ? 'selected' : '' ?>>Manhã</option>
                             <option value="Tarde" <?= (($_GET['i_periodo'] ?? '') === 'Tarde') ? 'selected' : '' ?>>Tarde</option>
                             <option value="Final da tarde" <?= (($_GET['i_periodo'] ?? '') === 'Final da tarde') ? 'selected' : '' ?>>Final da tarde</option>
@@ -280,7 +280,7 @@ $salvamentos = executarConsulta(
                     <div class="tabela-gestores-wrapper painel-dados-tabela-wrapper">
                         <div class="tabela-scroll">
                             <table class="table mb-0 painel-dados-table">
-                                <thead><tr><th>Praia</th><th>Criancas</th><th>Educ.</th><th>Freq.</th><th>Periodo</th><th>Data</th></tr></thead>
+                                <thead><tr><th>Praia</th><th>Crianças</th><th>Educ.</th><th>Freq.</th><th>Período</th><th>Data</th></tr></thead>
                                 <tbody>
                                 <?php if ($infantarios && $infantarios->num_rows > 0): ?>
                                     <?php while ($row = $infantarios->fetch_assoc()): ?>

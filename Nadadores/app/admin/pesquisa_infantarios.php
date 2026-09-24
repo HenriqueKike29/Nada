@@ -143,7 +143,7 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
 
             <div class="admin-card mt-4">
                 <div class="admin-card-header">
-                    <h2 class="admin-subtitle">Infantarios</h2>
+                    <h2 class="admin-subtitle">Infantários</h2>
                     <div class="btn-admin btn-admin-sm" style="pointer-events:none;"><?= $totalInfantarios ?></div>
                 </div>
 
@@ -155,7 +155,7 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
                         <?php endforeach; ?>
                     </select>
                     <select name="i_periodo">
-                        <option value="">Periodo</option>
+                        <option value="">Período</option>
                         <option value="Manhã" <?= (($_GET['i_periodo'] ?? '') === 'Manhã') ? 'selected' : '' ?>>Manhã</option>
                         <option value="Tarde" <?= (($_GET['i_periodo'] ?? '') === 'Tarde') ? 'selected' : '' ?>>Tarde</option>
                         <option value="Final da tarde" <?= (($_GET['i_periodo'] ?? '') === 'Final da tarde') ? 'selected' : '' ?>>Final da tarde</option>

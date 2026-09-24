@@ -161,15 +161,15 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
                     </a>
                 </div>
                 <div class="col-12 col-md-4">
-                    <a href="Insercao/inserir_salvamentos.php" class="quick-action-btn justify-content-center text-center w-100">
-                        <i class="fa-solid fa-plus-circle fs-5 text-danger"></i>
-                        <span>Adicionar Salvamento</span>
-                    </a>
-                </div>
-                <div class="col-12 col-md-4">
                     <a href="Insercao/inserir_infantarios.php" class="quick-action-btn justify-content-center text-center w-100">
                         <i class="fa-solid fa-plus-circle fs-5 text-warning"></i>
                         <span>Adicionar Infantário</span>
+                    </a>
+                </div>
+                <div class="col-12 col-md-4">
+                    <a href="Insercao/inserir_salvamentos.php" class="quick-action-btn justify-content-center text-center w-100">
+                        <i class="fa-solid fa-plus-circle fs-5 text-danger"></i>
+                        <span>Adicionar Salvamento</span>
                     </a>
                 </div>
             </div>
@@ -202,10 +202,10 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
         new Chart(ctxTipos, {
             type: 'doughnut',
             data: {
-                labels: ['Curativos', 'Salvamentos', 'Infantários'],
+                labels: ['Curativos', 'Infantários', 'Salvamentos'],
                 datasets: [{
-                    data: [<?php echo $total_curativos; ?>, <?php echo $total_salvamentos; ?>, <?php echo $total_infantarios; ?>],
-                    backgroundColor: ['#8ecae6', '#e63946', '#ffb703'],
+                    data: [<?php echo $total_curativos; ?>, <?php echo $total_infantarios; ?>, <?php echo $total_salvamentos; ?>],
+                    backgroundColor: ['#8ecae6', '#ffb703', '#e63946'],
                     borderWidth: 2,
                     borderColor: '#ffffff'
                 }]

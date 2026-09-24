@@ -51,7 +51,7 @@ $praias = $conn->query ("SELECT * from praias");
                     </select>
                 </div>                    
                 <div class="campo-registo">
-                    <label for="genero-salvamento">Genero</label>
+                    <label for="genero-salvamento">Género</label>
                     <select name = genero id="genero-salvamento" required>
                         <option value="M">M</option>
                         <option value="F">F</option>
@@ -69,7 +69,7 @@ $praias = $conn->query ("SELECT * from praias");
                 </div>
 
                 <div class="campo-registo campo-completo">
-                    <label for="descricao-salvamento">Breve descricao da ocorrencia</label>
+                    <label for="descricao-salvamento">Breve descrição da ocorrência</label>
                     <input name = descricao id="descricao-salvamento" type="text" required>
                 </div>
 

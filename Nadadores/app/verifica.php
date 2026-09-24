@@ -63,6 +63,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     }
 
+    definir_flash('error', 'Nome ou palavra-passe incorretos.');
     header("Location: index.php");
     exit();
 }

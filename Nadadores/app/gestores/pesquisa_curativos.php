@@ -197,13 +197,13 @@ $salvamentos = executarConsulta(
 <body>
     <nav class="navbar navbar-gestores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Gestor</span>
+            <span class="navbar-brand mb-0">Painel Gestor</span>
             <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
         </div>
     </nav>
     <div class="layout-gestores">
         <aside class="sidebar-gestores">
-            <a class="sidebar-link" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Main</span></a>
+            <a class="sidebar-link" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
             <a class="sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
             <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
@@ -247,20 +247,20 @@ $salvamentos = executarConsulta(
                             <?php endforeach; ?>
                         </select>
                         <select name="c_genero">
-                            <option value="">Genero</option>
+                            <option value="">Género</option>
                             <option value="M" <?= (($_GET['c_genero'] ?? '') === 'M') ? 'selected' : '' ?>>M</option>
                             <option value="F" <?= (($_GET['c_genero'] ?? '') === 'F') ? 'selected' : '' ?>>F</option>
                         </select>
                         <select name="c_idade_grupo">
-                            <option value="">Grupo etario</option>
-                            <option value="crianca" <?= (($_GET['c_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Crianca (0-12)</option>
+                            <option value="">Grupo etário</option>
+                            <option value="crianca" <?= (($_GET['c_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Criança (0-12)</option>
                             <option value="jovem" <?= (($_GET['c_idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem (13-19)</option>
                             <option value="adulto" <?= (($_GET['c_idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto (20-64)</option>
                             <option value="idoso" <?= (($_GET['c_idade_grupo'] ?? '') === 'idoso') ? 'selected' : '' ?>>Idoso (65+)</option>
                         </select>
                         <select name="c_hora_periodo">
-                            <option value="">Periodo</option>
-                            <option value="manha" <?= (($_GET['c_hora_periodo'] ?? '') === 'manha') ? 'selected' : '' ?>>Manha</option>
+                            <option value="">Período</option>
+                            <option value="manha" <?= (($_GET['c_hora_periodo'] ?? '') === 'manha') ? 'selected' : '' ?>>Manhã</option>
                             <option value="tarde" <?= (($_GET['c_hora_periodo'] ?? '') === 'tarde') ? 'selected' : '' ?>>Tarde</option>
                             <option value="final_tarde" <?= (($_GET['c_hora_periodo'] ?? '') === 'final_tarde') ? 'selected' : '' ?>>Final da tarde</option>
                         </select>

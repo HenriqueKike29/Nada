@@ -19,14 +19,14 @@ $praias = $conn->query ("SELECT * from praias");
 <body>
     <nav class="navbar navbar-gestores">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0">Gestor</span>
+            <span class="navbar-brand mb-0">Painel Gestor</span>
             <a class="btn btn-navbar" href="../../include/logout.php">Sair</a>
         </div>
     </nav>
 
     <div class="layout-gestores">
         <aside class="sidebar-gestores">
-            <a class="sidebar-link" href="../main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Main</span></a>
+            <a class="sidebar-link" href="../main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
             <a class="sidebar-link" href="inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
             <a class="sidebar-link" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link active" href="inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
@@ -53,7 +53,7 @@ $praias = $conn->query ("SELECT * from praias");
                         </select>
                     </div>                    
                     <div class="campo-registo">
-                        <label for="genero-salvamento">Genero</label>
+                        <label for="genero-salvamento">Género</label>
                         <select name = genero id="genero-salvamento" required>
                             <option value="M">M</option>
                             <option value="F">F</option>
@@ -71,7 +71,7 @@ $praias = $conn->query ("SELECT * from praias");
                     </div>
 
                     <div class="campo-registo campo-completo">
-                        <label for="descricao-salvamento">Breve descricao da ocorrencia</label>
+                        <label for="descricao-salvamento">Breve descrição da ocorrência</label>
                         <input name = descricao id="descricao-salvamento" type="text" required>
                     </div>
 

@@ -54,7 +54,7 @@ $mat = $conn->query("SELECT * from tb_material");
                     </div>
 
                     <div class="campo-registo">
-                        <label for="genero-curativo">Genero</label>
+                        <label for="genero-curativo">Género</label>
                         <select name="genero" id="genero-curativo" required>
                             <option value="M">M</option>
                             <option value="F">F</option>

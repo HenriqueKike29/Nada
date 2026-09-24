@@ -55,11 +55,11 @@ $praias = $conn->query("SELECT * from praias");
                         <input name="nome" id="nome-infantario" type="text" required>
                     </div>
                     <div class="campo-registo">
-                        <label for="criancas-infantario">N de criancas</label>
+                        <label for="criancas-infantario">N.º de crianças</label>
                         <input name="criancas" id="criancas-infantario" type="number" min="0" required>
                     </div>
                     <div class="campo-registo">
-                        <label for="educadores-infantario">N de Educadores</label>
+                        <label for="educadores-infantario">N.º de educadores</label>
                         <input name="educadores" id="educadores-infantario" type="number" min="0" required>
                     </div>
                     <div class="campo-registo">

@@ -16,7 +16,7 @@ $praias = [];
 $praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
 if ($praiasResult) {
     while ($row = $praiasResult->fetch_assoc()) {
-        $praias[] = $row['Nome'];
+        $praias[] = trim((string)$row['Nome']);
     }
 }
 
@@ -58,10 +58,19 @@ function filtroComparacao(string $prefixo): array {
         static fn($material): string => is_string($material) ? trim($material) : '',
         $materiais
     )));
-    $quantidadeMaterialRecebida = $_GET[$prefixo . '_material_quantidade'] ?? '';
-    $quantidadeMaterial = count($materiais) === 1 && in_array($quantidadeMaterialRecebida, ['', '1', '2-3', '4+'], true)
-        ? (string)$quantidadeMaterialRecebida
+    $operadorQuantidadeRecebido = (string)($_GET[$prefixo . '_material_operador'] ?? '');
+    $operadoresQuantidadeValidos = ['', '>', '<', '='];
+    $operadorQuantidade = count($materiais) === 1 && in_array($operadorQuantidadeRecebido, $operadoresQuantidadeValidos, true)
+        ? $operadorQuantidadeRecebido
         : '';
+    $quantidadeMaterialRecebida = (string)($_GET[$prefixo . '_material_quantidade'] ?? '');
+    $quantidadeMaterial = count($materiais) === 1 && ctype_digit($quantidadeMaterialRecebida) && (int)$quantidadeMaterialRecebida >= 1
+        ? (int)$quantidadeMaterialRecebida
+        : '';
+    if ($quantidadeMaterial === '' || $operadorQuantidade === '') {
+        $operadorQuantidade = '';
+        $quantidadeMaterial = '';
+    }
     $praiaRecebida = $_GET[$prefixo . '_praia'] ?? [];
     $praiasSelecionadas = is_array($praiaRecebida) ? $praiaRecebida : [$praiaRecebida];
     $praiasSelecionadas = array_values(array_filter(array_map(
@@ -73,7 +82,9 @@ function filtroComparacao(string $prefixo): array {
         'tipo' => $tiposSelecionados,
         'praia' => $praiasSelecionadas,
         'material' => $materiais,
+        'material_operador' => $operadorQuantidade,
         'material_quantidade' => $quantidadeMaterial,
+        'frequencia' => in_array($_GET[$prefixo . '_frequencia'] ?? '', ['', 'Diariamente', 'A cada 2 dias', 'A cada 3 dias', 'A cada 5 dias', 'semanal', 'A cada 2 semanas', 'Mensalmente'], true) ? (string)($_GET[$prefixo . '_frequencia'] ?? '') : '',
         'periodo' => in_array($_GET[$prefixo . '_periodo'] ?? '', ['', 'Manhã', 'Tarde', 'Final da tarde', 'Dia inteiro'], true) ? (string)($_GET[$prefixo . '_periodo'] ?? '') : '',
         'hora_periodo' => in_array($_GET[$prefixo . '_hora_periodo'] ?? '', ['', 'manha', 'tarde', 'final_tarde'], true) ? (string)($_GET[$prefixo . '_hora_periodo'] ?? '') : '',
         'genero' => in_array($_GET[$prefixo . '_genero'] ?? '', ['', 'M', 'F'], true) ? (string)($_GET[$prefixo . '_genero'] ?? '') : '',
@@ -120,18 +131,24 @@ function contarTipo(mysqli $conn, string $tabela, array $filtro): array {
         $params[] = $max;
         $types .= 'ii';
     }
+    if ($filtro['frequencia'] !== '' && $tabela === 'tb_infantarios') {
+        $where[] = 'Frequência = ?';
+        $params[] = $filtro['frequencia'];
+        $types .= 's';
+    }
     if ($filtro['material'] && $tabela === 'tb_curativos') {
-        $condicaoQuantidade = match ($filtro['material_quantidade']) {
-            '1' => ' AND tm.Quantidade = 1',
-            '2-3' => ' AND tm.Quantidade BETWEEN 2 AND 3',
-            '4+' => ' AND tm.Quantidade >= 4',
-            default => ''
-        };
+        $condicaoQuantidade = $filtro['material_quantidade'] !== ''
+            ? " AND tm.Quantidade {$filtro['material_operador']} ?"
+            : '';
         $placeholders = implode(',', array_fill(0, count($filtro['material']), '?'));
         $where[] = "EXISTS (SELECT 1 FROM tb_material tm WHERE tm.tb_curativosID = tb_curativos.tb_curativosID AND tm.material IN ({$placeholders}){$condicaoQuantidade})";
         foreach ($filtro['material'] as $material) {
             $params[] = $material;
             $types .= 's';
+        }
+        if ($filtro['material_quantidade'] !== '') {
+            $params[] = $filtro['material_quantidade'];
+            $types .= 'i';
         }
     }
     if ($filtro['periodo'] !== '' && $tabela === 'tb_infantarios') {
@@ -194,13 +211,11 @@ function contarTipo(mysqli $conn, string $tabela, array $filtro): array {
                 $materiaisParams[] = $material;
                 $materiaisTypes .= 's';
             }
-            $condicaoQuantidadeTotal = match ($filtro['material_quantidade']) {
-                '1' => ' AND tm_total.Quantidade = 1',
-                '2-3' => ' AND tm_total.Quantidade BETWEEN 2 AND 3',
-                '4+' => ' AND tm_total.Quantidade >= 4',
-                default => ''
-            };
-            $materiaisWhere[] = '1 = 1' . $condicaoQuantidadeTotal;
+            if ($filtro['material_quantidade'] !== '') {
+                $materiaisWhere[] = "tm_total.Quantidade {$filtro['material_operador']} ?";
+                $materiaisParams[] = $filtro['material_quantidade'];
+                $materiaisTypes .= 'i';
+            }
         }
         $materiaisSql = "SELECT COALESCE(SUM(tm_total.Quantidade), 0) AS materiais_total FROM tb_curativos INNER JOIN tb_material tm_total ON tm_total.tb_curativosID = tb_curativos.tb_curativosID" . ($materiaisWhere ? ' WHERE ' . implode(' AND ', $materiaisWhere) : '');
         $materiaisStmt = $conn->prepare($materiaisSql);
@@ -235,6 +250,111 @@ function resumoComparacao(mysqli $conn, array $filtro): array {
     return $totais;
 }
 
+function contarPorPraiaComparacao(mysqli $conn, array $filtro, string $tabela): array {
+    $where = [];
+    $params = [];
+    $types = '';
+
+    if ($filtro['praia']) {
+        $placeholdersPraias = implode(',', array_fill(0, count($filtro['praia']), '?'));
+        $where[] = "Praia IN ({$placeholdersPraias})";
+        foreach ($filtro['praia'] as $praia) {
+            $params[] = $praia;
+            $types .= 's';
+        }
+    }
+    if ($filtro['genero'] !== '' && $tabela !== 'tb_infantarios') {
+        $where[] = 'Genero = ?';
+        $params[] = $filtro['genero'];
+        $types .= 's';
+    }
+    if ($filtro['idade'] !== '' && $tabela !== 'tb_infantarios') {
+        [$min, $max] = intervaloIdade($filtro['idade']);
+        $where[] = 'Idade BETWEEN ? AND ?';
+        $params[] = $min;
+        $params[] = $max;
+        $types .= 'ii';
+    }
+    if ($filtro['frequencia'] !== '' && $tabela === 'tb_infantarios') {
+        $where[] = 'Frequência = ?';
+        $params[] = $filtro['frequencia'];
+        $types .= 's';
+    }
+    if ($filtro['material'] && $tabela === 'tb_curativos') {
+        $condicaoQuantidade = $filtro['material_quantidade'] !== ''
+            ? " AND tm.Quantidade {$filtro['material_operador']} ?"
+            : '';
+        $placeholders = implode(',', array_fill(0, count($filtro['material']), '?'));
+        $where[] = "EXISTS (SELECT 1 FROM tb_material tm WHERE tm.tb_curativosID = tb_curativos.tb_curativosID AND tm.material IN ({$placeholders}){$condicaoQuantidade})";
+        foreach ($filtro['material'] as $material) {
+            $params[] = $material;
+            $types .= 's';
+        }
+        if ($filtro['material_quantidade'] !== '') {
+            $params[] = $filtro['material_quantidade'];
+            $types .= 'i';
+        }
+    }
+    if ($filtro['periodo'] !== '' && $tabela === 'tb_infantarios') {
+        $where[] = 'Periodo = ?';
+        $params[] = $filtro['periodo'];
+        $types .= 's';
+    }
+    if ($filtro['hora_periodo'] !== '' && in_array($tabela, ['tb_curativos', 'tb_salvamentos'], true)) {
+        $intervalosHora = [
+            'manha' => ['06:00:00', '12:00:00'],
+            'tarde' => ['12:00:00', '18:00:00'],
+            'final_tarde' => ['18:00:00', '21:00:00']
+        ];
+        [$horaInicio, $horaFim] = $intervalosHora[$filtro['hora_periodo']];
+        $where[] = "TIME(STR_TO_DATE(Hora, '%H:%i')) >= ? AND TIME(STR_TO_DATE(Hora, '%H:%i')) < ?";
+        $params[] = $horaInicio;
+        $params[] = $horaFim;
+        $types .= 'ss';
+    }
+    if ($filtro['ano'] !== '') {
+        $where[] = 'YEAR(DataCriacao) = ?';
+        $params[] = $filtro['ano'];
+        $types .= 'i';
+    }
+    if ($filtro['mes'] !== '') {
+        $where[] = 'MONTH(DataCriacao) = ?';
+        $params[] = (int)$filtro['mes'];
+        $types .= 'i';
+    }
+    if ($filtro['dia_inicio'] !== '') {
+        $where[] = 'DAY(DataCriacao) >= ?';
+        $params[] = (int)$filtro['dia_inicio'];
+        $types .= 'i';
+    }
+    if ($filtro['dia_fim'] !== '') {
+        $where[] = 'DAY(DataCriacao) <= ?';
+        $params[] = (int)$filtro['dia_fim'];
+        $types .= 'i';
+    }
+
+    $sql = "SELECT Praia, COUNT(*) AS total FROM {$tabela}" . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' GROUP BY Praia ORDER BY Praia';
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        return [];
+    }
+    if ($params) {
+        $stmt->bind_param($types, ...$params);
+    }
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+
+    $contagem = [];
+    while ($linha = $resultado->fetch_assoc()) {
+        $praia = (string)($linha['Praia'] ?? '');
+        if ($praia !== '') {
+            $contagem[$praia] = (int)$linha['total'];
+        }
+    }
+
+    return $contagem;
+}
+
 function rotuloTipos(array $selecionados, array $tipos): string {
     if (in_array('todos', $selecionados, true)) {
         return $tipos['todos'];
@@ -265,7 +385,10 @@ if (($_GET['export'] ?? '') === 'csv') {
         $filtrosExportacao[$nomeOpcao . ' - Tipo'] = rotuloTipos($filtro['tipo'], $tipos);
         $filtrosExportacao[$nomeOpcao . ' - Praia'] = $filtro['praia'] ? implode(', ', $filtro['praia']) : 'Todas';
         $filtrosExportacao[$nomeOpcao . ' - Material'] = $filtro['material'] ? implode(', ', $filtro['material']) : 'Todos';
-        $filtrosExportacao[$nomeOpcao . ' - Quantidade material'] = $filtro['material_quantidade'] ?: 'Todas';
+        $filtrosExportacao[$nomeOpcao . ' - Quantidade material'] = $filtro['material_quantidade'] !== ''
+            ? $filtro['material_operador'] . ' ' . $filtro['material_quantidade']
+            : 'Todas';
+        $filtrosExportacao[$nomeOpcao . ' - Frequência infantários'] = $filtro['frequencia'] ?: 'Todas';
         $filtrosExportacao[$nomeOpcao . ' - Período infantários'] = $filtro['periodo'] ?: 'Todos';
         $filtrosExportacao[$nomeOpcao . ' - Período horário'] = $filtro['hora_periodo'] ?: 'Todos';
         $filtrosExportacao[$nomeOpcao . ' - Ano'] = $filtro['ano'] ?: 'Todos';
@@ -274,9 +397,37 @@ if (($_GET['export'] ?? '') === 'csv') {
         $filtrosExportacao[$nomeOpcao . ' - Dia final'] = $filtro['dia_fim'] ?: 'Todos';
     }
     iniciarExportacaoExcel('comparacao_' . date('Y-m-d_H-i-s') . '.csv', 'Comparação de Dados', $filtrosExportacao, ['Cenário', 'Curativos', 'Unidades de material', 'Infantários', 'Salvamentos', 'Total'], count($prefixos));
-    foreach ($prefixos as $prefixo) {
+    linhaExportacaoExcel([]);
+    foreach ($prefixos as $indice => $prefixo) {
         $resumo = $resumosComparacao[$prefixo];
         linhaExportacaoExcel(['Opção ' . strtoupper($prefixo), $resumo['curativos'], $resumo['materiais_total'], $resumo['infantarios'], $resumo['salvamentos'], $resumo['total']]);
+
+        $totalPorPraia = [];
+        foreach (['curativos' => 'tb_curativos', 'infantarios' => 'tb_infantarios', 'salvamentos' => 'tb_salvamentos'] as $tipo => $tabela) {
+            $tipoSelecionado = in_array('todos', $filtrosComparacao[$prefixo]['tipo'], true) || in_array($tipo, $filtrosComparacao[$prefixo]['tipo'], true);
+            if (!$tipoSelecionado) {
+                continue;
+            }
+            $contagemPraias = contarPorPraiaComparacao($conn, $filtrosComparacao[$prefixo], $tabela);
+            foreach ($contagemPraias as $praia => $total) {
+                if (!isset($totalPorPraia[$praia])) {
+                    $totalPorPraia[$praia] = ['curativos' => 0, 'infantarios' => 0, 'salvamentos' => 0];
+                }
+                $totalPorPraia[$praia][$tipo] = $total;
+            }
+        }
+
+        if ($totalPorPraia) {
+            ksort($totalPorPraia);
+            linhaExportacaoExcel(['Resumo por praia', 'Curativos', 'Infantários', 'Salvamentos']);
+            foreach ($totalPorPraia as $praia => $totais) {
+                linhaExportacaoExcel([$praia, $totais['curativos'], $totais['infantarios'], $totais['salvamentos']]);
+            }
+        }
+
+        if ($indice < count($prefixos) - 1) {
+            linhaExportacaoExcel([]);
+        }
     }
     finalizarExportacaoExcel();
     exit;
@@ -292,24 +443,40 @@ function valorFiltro(array $filtro, string $chave): string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comparar dados</title>
+    <?php if ($ehGestor): ?>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="../../css/stylegestores.css">
     <link rel="stylesheet" href="../../css/styleadmin.css">
+    <?php else: ?>
+    <link rel="stylesheet" href="../../css/styleadmin.css">
+    <?php endif; ?>
 </head>
 <body>
+<?php if ($ehGestor): ?>
+<nav class="navbar navbar-gestores">
+    <div class="container-fluid">
+        <span class="navbar-brand mb-0">Painel Gestor</span>
+        <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
+    </div>
+</nav>
+<div class="layout-gestores admin-layout">
+    <aside class="sidebar-gestores admin-sidebar">
+        <a class="sidebar-link admin-sidebar-link" href="../gestores/main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
+        <a class="sidebar-link admin-sidebar-link" href="../gestores/insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+        <a class="sidebar-link admin-sidebar-link" href="../gestores/insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
+        <a class="sidebar-link admin-sidebar-link" href="../gestores/insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
+        <a class="sidebar-link admin-sidebar-link" href="../gestores/historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
+        <a class="sidebar-link admin-sidebar-link" href="../gestores/gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
+        <a class="sidebar-link admin-sidebar-link" href="../gestores/painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+        <a class="sidebar-link admin-sidebar-link active" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+    </aside>
+<?php else: ?>
 <nav class="admin-topbar">
-    <span class="admin-topbar-brand"><?= $ehGestor ? 'Painel Gestor' : 'Painel Admin' ?></span>
+    <span class="admin-topbar-brand">Painel Admin</span>
     <a class="btn-admin" href="../include/logout.php">Sair</a>
 </nav>
 <div class="admin-layout">
     <aside class="admin-sidebar">
-        <?php if ($ehGestor): ?>
-        <a class="admin-sidebar-link" href="../gestores/main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
-        <a class="admin-sidebar-link" href="../gestores/insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-        <a class="admin-sidebar-link" href="../gestores/insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
-        <a class="admin-sidebar-link" href="../gestores/insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
-        <a class="admin-sidebar-link" href="../gestores/historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
-        <a class="admin-sidebar-link" href="../gestores/gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
-        <a class="admin-sidebar-link" href="../gestores/painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
-        <?php else: ?>
         <a class="admin-sidebar-link" href="dashboard.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
         <a class="admin-sidebar-link" href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
         <a class="admin-sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
@@ -319,10 +486,10 @@ function valorFiltro(array $filtro, string $chave): string {
         <a class="admin-sidebar-link" href="lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
         <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
         <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
-        <?php endif; ?>
         <a class="admin-sidebar-link active" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
     </aside>
-    <main class="admin-content pagina-comparar">
+<?php endif; ?>
+    <main class="<?= $ehGestor ? 'admin-content conteudo-gestores pagina-comparar' : 'admin-content pagina-comparar' ?>">
         <section class="admin-header">
             <div>
                 <p class="admin-kicker">análise</p>
@@ -356,16 +523,39 @@ function valorFiltro(array $filtro, string $chave): string {
                 </div>
                 <div class="comparacao-filtro-campo">
                     <span class="comparacao-filtro-campo-titulo">Material utilizado</span>
-                    <span class="comparacao-materiais">
-                        <?php foreach ($materiais as $material): ?><label class="comparacao-material-opcao"><input type="checkbox" name="<?= $prefixo ?>_material[]" value="<?= htmlspecialchars($material, ENT_QUOTES, 'UTF-8') ?>" <?= in_array($material, $filtroAtual['material'], true) ? 'checked' : '' ?>><span><?= htmlspecialchars($material) ?></span></label><?php endforeach; ?>
-                    </span>
+                    <details class="comparacao-materiais-menu">
+                        <summary class="comparacao-materiais-resumo">Todos os materiais</summary>
+                        <div class="comparacao-materiais-painel">
+                            <input type="search" class="comparacao-materiais-pesquisa" placeholder="Procurar material..." aria-label="Procurar material">
+                            <span class="comparacao-materiais">
+                                <?php foreach ($materiais as $material): ?><label class="comparacao-material-opcao"><input type="checkbox" name="<?= $prefixo ?>_material[]" value="<?= htmlspecialchars($material, ENT_QUOTES, 'UTF-8') ?>" <?= in_array($material, $filtroAtual['material'], true) ? 'checked' : '' ?>><span><?= htmlspecialchars($material) ?></span></label><?php endforeach; ?>
+                            </span>
+                        </div>
+                    </details>
                 </div>
-                <label>Quantidade do material
-                    <select name="<?= $prefixo ?>_material_quantidade">
-                        <option value="">Qualquer quantidade</option>
-                        <option value="1" <?= $filtroAtual['material_quantidade'] === '1' ? 'selected' : '' ?>>1 unidade</option>
-                        <option value="2-3" <?= $filtroAtual['material_quantidade'] === '2-3' ? 'selected' : '' ?>>2 a 3 unidades</option>
-                        <option value="4+" <?= $filtroAtual['material_quantidade'] === '4+' ? 'selected' : '' ?>>Mais de 3 unidades</option>
+                <div class="comparacao-filtro-campo">
+                    <span class="comparacao-filtro-campo-titulo">Quantidade do material</span>
+                    <div class="comparacao-filtro-row comparacao-quantidade-controles">
+                        <label class="comparacao-quantidade-operador">
+                            <span class="visually-hidden">Operador da quantidade</span>
+                            <select name="<?= $prefixo ?>_material_operador" aria-label="Operador da quantidade">
+                                <option value="">Qualquer quantidade</option>
+                                <option value=">" <?= $filtroAtual['material_operador'] === '>' ? 'selected' : '' ?>>Maior que</option>
+                                <option value="<" <?= $filtroAtual['material_operador'] === '<' ? 'selected' : '' ?>>Menor que</option>
+                                <option value="=" <?= $filtroAtual['material_operador'] === '=' ? 'selected' : '' ?>>Igual a</option>
+                            </select>
+                        </label>
+                        <label class="comparacao-quantidade-valor">
+                            <span class="visually-hidden">Quantidade</span>
+                            <input type="number" name="<?= $prefixo ?>_material_quantidade" min="1" step="1" value="<?= $filtroAtual['material_quantidade'] !== '' ? (int)$filtroAtual['material_quantidade'] : '' ?>" placeholder="Quantidade" aria-label="Quantidade do material">
+                        </label>
+                    </div>
+                    <span class="comparacao-quantidade-feedback" aria-live="polite" hidden>Indique a quantidade para comparar.</span>
+                </div>
+                <label>Frequência dos infantários
+                    <select name="<?= $prefixo ?>_frequencia">
+                        <option value="">Todas as frequências</option>
+                        <?php foreach (['Diariamente', 'A cada 2 dias', 'A cada 3 dias', 'A cada 5 dias', 'semanal', 'A cada 2 semanas', 'Mensalmente'] as $frequencia): ?><option value="<?= $frequencia ?>" <?= $filtroAtual['frequencia'] === $frequencia ? 'selected' : '' ?>><?= $frequencia === 'semanal' ? 'A cada semana' : $frequencia ?></option><?php endforeach; ?>
                     </select>
                 </label>
                 <label>Período dos infantários
@@ -426,6 +616,7 @@ function valorFiltro(array $filtro, string $chave): string {
     const comparacaoForm = document.getElementById('comparacao-form');
     const contadorOpcoes = document.getElementById('comparacao-opcoes');
     const letrasOpcoes = 'abcdefgh';
+    let tentativaEnvio = false;
 
     function atualizarOpcoes() {
         const cartoes = [...comparacaoForm.querySelectorAll('.comparacao-filtro-card')];
@@ -436,10 +627,7 @@ function valorFiltro(array $filtro, string $chave): string {
             cartao.className = `comparacao-filtro-card comparacao-filtro-${prefixo}`;
             cartao.querySelector('.comparacao-filtro-title span').textContent = indice + 1;
             cartao.querySelector('.comparacao-filtro-title h2').textContent = `Opção ${prefixo.toUpperCase()}`;
-            cartao.querySelectorAll('select, input[name$="_tipo[]"], input[name$="_material[]"], input[name$="_praia[]"]').forEach((campoInput) => {
-                const nomeCampo = campoInput.name.substring(2);
-                campoInput.name = `${prefixo}_${nomeCampo}`;
-            });
+            atualizarNomesCampos(cartao, prefixo);
             const titulo = cartao.querySelector('.comparacao-filtro-title');
             const remover = titulo.querySelector('.comparacao-remove');
             if (indice > 1 && !remover) {
@@ -450,13 +638,26 @@ function valorFiltro(array $filtro, string $chave): string {
                 botaoRemover.setAttribute('aria-label', 'Remover opção');
                 botaoRemover.textContent = '×';
                 titulo.appendChild(botaoRemover);
-            }
+            } 
             atualizarTipos(cartao);
             atualizarFiltrosEspecificos(cartao);
             atualizarResumoPraias(cartao);
+            atualizarResumoMateriais(cartao);
             atualizarIntervaloDias(cartao);
         });
         document.querySelector('.comparacao-add').disabled = cartoes.length >= 8;
+    }
+
+    function atualizarNomesCampos(cartao, prefixo) {
+        cartao.querySelectorAll('select').forEach((campoInput) => {
+            campoInput.name = `${prefixo}_${campoInput.name.replace(/^[a-z]_/, '')}`;
+        });
+        cartao.querySelectorAll('input[name$="_material_quantidade"]').forEach((campoInput) => {
+            campoInput.name = `${prefixo}_material_quantidade`;
+        });
+        cartao.querySelectorAll('input[name$="_tipo[]"], input[name$="_material[]"], input[name$="_praia[]"]').forEach((campoInput) => {
+            campoInput.name = `${prefixo}_${campoInput.name.replace(/^[a-z]_/, '')}`;
+        });
     }
 
     function atualizarTipos(cartao) {
@@ -476,9 +677,12 @@ function valorFiltro(array $filtro, string $chave): string {
         const curativosSelecionado = tipos.some((tipo) => tipo.value === 'curativos' && tipo.checked);
         const infantariosSelecionado = tipos.some((tipo) => tipo.value === 'infantarios' && tipo.checked);
         const materiais = [...cartao.querySelectorAll('input[name$="_material[]"]')];
-        const quantidadeMaterial = cartao.querySelector('select[name$="_material_quantidade"]');
+        const operadorQuantidade = cartao.querySelector('select[name$="_material_operador"]');
+        const quantidadeMaterial = cartao.querySelector('input[name$="_material_quantidade"]');
+        const frequencia = cartao.querySelector('select[name$="_frequencia"]');
         const periodo = cartao.querySelector('select[name$="_periodo"]');
         const genero = cartao.querySelector('select[name$="_genero"]');
+        const idade = cartao.querySelector('select[name$="_idade"]');
         const materiaisSelecionados = materiais.filter((material) => material.checked);
         const quantidadePermitida = materiaisSelecionados.length === 1;
         const apenasInfantarios = infantariosSelecionado && !todosSelecionado && !curativosSelecionado && !tipos.some((tipo) => tipo.value === 'salvamentos' && tipo.checked);
@@ -487,13 +691,33 @@ function valorFiltro(array $filtro, string $chave): string {
             material.disabled = !todosSelecionado && !curativosSelecionado;
             if (material.disabled) material.checked = false;
         });
-        quantidadeMaterial.disabled = (!todosSelecionado && !curativosSelecionado) || !quantidadePermitida;
+        operadorQuantidade.disabled = (!todosSelecionado && !curativosSelecionado) || !quantidadePermitida;
+        quantidadeMaterial.disabled = operadorQuantidade.disabled || operadorQuantidade.value === '';
+        frequencia.disabled = !apenasInfantarios;
         periodo.disabled = !todosSelecionado && !infantariosSelecionado;
         genero.disabled = apenasInfantarios;
+        idade.disabled = apenasInfantarios;
 
         if (quantidadeMaterial.disabled) quantidadeMaterial.value = '';
+        if (operadorQuantidade.disabled) operadorQuantidade.value = '';
+        if (frequencia.disabled) frequencia.value = '';
         if (periodo.disabled) periodo.value = '';
         if (genero.disabled) genero.value = '';
+        if (idade.disabled) idade.value = '';
+        atualizarValidadeQuantidades();
+    }
+
+    function atualizarValidadeQuantidades() {
+        const cartoes = [...comparacaoForm.querySelectorAll('.comparacao-filtro-card')];
+        cartoes.forEach((cartao) => {
+            const operador = cartao.querySelector('select[name$="_material_operador"]');
+            const quantidade = cartao.querySelector('input[name$="_material_quantidade"]');
+            const feedback = cartao.querySelector('.comparacao-quantidade-feedback');
+            const incompleto = operador && quantidade && !operador.disabled && operador.value !== '' && quantidade.value === '';
+            const mostrarFeedback = tentativaEnvio && incompleto;
+            cartao.querySelector('.comparacao-quantidade-controles')?.classList.toggle('comparacao-quantidade-invalida', mostrarFeedback);
+            if (feedback) feedback.hidden = !mostrarFeedback;
+        });
     }
 
     function atualizarResumoPraias(cartao) {
@@ -501,6 +725,13 @@ function valorFiltro(array $filtro, string $chave): string {
         const resumo = cartao.querySelector('.comparacao-praias-resumo');
         const selecionadas = praias.filter((praia) => praia.checked).length;
         resumo.textContent = selecionadas === 0 ? 'Todas as praias' : `${selecionadas} praia${selecionadas === 1 ? '' : 's'} selecionada${selecionadas === 1 ? '' : 's'}`;
+    }
+
+    function atualizarResumoMateriais(cartao) {
+        const materiais = [...cartao.querySelectorAll('input[name$="_material[]"]')];
+        const resumo = cartao.querySelector('.comparacao-materiais-resumo');
+        const selecionados = materiais.filter((material) => material.checked).length;
+        resumo.textContent = selecionados === 0 ? 'Todos os materiais' : `${selecionados} material${selecionados === 1 ? '' : 'is'} selecionado${selecionados === 1 ? '' : 's'}`;
     }
 
     function atualizarIntervaloDias(cartao) {
@@ -532,12 +763,23 @@ function valorFiltro(array $filtro, string $chave): string {
         atualizarTipos(cartao);
         atualizarFiltrosEspecificos(cartao);
         atualizarResumoPraias(cartao);
+        atualizarResumoMateriais(cartao);
         atualizarIntervaloDias(cartao);
     });
 
     document.addEventListener('click', (event) => {
         const adicionar = event.target.closest('.comparacao-add');
         const remover = event.target.closest('.comparacao-remove');
+        const limpar = event.target.closest('.btn-filtro-limpar');
+        if (limpar) {
+            tentativaEnvio = false;
+            comparacaoForm.querySelectorAll('.comparacao-quantidade-controles').forEach((controles) => {
+                controles.classList.remove('comparacao-quantidade-invalida');
+            });
+            comparacaoForm.querySelectorAll('.comparacao-quantidade-feedback').forEach((feedback) => {
+                feedback.hidden = true;
+            });
+        }
         if (adicionar) {
             const cartoes = comparacaoForm.querySelectorAll('.comparacao-filtro-card');
             if (cartoes.length >= 8) return;
@@ -545,8 +787,11 @@ function valorFiltro(array $filtro, string $chave): string {
             novo.querySelectorAll('select').forEach((select) => { select.selectedIndex = 0; });
             novo.querySelectorAll('input[name$="_tipo[]"]').forEach((checkbox, index) => { checkbox.checked = index === 0; });
             novo.querySelectorAll('input[name$="_material[]"], input[name$="_praia[]"]').forEach((checkbox) => { checkbox.checked = false; });
+            novo.querySelectorAll('.comparacao-praia-opcao.oculta, .comparacao-material-opcao.oculta').forEach((opcao) => { opcao.classList.remove('oculta'); });
             novo.querySelectorAll('.comparacao-praias-pesquisa').forEach((pesquisa) => { pesquisa.value = ''; });
             novo.querySelectorAll('.comparacao-praias-menu').forEach((menu) => { menu.open = false; });
+            novo.querySelectorAll('.comparacao-materiais-pesquisa').forEach((pesquisa) => { pesquisa.value = ''; });
+            novo.querySelectorAll('.comparacao-materiais-menu').forEach((menu) => { menu.open = false; });
             novo.querySelector('.comparacao-remove')?.remove();
             comparacaoForm.insertBefore(novo, document.querySelector('.comparacao-submit'));
             atualizarOpcoes();
@@ -560,6 +805,9 @@ function valorFiltro(array $filtro, string $chave): string {
     });
 
     document.addEventListener('change', (event) => {
+        if (event.target.matches('select[name$="_material_operador"]')) {
+            atualizarFiltrosEspecificos(event.target.closest('.comparacao-filtro-card'));
+        }
         if (event.target.matches('select[name$="_mes"]')) {
             atualizarIntervaloDias(event.target.closest('.comparacao-filtro-card'));
         }
@@ -568,6 +816,9 @@ function valorFiltro(array $filtro, string $chave): string {
         }
         if (event.target.matches('input[name$="_praia[]"]')) {
             atualizarResumoPraias(event.target.closest('.comparacao-filtro-card'));
+        }
+        if (event.target.matches('input[name$="_material[]"]')) {
+            atualizarResumoMateriais(event.target.closest('.comparacao-filtro-card'));
         }
         if (event.target.matches('select[name$="_dia_inicio"]')) {
             const cartao = event.target.closest('.comparacao-filtro-card');
@@ -588,11 +839,42 @@ function valorFiltro(array $filtro, string $chave): string {
         }
     });
 
+    comparacaoForm.addEventListener('input', (event) => {
+        if (event.target.matches('input[name$="_material_quantidade"]')) {
+            atualizarValidadeQuantidades();
+        }
+    });
+
+    comparacaoForm.addEventListener('submit', (event) => {
+        tentativaEnvio = true;
+        const quantidadeIncompleta = [...comparacaoForm.querySelectorAll('.comparacao-filtro-card')].some((cartao) => {
+            const operador = cartao.querySelector('select[name$="_material_operador"]');
+            const quantidade = cartao.querySelector('input[name$="_material_quantidade"]');
+            return operador && quantidade && operador.value !== '' && quantidade.value === '';
+        });
+        if (quantidadeIncompleta) {
+            event.preventDefault();
+            atualizarValidadeQuantidades();
+            return;
+        }
+        comparacaoForm.querySelectorAll('.comparacao-filtro-card').forEach((cartao, indice) => {
+            atualizarNomesCampos(cartao, letrasOpcoes[indice]);
+        });
+    });
+
     document.addEventListener('input', (event) => {
-        if (!event.target.matches('.comparacao-praias-pesquisa')) return;
+        if (event.target.matches('.comparacao-praias-pesquisa')) {
+            const pesquisa = event.target.value.trim().toLowerCase();
+            const painel = event.target.closest('.comparacao-praias-painel');
+            painel.querySelectorAll('.comparacao-praia-opcao').forEach((opcao) => {
+                opcao.classList.toggle('oculta', pesquisa !== '' && !opcao.textContent.toLowerCase().includes(pesquisa));
+            });
+            return;
+        }
+        if (!event.target.matches('.comparacao-materiais-pesquisa')) return;
         const pesquisa = event.target.value.trim().toLowerCase();
-        const painel = event.target.closest('.comparacao-praias-painel');
-        painel.querySelectorAll('.comparacao-praia-opcao').forEach((opcao) => {
+        const painel = event.target.closest('.comparacao-materiais-painel');
+        painel.querySelectorAll('.comparacao-material-opcao').forEach((opcao) => {
             opcao.classList.toggle('oculta', pesquisa !== '' && !opcao.textContent.toLowerCase().includes(pesquisa));
         });
     });

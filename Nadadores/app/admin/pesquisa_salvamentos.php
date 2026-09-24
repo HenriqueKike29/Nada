@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 include "../include/session.php";
 verificar_tipo(3);
 $gestor = $_SESSION['user']['nome'];
@@ -176,14 +176,14 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
                         <option value="F" <?= (($_GET['s_genero'] ?? '') === 'F') ? 'selected' : '' ?>>F</option>
                     </select>
                     <select name="s_idade_grupo">
-                        <option value="">Grupo etario</option>
-                        <option value="crianca" <?= (($_GET['s_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Crianca (0-12)</option>
+                        <option value="">Grupo etário</option>
+                        <option value="crianca" <?= (($_GET['s_idade_grupo'] ?? '') === 'crianca') ? 'selected' : '' ?>>Criança (0-12)</option>
                         <option value="jovem" <?= (($_GET['s_idade_grupo'] ?? '') === 'jovem') ? 'selected' : '' ?>>Jovem (13-19)</option>
                         <option value="adulto" <?= (($_GET['s_idade_grupo'] ?? '') === 'adulto') ? 'selected' : '' ?>>Adulto (20-64)</option>
                         <option value="idoso" <?= (($_GET['s_idade_grupo'] ?? '') === 'idoso') ? 'selected' : '' ?>>Idoso (65+)</option>
                     </select>
                     <select name="s_hora_periodo">
-                        <option value="">Periodo</option>
+                        <option value="">Período</option>
                         <option value="manha" <?= (($_GET['s_hora_periodo'] ?? '') === 'manha') ? 'selected' : '' ?>>Manhã</option>
                         <option value="tarde" <?= (($_GET['s_hora_periodo'] ?? '') === 'tarde') ? 'selected' : '' ?>>Tarde</option>
                         <option value="final_tarde" <?= (($_GET['s_hora_periodo'] ?? '') === 'final_tarde') ? 'selected' : '' ?>>Final da tarde</option>

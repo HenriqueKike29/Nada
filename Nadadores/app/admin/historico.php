@@ -20,14 +20,45 @@ $generoSessao = (string)($_SESSION['genero'] ?? '');
 $generoPesquisa = in_array($generoSessao, ['', 'M', 'F'], true) ? $generoSessao : '';
 $utilizadorPesquisaFormulario = trim((string)($_SESSION['ut'] ?? ''));
 $dataPesquisaFormulario = trim((string)($_SESSION['data_procura'] ?? ''));
-$tipoPesquisaSessao = (string)($_SESSION['cis'] ?? '');
-$tipoPesquisaFormulario = in_array($tipoPesquisaSessao, ['Curativo', 'Infantario', 'Salvamento'], true) ? $tipoPesquisaSessao : 'Curativo';
+$anoPesquisa = preg_match('/^\d{4}$/', (string)($_SESSION['ano'] ?? '')) ? (string)$_SESSION['ano'] : '';
+$mesPesquisa = preg_match('/^(0?[1-9]|1[0-2])$/', (string)($_SESSION['mes'] ?? '')) ? (string)$_SESSION['mes'] : '';
+$diaPesquisa = preg_match('/^(0?[1-9]|[12][0-9]|3[01])$/', (string)($_SESSION['dia'] ?? '')) ? (string)$_SESSION['dia'] : '';
+if ($diaPesquisa === '' && preg_match('/^\d{4}-\d{2}-(\d{2})$/', $dataPesquisaFormulario, $matches)) {
+    $diaPesquisa = $matches[1];
+}
+$tiposSessao = $_SESSION['cis'] ?? [];
+if (is_string($tiposSessao)) {
+    $tiposSessao = preg_split('/\s*,\s*/', trim($tiposSessao), -1, PREG_SPLIT_NO_EMPTY);
+}
+$tiposSelecionados = [];
+foreach ((array)$tiposSessao as $tipo) {
+    if (in_array($tipo, ['Curativo', 'Infantario', 'Salvamento'], true)) {
+        $tiposSelecionados[] = $tipo;
+    }
+}
+$tiposSelecionados = array_values(array_unique($tiposSelecionados));
+$tipoPesquisaSessao = $tiposSelecionados;
+$tipoPesquisaFormulario = $tiposSelecionados;
+
+function praiaEstaSelecionada(string $valorOpcao, string $praiaPesquisa): bool {
+    return trim($valorOpcao) !== '' && mb_strtolower(trim($valorOpcao), 'UTF-8') === mb_strtolower(trim($praiaPesquisa), 'UTF-8');
+}
+
 $condicoesHistorico = [];
 if ($praiaPesquisa !== '') {
     $condicoesHistorico[] = "Praia = '" . $conn->real_escape_string($praiaPesquisa) . "'";
 }
 if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataPesquisaFormulario)) {
     $condicoesHistorico[] = "DATE(DataCriacao) = '" . $conn->real_escape_string($dataPesquisaFormulario) . "'";
+}
+if ($anoPesquisa !== '') {
+    $condicoesHistorico[] = "YEAR(DataCriacao) = '" . $conn->real_escape_string($anoPesquisa) . "'";
+}
+if ($mesPesquisa !== '') {
+    $condicoesHistorico[] = "MONTH(DataCriacao) = '" . $conn->real_escape_string($mesPesquisa) . "'";
+}
+if ($diaPesquisa !== '') {
+    $condicoesHistorico[] = "DAY(DataCriacao) = '" . $conn->real_escape_string((string)(int)$diaPesquisa) . "'";
 }
 if ($utilizadorPesquisaFormulario !== '') {
     $condicoesHistorico[] = "UtilizadorID IN (SELECT UtilizadorID FROM gestores_utilizadores WHERE Nome = '" . $conn->real_escape_string($utilizadorPesquisaFormulario) . "')";
@@ -47,7 +78,7 @@ $cur = $conn->query("SELECT * FROM tb_curativos{$whereCurativos}");
 $inf = $conn->query("SELECT * FROM tb_infantarios{$whereInfantarios}");
 $sal = $conn->query("SELECT * FROM tb_salvamentos{$whereSalvamentos}");
 $temEventos = false;
-$pesquisaVazia = empty($_SESSION['ut'] ?? '') && empty($_SESSION['data_procura'] ?? '') && $praiaPesquisa === '' && $generoPesquisa === '' && $tipoPesquisaSessao === '';
+$pesquisaVazia = empty($_SESSION['ut'] ?? '') && empty($_SESSION['data_procura'] ?? '') && empty($_SESSION['dia'] ?? '') && empty($_SESSION['ano'] ?? '') && empty($_SESSION['mes'] ?? '') && $praiaPesquisa === '' && $generoPesquisa === '' && $tipoPesquisaSessao === '';
 $praias = $conn->query("SELECT * FROM praias");
 $materiais = $conn->query("SELECT * FROM materiais");
 $listaPraiasHistorico = [];
@@ -57,6 +88,20 @@ if ($listaPraiasResult) {
         $listaPraiasHistorico[] = $praiaRow['Nome'];
     }
 }
+$anosHistorico = [];
+$anosHistoricoResult = $conn->query("SELECT DISTINCT YEAR(DataCriacao) AS ano FROM tb_curativos UNION SELECT DISTINCT YEAR(DataCriacao) AS ano FROM tb_infantarios UNION SELECT DISTINCT YEAR(DataCriacao) AS ano FROM tb_salvamentos ORDER BY ano DESC");
+if ($anosHistoricoResult) {
+    while ($anoRow = $anosHistoricoResult->fetch_assoc()) {
+        if (!empty($anoRow['ano'])) {
+            $anosHistorico[] = (int)$anoRow['ano'];
+        }
+    }
+}
+$mesesHistorico = [
+    1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril',
+    5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto',
+    9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'
+];
 
 function mudar(){
     if ($_SESSION['estilo']==1){
@@ -302,7 +347,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
         <a class="admin-sidebar-link" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
     </aside>
 
-    <main class="admin-content">
+    <main class="admin-content historico-page">
     <section class="admin-header">
         <div>
             <p class="admin-kicker">admin</p>
@@ -313,8 +358,8 @@ function getNomeUtilizador($conn, $utilizadorID) {
     <div class="admin-card">
         <?php if ($estilo==1){ ?>
         <div class="historico-toolbar">
-            <h2 class="admin-subtitle">Eventos das ultimas 24 horas</h2> 
-            <a href="historico.php?mudar=0" class="btn-admin">Ver tudo</a>
+            <h3>Eventos das últimas 24 horas</h3>
+            <a href="historico.php?mudar=0" class="btn-vista">Ver tudo</a>
         </div>
         <?php
         while ($row = $cur->fetch_assoc()) {
@@ -346,7 +391,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
                 $horasRestantes = $diferenca->h +1;
-                echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
             }
         }
 
@@ -365,33 +410,52 @@ function getNomeUtilizador($conn, $utilizadorID) {
         }
 
         if (!$temEventos) {
-            echo "<div class='item-historico'>Não existem eventos nas ultimas 24 horas.</div>";
+            echo "<div class='item-historico-vazio'>Não existem eventos nas últimas 24 horas.</div>";
         }
         ?>
         <?php } else if ($estilo==0) {?>
             <div class="historico-toolbar">
-                <h2 class="admin-subtitle">Todos os Eventos</h2>
-                <a href="historico.php?mudar=1" class="btn-admin">Ver ultimas 24H</a>
-                <form action="data.php" method="POST" class="form-procura-data">
+                <h3>Todos os Eventos</h3>
+                <a href="historico.php?mudar=1" class="btn-vista">Ver últimas 24H</a>
+                <form action="data.php" method="POST" class="form-procura-data gestores-historico-filtros">
                     <input name="utilizador" type="text" placeholder="Utilizador:" value="<?= htmlspecialchars($utilizadorPesquisaFormulario, ENT_QUOTES, 'UTF-8') ?>">
                     <select name="praia" aria-label="Filtrar por praia">
                         <option value="">Todas as praias</option>
-                        <?php foreach ($listaPraiasHistorico as $nomePraia): ?><option value="<?= htmlspecialchars($nomePraia, ENT_QUOTES, 'UTF-8') ?>" <?= $praiaPesquisa === $nomePraia ? 'selected' : '' ?>><?= htmlspecialchars($nomePraia) ?></option><?php endforeach; ?>
+                        <?php foreach ($listaPraiasHistorico as $nomePraia): ?>
+                            <option value="<?= htmlspecialchars($nomePraia, ENT_QUOTES, 'UTF-8') ?>" <?= praiaEstaSelecionada((string)$nomePraia, $praiaPesquisa) ? 'selected' : '' ?>><?= htmlspecialchars($nomePraia) ?></option>
+                        <?php endforeach; ?>
                     </select>
-                    <select name="genero" aria-label="Filtrar por género" <?= $tipoPesquisaFormulario === 'Infantario' ? 'disabled' : '' ?>>
+                    <select name="genero" aria-label="Filtrar por género" <?= (count($tiposSelecionados) === 1 && in_array('Infantario', $tiposSelecionados, true)) ? 'disabled' : '' ?>>
                         <option value="">Todos os géneros</option>
                         <option value="M" <?= $generoPesquisa === 'M' ? 'selected' : '' ?>>Masculino</option>
                         <option value="F" <?= $generoPesquisa === 'F' ? 'selected' : '' ?>>Feminino</option>
                     </select>
                     <div class="tipo-seletor">
-                        <input type="radio" name="cis" id="cis-curativo-a" value="Curativo" <?= $tipoPesquisaFormulario === 'Curativo' ? 'checked' : '' ?>>
+                        <input type="checkbox" name="cis[]" id="cis-curativo-a" value="Curativo" <?= in_array('Curativo', $tiposSelecionados, true) ? 'checked' : '' ?>>
                         <label for="cis-curativo-a" class="tipo-curativo">Curativo</label>
-                        <input type="radio" name="cis" id="cis-infantario-a" value="Infantario" <?= $tipoPesquisaFormulario === 'Infantario' ? 'checked' : '' ?>>
-                        <label for="cis-infantario-a" class="tipo-infantario">Infantario</label>
-                        <input type="radio" name="cis" id="cis-salvamento-a" value="Salvamento" <?= $tipoPesquisaFormulario === 'Salvamento' ? 'checked' : '' ?>>
+                        <input type="checkbox" name="cis[]" id="cis-infantario-a" value="Infantario" <?= in_array('Infantario', $tiposSelecionados, true) ? 'checked' : '' ?>>
+                        <label for="cis-infantario-a" class="tipo-infantario">Infantário</label>
+                        <input type="checkbox" name="cis[]" id="cis-salvamento-a" value="Salvamento" <?= in_array('Salvamento', $tiposSelecionados, true) ? 'checked' : '' ?>>
                         <label for="cis-salvamento-a" class="tipo-salvamento">Salvamento</label>
                     </div>
-                    <input name="data" type="date" value="<?= htmlspecialchars($dataPesquisaFormulario, ENT_QUOTES, 'UTF-8') ?>">
+                    <select name="ano" aria-label="Filtrar por ano">
+                        <option value="">Ano</option>
+                        <?php foreach ($anosHistorico as $anoHistorico): ?>
+                            <option value="<?= htmlspecialchars((string)$anoHistorico, ENT_QUOTES, 'UTF-8') ?>" <?= $anoPesquisa === (string)$anoHistorico ? 'selected' : '' ?>><?= htmlspecialchars((string)$anoHistorico) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select name="mes" aria-label="Filtrar por mês">
+                        <option value="">Mês</option>
+                        <?php foreach ($mesesHistorico as $numeroMes => $nomeMes): ?>
+                            <option value="<?= htmlspecialchars((string)$numeroMes, ENT_QUOTES, 'UTF-8') ?>" <?= $mesPesquisa === (string)$numeroMes ? 'selected' : '' ?>><?= htmlspecialchars($nomeMes) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select name="dia" aria-label="Filtrar por dia">
+                        <option value="">Dia</option>
+                        <?php foreach (range(1, 31) as $diaDoMes): $valorDia = str_pad((string)$diaDoMes, 2, '0', STR_PAD_LEFT); ?>
+                            <option value="<?= htmlspecialchars($valorDia, ENT_QUOTES, 'UTF-8') ?>" <?= $diaPesquisa === $valorDia ? 'selected' : '' ?>><?= htmlspecialchars($valorDia) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                     <button type="submit" name="acao" value="procurar" class="btn-procurar">Procurar</button>
                 </form>
             </div>
@@ -419,7 +483,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
-            echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+            echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
         }
 
         while ($row = $sal->fetch_assoc()) {
@@ -431,141 +495,152 @@ function getNomeUtilizador($conn, $utilizadorID) {
             $dataFormatada = $dataCriacao->format('d/m/Y');
             echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
         }
-
-        if (!$temEventos) {
-            echo "<div class='item-historico'>Não existem eventos.</div>";
-        }
         ?>
         <?php } else  {?>
             <div class="historico-toolbar">
-                <h2 class="admin-subtitle">Todos os Eventos</h2>
-                <a href="historico.php?mudar=0" class="btn-admin">Ver tudo</a>
-                <form action="data.php" method="POST" class="form-procura-data">
+                <h3>Todos os Eventos</h3>
+                <a href="historico.php?mudar=0" class="btn-vista">Ver tudo</a>
+                <form action="data.php" method="POST" class="form-procura-data gestores-historico-filtros">
                     <input name="utilizador" type="text" placeholder="Utilizador:" value="<?= htmlspecialchars($utilizadorPesquisaFormulario, ENT_QUOTES, 'UTF-8') ?>">
                     <select name="praia" aria-label="Filtrar por praia">
                         <option value="">Todas as praias</option>
-                        <?php foreach ($listaPraiasHistorico as $nomePraia): ?><option value="<?= htmlspecialchars($nomePraia, ENT_QUOTES, 'UTF-8') ?>" <?= $praiaPesquisa === $nomePraia ? 'selected' : '' ?>><?= htmlspecialchars($nomePraia) ?></option><?php endforeach; ?>
+                        <?php foreach ($listaPraiasHistorico as $nomePraia): ?>
+                            <option value="<?= htmlspecialchars($nomePraia, ENT_QUOTES, 'UTF-8') ?>" <?= praiaEstaSelecionada((string)$nomePraia, $praiaPesquisa) ? 'selected' : '' ?>><?= htmlspecialchars($nomePraia) ?></option>
+                        <?php endforeach; ?>
                     </select>
-                    <select name="genero" aria-label="Filtrar por género" <?= $tipoPesquisaFormulario === 'Infantario' ? 'disabled' : '' ?>>
+                    <select name="genero" aria-label="Filtrar por género" <?= (count($tiposSelecionados) === 1 && in_array('Infantario', $tiposSelecionados, true)) ? 'disabled' : '' ?>>
                         <option value="">Todos os géneros</option>
                         <option value="M" <?= $generoPesquisa === 'M' ? 'selected' : '' ?>>Masculino</option>
                         <option value="F" <?= $generoPesquisa === 'F' ? 'selected' : '' ?>>Feminino</option>
                     </select>
                     <div class="tipo-seletor">
-                        <input type="radio" name="cis" id="cis-curativo-b" value="Curativo" <?= $tipoPesquisaFormulario === 'Curativo' ? 'checked' : '' ?>>
+                        <input type="checkbox" name="cis[]" id="cis-curativo-b" value="Curativo" <?= in_array('Curativo', $tiposSelecionados, true) ? 'checked' : '' ?>>
                         <label for="cis-curativo-b" class="tipo-curativo">Curativo</label>
-                        <input type="radio" name="cis" id="cis-infantario-b" value="Infantario" <?= $tipoPesquisaFormulario === 'Infantario' ? 'checked' : '' ?>>
-                        <label for="cis-infantario-b" class="tipo-infantario">Infantario</label>
-                        <input type="radio" name="cis" id="cis-salvamento-b" value="Salvamento" <?= $tipoPesquisaFormulario === 'Salvamento' ? 'checked' : '' ?>>
+                        <input type="checkbox" name="cis[]" id="cis-infantario-b" value="Infantario" <?= in_array('Infantario', $tiposSelecionados, true) ? 'checked' : '' ?>>
+                        <label for="cis-infantario-b" class="tipo-infantario">Infantário</label>
+                        <input type="checkbox" name="cis[]" id="cis-salvamento-b" value="Salvamento" <?= in_array('Salvamento', $tiposSelecionados, true) ? 'checked' : '' ?>>
                         <label for="cis-salvamento-b" class="tipo-salvamento">Salvamento</label>
                     </div>
-                    <input name="data" type="date" value="<?= htmlspecialchars($dataPesquisaFormulario, ENT_QUOTES, 'UTF-8') ?>">
+                    <select name="ano" aria-label="Filtrar por ano">
+                        <option value="">Ano</option>
+                        <?php foreach ($anosHistorico as $anoHistorico): ?>
+                            <option value="<?= htmlspecialchars((string)$anoHistorico, ENT_QUOTES, 'UTF-8') ?>" <?= $anoPesquisa === (string)$anoHistorico ? 'selected' : '' ?>><?= htmlspecialchars((string)$anoHistorico) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select name="mes" aria-label="Filtrar por mês">
+                        <option value="">Mês</option>
+                        <?php foreach ($mesesHistorico as $numeroMes => $nomeMes): ?>
+                            <option value="<?= htmlspecialchars((string)$numeroMes, ENT_QUOTES, 'UTF-8') ?>" <?= $mesPesquisa === (string)$numeroMes ? 'selected' : '' ?>><?= htmlspecialchars($nomeMes) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select name="dia" aria-label="Filtrar por dia">
+                        <option value="">Dia</option>
+                        <?php foreach (range(1, 31) as $diaDoMes): $valorDia = str_pad((string)$diaDoMes, 2, '0', STR_PAD_LEFT); ?>
+                            <option value="<?= htmlspecialchars($valorDia, ENT_QUOTES, 'UTF-8') ?>" <?= $diaPesquisa === $valorDia ? 'selected' : '' ?>><?= htmlspecialchars($valorDia) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                     <button type="submit" name="acao" value="procurar" class="btn-procurar">Procurar</button>
                     <button type="submit" name="acao" value="limpar" class="btn-limpar">Limpar</button>
                 </form>
             </div>
         <?php
-        $pesquisaVazia = empty($_SESSION['ut']) && empty($_SESSION['data_procura']) && $praiaPesquisa === '' && $generoPesquisa === '' && $tipoPesquisaSessao === '';
+        $pesquisaVazia = empty($_SESSION['ut'] ?? '') && empty($_SESSION['data_procura'] ?? '') && empty($_SESSION['dia'] ?? '') && empty($_SESSION['ano'] ?? '') && empty($_SESSION['mes'] ?? '') && $praiaPesquisa === '' && $generoPesquisa === '' && empty($tiposSelecionados);
         $temEventos = false;
         $dataPesquisa = trim((string)($_SESSION['data_procura'] ?? ''));
         $utilizadorPesquisa = trim((string)($_SESSION['ut'] ?? ''));
+        $dataProcura = $dataPesquisa !== '' ? new DateTime($dataPesquisa) : new DateTime();
 
-        if ($pesquisaVazia) {
-            echo "<div class='item-historico'>Não existem eventos.</div>";
-        } elseif ($_SESSION['cis']=="") {
-            while ($row = $cur->fetch_assoc()) {
-                $dataCriacao = new DateTime($row['DataCriacao']);
-                $txt = $row['Resumo_incidente'];
-                $matRes = $conn->query("SELECT material, Quantidade FROM tb_material WHERE tb_curativosID = " . (int)$row['tb_curativosID']);
-                $materiaisCurativo = [];
-                while ($m = $matRes->fetch_assoc()) {
-                    $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
-                }
-                $materiaisJson = json_encode($materiaisCurativo);
-                $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
-                $dataProcura = new DateTime($_SESSION['data_procura']);
-                $hoje = new DateTime();
-                $dataFormatada = $dataCriacao->format('d/m/Y');
-                if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
-                    if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
-                        $temEventos = true;
-                        echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+            if (empty($tiposSelecionados) || in_array('Curativo', $tiposSelecionados, true)) {
+                while ($row = $cur->fetch_assoc()) {
+                    $dataCriacao = new DateTime($row['DataCriacao']);
+                    $txt = $row['Resumo_incidente'];
+                    $matRes = $conn->query("SELECT material, Quantidade FROM tb_material WHERE tb_curativosID = " . (int)$row['tb_curativosID']);
+                    $materiaisCurativo = [];
+                    while ($m = $matRes->fetch_assoc()) {
+                        $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
                     }
-                }
-                elseif ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
-                    if ($nome == $_SESSION['ut']) {
-                        $temEventos = true;
-                        echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+                    $materiaisJson = json_encode($materiaisCurativo);
+                    $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
+                    $hoje = new DateTime();
+                    $dataFormatada = $dataCriacao->format('d/m/Y');
+                    if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
+                        if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
+                            $temEventos = true;
+                            echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+                        }
                     }
-                }
-                elseif ($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
-                    if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {
-                        $temEventos = true;
-                        echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+                    elseif ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
+                        if ($nome == $_SESSION['ut']) {
+                            $temEventos = true;
+                            echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+                        }
+                    }
+                    elseif ($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
+                        if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {
+                            $temEventos = true;
+                            echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+                        }
                     }
                 }
             }
-            while ($row = $inf->fetch_assoc()) {
-                $dataCriacao = new DateTime($row['DataCriacao']);
-                $txt = $row['Nome'];
-                $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
-                $dataProcura = new DateTime($_SESSION['data_procura']);
-                $hoje = new DateTime();
-                $dataFormatada = $dataCriacao->format('d/m/Y');
-                if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']=="") {
-                    if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
-                        $temEventos = true;
-                        echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+            if (empty($tiposSelecionados) || in_array('Infantario', $tiposSelecionados, true)) {
+                while ($row = $inf->fetch_assoc()) {
+                    $dataCriacao = new DateTime($row['DataCriacao']);
+                    $txt = $row['Nome'];
+                    $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
+                    $hoje = new DateTime();
+                    $dataFormatada = $dataCriacao->format('d/m/Y');
+                    if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']=="") {
+                        if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
+                            $temEventos = true;
+                            echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                        }
                     }
-                }
-                elseif ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
-                    if ($nome == $_SESSION['ut']) {
-                        $temEventos = true;
-                        echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                    elseif ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
+                        if ($nome == $_SESSION['ut']) {
+                            $temEventos = true;
+                            echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                        }
                     }
-                }
-                elseif ($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
-                    if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {
-                        $temEventos = true;
-                        echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
-                    }
-                }
-            }
-
-            while ($row = $sal->fetch_assoc()) {
-                $dataCriacao = new DateTime($row['DataCriacao']);
-                $txt = $row['Breve_descricao'];
-                $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
-                $dataProcura = new DateTime($_SESSION['data_procura']);
-                $hoje = new DateTime();
-                $dataFormatada = $dataCriacao->format('d/m/Y');
-                if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']=="") {
-                    if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
-                        $temEventos = true;
-                        echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
-                    }
-                }
-                elseif ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
-                    if ($nome == $_SESSION['ut']) {
-                        $temEventos = true;
-                        echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
-                    }
-                }
-                elseif ($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
-                    if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {
-                        $temEventos = true;
-                        echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                    elseif ($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
+                        if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {
+                            $temEventos = true;
+                            echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                        }
                     }
                 }
             }
-        }
-
-        if (!$pesquisaVazia && $_SESSION['cis']=="" && !$temEventos) {
-            echo "<div class='item-historico'>Não existem eventos.</div>";
-        }
+            if (empty($tiposSelecionados) || in_array('Salvamento', $tiposSelecionados, true)) {
+                while ($row = $sal->fetch_assoc()) {
+                    $dataCriacao = new DateTime($row['DataCriacao']);
+                    $txt = $row['Breve_descricao'];
+                    $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
+                    $hoje = new DateTime();
+                    $dataFormatada = $dataCriacao->format('d/m/Y');
+                    if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']=="") {
+                        if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
+                            $temEventos = true;
+                            echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                        }
+                    }
+                    elseif ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
+                        if ($nome == $_SESSION['ut']) {
+                            $temEventos = true;
+                            echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                        }
+                    }
+                    elseif ($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!="") {
+                        if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) {
+                            $temEventos = true;
+                            echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                        }
+                    }
+                }
+            }
+        
         ?>
         <?php }
-        if ($_SESSION['cis']=="Curativo") {
+        if (empty($tiposSelecionados) || in_array('Curativo', $tiposSelecionados, true)) {
             while ($row = $cur->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $txt = $row['Resumo_incidente'];
@@ -576,7 +651,6 @@ function getNomeUtilizador($conn, $utilizadorID) {
                 }
                 $materiaisJson = json_encode($materiaisCurativo);
                 $nome = getNomeUtilizador($conn, $row['UtilizadorID']); 
-                $dataProcura = new DateTime($_SESSION['data_procura']);
                 $hoje = new DateTime();
                 $dataFormatada = $dataCriacao->format('d/m/Y');
                 if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
@@ -607,48 +681,46 @@ function getNomeUtilizador($conn, $utilizadorID) {
                 }             
             }            
         }
-        else if ($_SESSION['cis']=="Infantario"){
+        if (empty($tiposSelecionados) || in_array('Infantario', $tiposSelecionados, true)) {
             while ($row = $inf->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $txt = $row['Nome'];
                 $nome = getNomeUtilizador($conn, $row['UtilizadorID']);
-                $dataProcura = new DateTime($_SESSION['data_procura']); 
                 $hoje = new DateTime();
                 $dataFormatada = $dataCriacao->format('d/m/Y');
                 if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
                     if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
                         $temEventos = true;
                         $diferenca = $data->diff($dataCriacao);
-                        echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                        echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
                     }
                 }
                 else if ($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
                     if ($nome == $_SESSION['ut']){
                         $temEventos = true;
-                        echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                        echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
                     }
                 }
                 else if($dataProcura->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']!=""){
                     if ($nome == $_SESSION['ut'] && $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')){
                         $temEventos = true;
-                        echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                        echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
                     }
                 }
                 else if($dataProcura->format('Y-m-d') == $hoje->format('Y-m-d') && $_SESSION['ut']==""){
                     $temEventos = true;
-                    echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantario</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantario?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                    echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
                 }                
                 else{
                     continue;
                 }                
             }
         }
-        else if ($_SESSION['cis']=="Salvamento"){
+        if (empty($tiposSelecionados) || in_array('Salvamento', $tiposSelecionados, true)) {
             while ($row = $sal->fetch_assoc()) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $txt = $row['Breve_descricao'];
                 $nome = getNomeUtilizador($conn, $row['UtilizadorID']); 
-                $dataProcura = new DateTime($_SESSION['data_procura']);
                 $hoje = new DateTime();
                 $dataFormatada = $dataCriacao->format('d/m/Y');
                 if ($dataCriacao->format('Y-m-d') != $hoje->format('Y-m-d') && $_SESSION['ut']==""){
@@ -681,7 +753,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
         }
 
         if (!$pesquisaVazia && !$temEventos) {
-            echo "<div class='item-historico'>Não existem eventos.</div>";
+            echo "<div class='item-historico-vazio'>Não existem eventos.</div>";
         }
         ?>
     </div>
@@ -703,7 +775,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
         </div>
 
         <div class="campo-registo">
-            <label for="curativo-genero">Genero</label>
+            <label for="curativo-genero">Género</label>
             <select name="genero" id="curativo-genero" required>
                 <option value="M">M</option>
                 <option value="F">F</option>
@@ -771,7 +843,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
 
 <div id="caixai">
     <?php $praias->data_seek(0); ?>
-    <p class="caixa-titulo">Editar infantario</p>
+    <p class="caixa-titulo">Editar infantário</p>
     <form class="caixa-form" method="POST" action="editar.php">
         <input type="hidden" name="acao" value="alterar_infantario">
         <input type="hidden" name="id" id="infantario-id">
@@ -788,11 +860,11 @@ function getNomeUtilizador($conn, $utilizadorID) {
             <input name="nome" id="infantario-nome" type="text" required>
         </div>
         <div class="campo-registo">
-            <label for="infantario-criancas">N de criancas</label>
+            <label for="infantario-criancas">N.º de crianças</label>
             <input name="criancas" id="infantario-criancas" type="number" min="0" required>
         </div>
         <div class="campo-registo">
-            <label for="infantario-educadores">N de Educadores</label>
+            <label for="infantario-educadores">N.º de educadores</label>
             <input name="educadores" id="infantario-educadores" type="number" min="0" required>
         </div>
         <div class="campo-registo">
@@ -838,7 +910,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
             </select>
         </div>            
         <div class="campo-registo">
-            <label for="salvamento-genero">Genero</label>
+            <label for="salvamento-genero">Género</label>
             <select name="genero" id="salvamento-genero" required>
                 <option value="M">M</option>
                 <option value="F">F</option>
@@ -853,7 +925,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
             <input name="hora" id="salvamento-hora" type="time" required>
         </div>
         <div class="campo-registo">
-            <label for="salvamento-descricao">Breve descricao da ocorrencia</label>
+            <label for="salvamento-descricao">Breve descrição da ocorrência</label>
             <input name="descricao" id="salvamento-descricao" type="text" required>
         </div>
         <div class="botoes-caixa">
@@ -1045,16 +1117,20 @@ document.querySelectorAll('.form-procura-data').forEach(function (formulario) {
     const genero = formulario.querySelector('select[name="genero"]');
 
     function atualizarGenero() {
-        const infantarioSelecionado = formulario.querySelector('input[name="cis"]:checked')?.value === 'Infantario';
-        genero.disabled = infantarioSelecionado;
+        const tiposSelecionados = Array.from(formulario.querySelectorAll('input[name="cis[]"]:checked')).map(function (checkbox) {
+            return checkbox.value;
+        });
+        const infantarioSelecionado = tiposSelecionados.includes('Infantario');
+        const soInfantarioSelecionado = tiposSelecionados.length === 1 && infantarioSelecionado;
+        genero.disabled = soInfantarioSelecionado;
 
-        if (infantarioSelecionado) {
+        if (soInfantarioSelecionado) {
             genero.value = '';
         }
     }
 
-    formulario.querySelectorAll('input[name="cis"]').forEach(function (radio) {
-        radio.addEventListener('change', atualizarGenero);
+    formulario.querySelectorAll('input[name="cis[]"]').forEach(function (checkbox) {
+        checkbox.addEventListener('change', atualizarGenero);
     });
 
     atualizarGenero();
