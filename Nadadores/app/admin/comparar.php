@@ -445,35 +445,40 @@ function valorFiltro(array $filtro, string $chave): string {
     <title>Comparar dados</title>
     <?php if ($ehGestor): ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../../css/stylegestores.css">
-    <link rel="stylesheet" href="../../css/styleadmin.css">
+    <link rel="stylesheet" href="../../css/stylegestores.css?v=20261001-12">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261001-12">
     <?php else: ?>
-    <link rel="stylesheet" href="../../css/styleadmin.css">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261001-12">
     <?php endif; ?>
 </head>
 <body>
 <?php if ($ehGestor): ?>
 <nav class="navbar navbar-gestores">
     <div class="container-fluid">
-        <span class="navbar-brand mb-0">Painel Gestor</span>
-        <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
+        <div class="identidade-painel">
+            <img class="logo-painel" src="../../imagens/images.jpg" alt="Logo">
+            <span class="tipo-utilizador tipo-Gestor">Gestor</span>
+        </div>
     </div>
 </nav>
-<div class="layout-gestores admin-layout">
-    <aside class="sidebar-gestores admin-sidebar">
-        <a class="sidebar-link admin-sidebar-link" href="../gestores/main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
-        <a class="sidebar-link admin-sidebar-link" href="../gestores/insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-        <a class="sidebar-link admin-sidebar-link" href="../gestores/insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
-        <a class="sidebar-link admin-sidebar-link" href="../gestores/insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
-        <a class="sidebar-link admin-sidebar-link" href="../gestores/historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
-        <a class="sidebar-link admin-sidebar-link" href="../gestores/gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
-        <a class="sidebar-link admin-sidebar-link" href="../gestores/painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
-        <a class="sidebar-link admin-sidebar-link active" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+<div class="layout-gestores">
+    <aside class="sidebar-gestores">
+        <a class="sidebar-link" href="../gestores/main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
+        <a class="sidebar-link" href="../gestores/insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+        <a class="sidebar-link" href="../gestores/insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
+        <a class="sidebar-link" href="../gestores/insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
+        <a class="sidebar-link" href="../gestores/historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
+        <a class="sidebar-link" href="../gestores/gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
+        <a class="sidebar-link" href="../gestores/painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+        <a class="sidebar-link active" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+        <a class="sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
     </aside>
 <?php else: ?>
 <nav class="admin-topbar">
-    <span class="admin-topbar-brand">Painel Admin</span>
-    <a class="btn-admin" href="../include/logout.php">Sair</a>
+    <div class="identidade-painel">
+        <img class="logo-painel" src="../../imagens/images.jpg" alt="Logo">
+        <span class="tipo-utilizador tipo-Admin">Admin</span>
+    </div>
 </nav>
 <div class="admin-layout">
     <aside class="admin-sidebar">
@@ -487,6 +492,7 @@ function valorFiltro(array $filtro, string $chave): string {
         <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
         <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
         <a class="admin-sidebar-link active" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+        <a class="admin-sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
     </aside>
 <?php endif; ?>
     <main class="<?= $ehGestor ? 'admin-content conteudo-gestores pagina-comparar' : 'admin-content pagina-comparar' ?>">
@@ -879,5 +885,6 @@ function valorFiltro(array $filtro, string $chave): string {
         });
     });
 </script>
+<script src="../../js/mobile-nav.js?v=20261001-9"></script>
 </body>
 </html>

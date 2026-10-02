@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require '../include/db_connect.php';
 include "../include/session.php";
 verificar_tipo(3);
@@ -136,7 +136,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Historico</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../../css/styleadmin.css">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261001-12">
     <style>
         .materiais-lista-grid {
             display: grid;
@@ -329,8 +329,10 @@ function getNomeUtilizador($conn, $utilizadorID) {
 </head>
 <body>
 <nav class="admin-topbar">
-    <span class="admin-topbar-brand">Painel Admin</span>
-    <a class="btn-admin" href="../include/logout.php">Sair</a>
+    <div class="identidade-painel">
+        <img class="logo-painel" src="../../imagens/images.jpg" alt="Logo">
+        <span class="tipo-utilizador tipo-Admin">Admin</span>
+    </div>
 </nav>
 
 <div class="admin-layout">
@@ -345,6 +347,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
         <a class="admin-sidebar-link active" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
         <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
         <a class="admin-sidebar-link" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+        <a class="admin-sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
     </aside>
 
     <main class="admin-content historico-page">
@@ -358,7 +361,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
     <div class="admin-card">
         <?php if ($estilo==1){ ?>
         <div class="historico-toolbar">
-            <h3>Eventos das últimas 24 horas</h3>
+            <h3>Histórico</h3>
             <a href="historico.php?mudar=0" class="btn-vista">Ver tudo</a>
         </div>
         <?php
@@ -410,7 +413,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
         }
 
         if (!$temEventos) {
-            echo "<div class='item-historico-vazio'>Não existem eventos nas últimas 24 horas.</div>";
+            echo "<div class='item-historico-vazio'>Não existem eventos.</div>";
         }
         ?>
         <?php } else if ($estilo==0) {?>
@@ -937,6 +940,7 @@ function getNomeUtilizador($conn, $utilizadorID) {
 
 <script src="../../js/adminscript.js"></script>
 <script src="../../js/script.js"></script>
+<script src="../../js/mobile-nav.js?v=20261001-9"></script>
 <script>
 function toggleQuantidadeEdit(checkbox) {
     const mat_id = checkbox.id.replace('mat_edit_', '');

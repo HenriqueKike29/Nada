@@ -179,12 +179,14 @@ if ($salvamentos) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pesquisa por Praias</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../../css/styleadmin.css">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261001-12">
 </head>
 <body>
     <nav class="admin-topbar">
-        <span class="admin-topbar-brand">Painel Admin</span>
-        <a class="btn-admin" href="../include/logout.php">Sair</a>
+        <div class="identidade-painel">
+            <img class="logo-painel" src="../../imagens/images.jpg" alt="Logo">
+            <span class="tipo-utilizador tipo-Admin">Admin</span>
+        </div>
     </nav>
 
     <div class="admin-layout">
@@ -199,6 +201,7 @@ if ($salvamentos) {
             <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
             <a class="admin-sidebar-link active" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
             <a class="admin-sidebar-link" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+        <a class="admin-sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
         </aside>
 
         <main class="admin-content">
@@ -343,5 +346,6 @@ if ($salvamentos) {
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="../../js/script.js"></script>
+    <script src="../../js/mobile-nav.js?v=20261001-9"></script>
 </body>
 </html>

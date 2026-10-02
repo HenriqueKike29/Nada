@@ -12,12 +12,14 @@ $carg = "";
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestão de Gestores</title>
-    <link rel="stylesheet" href="../../css/styleadmin.css">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261001-12">
 </head>
 <body>
 <nav class="admin-topbar">
-    <span class="admin-topbar-brand">Painel Admin</span>
-    <a class="btn-admin" href="../include/logout.php">Sair</a>
+    <div class="identidade-painel">
+        <img class="logo-painel" src="../../imagens/images.jpg" alt="Logo">
+        <span class="tipo-utilizador tipo-Admin">Admin</span>
+    </div>
 </nav>
 
 <div class="admin-layout">
@@ -32,6 +34,7 @@ $carg = "";
         <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
         <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
         <a class="admin-sidebar-link" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+        <a class="admin-sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
     </aside>
 
     <main class="admin-content">
@@ -88,6 +91,7 @@ $carg = "";
 </div>
 
 <script src="../../js/adminscript.js"></script>
+<script src="../../js/mobile-nav.js?v=20261001-9"></script>
 </body>
 </html>
 

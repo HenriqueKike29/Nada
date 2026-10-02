@@ -100,12 +100,14 @@ foreach ($labelsNadadores as $nome) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard</title>
-    <link rel="stylesheet" href="../../css/styleadmin.css">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261001-12">
 </head>
 <body class="dashboard-page">
 <nav class="admin-topbar">
-    <span class="admin-topbar-brand">Painel Admin</span>
-    <a class="btn-admin" href="../include/logout.php">Sair</a>
+    <div class="identidade-painel">
+        <img class="logo-painel" src="../../imagens/images.jpg" alt="Logo">
+        <span class="tipo-utilizador tipo-Admin">Admin</span>
+    </div>
 </nav>
 
 <div class="admin-layout">
@@ -120,6 +122,7 @@ foreach ($labelsNadadores as $nome) {
         <a class="admin-sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
         <a class="admin-sidebar-link" href="pesquisas.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
         <a class="admin-sidebar-link" href="comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+        <a class="admin-sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
     </aside>
 
     <main class="admin-content">
@@ -198,6 +201,7 @@ foreach ($labelsNadadores as $nome) {
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="../../js/adminscript.js"></script>
+<script src="../../js/mobile-nav.js?v=20261001-9"></script>
 <script>
     const labelsDias = <?= json_encode($labelsDias) ?>;
     const dadosCurativosDias = <?= json_encode($dadosCurativosDias) ?>;
@@ -212,6 +216,23 @@ foreach ($labelsNadadores as $nome) {
     const labelsPraias = <?= json_encode($labelsPraias) ?>;
     const dadosPraias = <?= json_encode($dadosPraias) ?>;
 
+    Chart.defaults.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    Chart.defaults.font.family = 'Manrope, sans-serif';
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = '#607887';
+    Chart.defaults.scale.grid.color = 'rgba(60, 90, 105, 0.10)';
+    Chart.defaults.scale.border.display = false;
+    Chart.defaults.scale.ticks.padding = 8;
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+    Chart.defaults.plugins.legend.labels.pointStyle = 'circle';
+    Chart.defaults.plugins.legend.labels.boxWidth = 8;
+    Chart.defaults.plugins.legend.labels.padding = 18;
+    Chart.defaults.plugins.tooltip.backgroundColor = '#17324d';
+    Chart.defaults.plugins.tooltip.titleFont = { size: 12, weight: '700' };
+    Chart.defaults.plugins.tooltip.bodyFont = { size: 12 };
+    Chart.defaults.plugins.tooltip.padding = 12;
+    Chart.defaults.plugins.tooltip.cornerRadius = 8;
+
     new Chart(document.getElementById('graficoTempo'), {
         type: 'line',
         data: {
@@ -221,24 +242,44 @@ foreach ($labelsNadadores as $nome) {
                     label: 'Curativos',
                     data: dadosCurativosDias,
                     borderColor: '#e63946',
-                    backgroundColor: 'rgba(230,57,70,0.15)',
-                    tension: 0.3,
+                    backgroundColor: 'rgba(230,57,70,0.08)',
+                    borderWidth: 2.5,
+                    pointRadius: 2,
+                    pointHoverRadius: 5,
+                    pointHitRadius: 12,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    tension: 0.35,
                     fill: true
                 },
                 {
                     label: 'Infantarios',
                     data: dadosInfantariosDias,
                     borderColor: '#457b9d',
-                    backgroundColor: 'rgba(69,123,157,0.15)',
-                    tension: 0.3,
+                    backgroundColor: 'rgba(69,123,157,0.08)',
+                    borderDash: [7, 4],
+                    borderWidth: 2.5,
+                    pointRadius: 2,
+                    pointHoverRadius: 5,
+                    pointHitRadius: 12,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    tension: 0.35,
                     fill: true
                 },
                 {
                     label: 'Salvamentos',
                     data: dadosSalvamentosDias,
                     borderColor: '#2a9d8f',
-                    backgroundColor: 'rgba(42,157,143,0.15)',
-                    tension: 0.3,
+                    backgroundColor: 'rgba(42,157,143,0.08)',
+                    borderDash: [2, 3],
+                    borderWidth: 2.5,
+                    pointRadius: 2,
+                    pointHoverRadius: 5,
+                    pointHitRadius: 12,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    tension: 0.35,
                     fill: true
                 }
             ]
@@ -248,7 +289,10 @@ foreach ($labelsNadadores as $nome) {
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
-                legend: { position: 'bottom' }
+                legend: {
+                    position: 'bottom',
+                    labels: { usePointStyle: false, boxWidth: 32 }
+                }
             },
             scales: {
                 x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
@@ -265,17 +309,20 @@ foreach ($labelsNadadores as $nome) {
                 {
                     label: 'Curativos',
                     data: dadosCurativosNadador,
-                    backgroundColor: '#e63946'
+                    backgroundColor: '#e63946',
+                    maxBarThickness: 32
                 },
                 {
                     label: 'Infantarios',
                     data: dadosInfantariosNadador,
-                    backgroundColor: '#457b9d'
+                    backgroundColor: '#457b9d',
+                    maxBarThickness: 32
                 },
                 {
                     label: 'Salvamentos',
                     data: dadosSalvamentosNadador,
-                    backgroundColor: '#2a9d8f'
+                    backgroundColor: '#2a9d8f',
+                    maxBarThickness: 32
                 }
             ]
         },
@@ -299,8 +346,10 @@ foreach ($labelsNadadores as $nome) {
             datasets: [{
                 label: 'Total de Ocorrências',
                 data: dadosPraias,
-                backgroundColor: '#f4a261',
-                borderRadius: 5
+                backgroundColor: ['#177e89', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51'],
+                borderRadius: 6,
+                borderSkipped: false,
+                maxBarThickness: 28
             }]
         },
         options: {

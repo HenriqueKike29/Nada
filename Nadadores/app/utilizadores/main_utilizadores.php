@@ -69,17 +69,17 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../../css/styleutilizadores.css">
+    <link rel="stylesheet" href="../../css/styleutilizadores.css?v=20261001-12">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
     <nav class="navbar navbar-utilizadores">
         <div class="container-fluid">
-            <div class="navbar-utilizadores-esquerda">
-                <span class="navbar-brand mb-0"><?php echo htmlspecialchars($nomeUtilizador); ?></span>
+            <div class="identidade-painel">
+                <img class="logo-painel" src="../../imagens/images.jpg" alt="Logo">
+                <span class="tipo-utilizador tipo-Utilizador">Utilizador</span>
             </div>
-            <a class="btn btn-navbar" href="../include/logout.php">Sair</a>
         </div>
     </nav>
 
@@ -90,6 +90,7 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
             <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a> 
             <a class="sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
+        <a class="sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
         </aside>
 
         <main class="conteudo-utilizadores">
@@ -243,7 +244,7 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
             }
         });
     </script>
-
+    <script src="../../js/mobile-nav.js?v=20261001-9"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
