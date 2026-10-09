@@ -1,0 +1,113 @@
+<?php
+require '../../include/db_connect.php';
+include "../../include/session.php";
+verificar_tipo_dentro(2);
+$nada = $_SESSION['user']['nome'];
+$praias = $conn->query ("SELECT * from praias");
+?>
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Utilizadores</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="../../../css/styleutilizadores.css?v=20261001-12">
+    <link rel="stylesheet" href="../../../css/stylegestores.css?v=20261001-12">
+    <link rel="stylesheet" href="../../../css/testemunhas.css">
+</head>
+<body>
+    <nav class="navbar navbar-gestores">
+        <div class="container-fluid">
+            <div class="identidade-painel">
+                <img class="logo-painel" src="../../../imagens/images.jpg" alt="Logo">
+                <span class="tipo-utilizador tipo-Gestor">Gestor</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="layout-gestores">
+        <aside class="sidebar-gestores">
+            <a class="sidebar-link" href="../main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
+            <a class="sidebar-link" href="inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+            <a class="sidebar-link" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
+            <a class="sidebar-link active" href="inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
+            <a class="sidebar-link" href="../historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
+            <a class="sidebar-link" href="../painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
+            <a class="sidebar-link" href="../../admin/comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
+        <a class="sidebar-link sidebar-logout" href="../../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
+        </aside>
+
+        <main class="conteudo-gestores">
+            <div id= "reg3" >
+            <?php $praias = $conn->query ("SELECT * from praias"); ?>
+            <form method="POST" action="guarda.php" data-testemunhas>
+                <input type="hidden" name="acao" value="registrar_salvamentos">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                <p class="titulo-registo">Registar salvamentos</p>
+                <div id="salvamentos_selecionados" class="formulario-registo">
+                    <div class="campo-registo">
+                        <label for="genero-curativo">Praia</label>
+                        <select name = praia id="genero-curativo" required>
+                            <?php while($row = $praias->fetch_assoc()) { ?>
+                                <option value="<?= (int)$row["PraiaID"] ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>                    
+                    <div class="campo-registo">
+                        <label for="genero-salvamento">Género</label>
+                        <select name = genero id="genero-salvamento" required>
+                            <option value="M">M</option>
+                            <option value="F">F</option>
+                        </select>
+                    </div>
+
+                    <div class="campo-registo">
+                        <label for="idade-salvamento">Idade</label>
+                        <input name = idade id="idade-salvamento" type="number" min="0" max="123" required>
+                    </div>
+
+                    <div class="campo-registo">
+                        <label for="hora-salvamento">Hora</label>
+                        <input name = hora id="hora-salvamento" type="time" required>
+                    </div>
+
+                    <div class="campo-registo campo-completo">
+                        <label for="descricao-salvamento">Breve descrição da ocorrência</label>
+                        <input name = descricao id="descricao-salvamento" type="text" required>
+                    </div>
+
+                    <section class="campo-registo campo-completo testemunhas-bloco" aria-labelledby="testemunhas-titulo">
+                        <div class="testemunhas-cabecalho">
+                            <div>
+                                <h2 id="testemunhas-titulo">Testemunhas</h2>
+                                <p>Adicione o nome e o contacto de quem presenciou a ocorrência.</p>
+                            </div>
+                            <span class="testemunhas-opcional">Opcional</span>
+                        </div>
+                        <div class="testemunhas-lista" data-testemunhas-lista>
+                            <div class="testemunha-linha">
+                                <label class="testemunha-campo">Nome<input type="text" name="testemunha_nome[]" maxlength="255"></label>
+                                <label class="testemunha-campo">Contacto<input type="text" name="testemunha_contacto[]" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" title="O numero deve conter 9 caracteres." autocomplete="tel"></label>
+                                <button class="btn-remover-testemunha" type="button" aria-label="Remover testemunha">Remover</button>
+                            </div>
+                        </div>
+                        <button class="btn-adicionar-testemunha" type="button" data-adicionar-testemunha><span aria-hidden="true">+</span> Adicionar testemunha</button>
+                    </section>
+
+                    <button class="btn-registo" type="submit">Guardar</button>
+                    <?php $flash = obter_flash(); if ($flash): ?>
+                        <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
+                    <?php endif; ?>
+                </div>
+            </form>
+            </div>
+        </main>
+    </div>
+<script src="../../../js/script.js"></script>
+<script src="../../../js/mobile-nav.js?v=20261001-9"></script>
+<script src="../../../js/testemunhas-salvamento.js?v=20261009-2"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+</body>
+</html>
