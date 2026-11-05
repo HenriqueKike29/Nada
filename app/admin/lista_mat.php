@@ -4,6 +4,7 @@ verificar_tipo(3);
 require '../include/db_connect.php';
 $resultado = $conn->query("SELECT * FROM gestores_utilizadores");
 $materiais = $conn->query ("SELECT * from materiais");
+$flash = obter_flash();
 $carg = "";
 ?>
 <!DOCTYPE html>
@@ -12,7 +13,7 @@ $carg = "";
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Materiais</title>
-    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261009-4">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261016-9">
 </head>
 <body>
 <nav class="admin-topbar">
@@ -45,18 +46,28 @@ $carg = "";
         </div>
     </section>
 
+    <?php if ($flash): ?>
+        <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>" role="<?= $flash['tipo'] === 'success' ? 'status' : 'alert' ?>" aria-live="<?= $flash['tipo'] === 'success' ? 'polite' : 'assertive' ?>"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
+    <?php endif; ?>
+
     <section class="admin-columns admin-manage-columns">
         <div>
             <div class="admin-card admin-manage-card">
                 <div class="admin-card-header admin-manage-head">
                     <h2 class="admin-subtitle">Lista de Materiais</h2>
                     <form action="adicionar_mat.php" method="POST" class="admin-inline-form">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') ?>">
                         <input name="nome" type="text" placeholder="Nome do material" required>
                         <button type="submit" class="btn-admin">Adicionar</button>
                     </form>
                 </div>
 
                 <div class="admin-table-wrap admin-manage-table-wrap">
+                    <div class="admin-manage-search">
+                        <label for="pesquisa-materiais">Pesquisar materiais existentes</label>
+                        <input type="search" id="pesquisa-materiais" class="admin-manage-search-input" data-empty-message="Não foram encontrados materiais." placeholder="Escreva o nome de um material" autocomplete="off">
+                        <p class="admin-manage-search-status" role="status" aria-live="polite"></p>
+                    </div>
                     <table class="admin-table admin-list-table admin-list-table-actions admin-manage-table">
                         <tbody>
                             <?php while($row = $materiais->fetch_assoc()) { ?>
@@ -75,7 +86,7 @@ $carg = "";
                                     </form>
                                     <form action="eliminar_mat.php" method="POST" onsubmit="return confirm('Apagar este material?');">
                                         <input type="hidden" name="id" value="<?= htmlspecialchars($row["MateriaisID"]) ?>">
-                                        <button type="submit" class="btn-admin btn-admin-sm">Eliminar</button>
+                                        <button type="submit" class="btn-admin btn-admin-sm btn-eliminar">Eliminar</button>
                                     </form>
                                     </div>
                                 </td>

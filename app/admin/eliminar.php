@@ -3,43 +3,32 @@ require '../include/db_connect.php';
 require '../include/session.php';
 verificar_tipo(3);
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    if (!exigir_token_csrf()) {
+        definir_flash('error', 'O pedido de eliminação expirou. Atualize a página e tente novamente.');
+        header("Location: historico.php");
+        exit;
+    }
+
+    $acoes = [
+        'eliminar_curativo' => 'curativo',
+        'eliminar_infantario' => 'infantario',
+        'eliminar_salvamento' => 'salvamento',
+    ];
     $acao = $_POST['acao'] ?? '';
-    $id = $_POST['id'];
+    $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
 
-    if ($acao == "eliminar_curativo") {
-        $del_materiais = $conn->prepare("DELETE FROM tb_material WHERE tb_curativosID = ?");
-        $del_materiais->bind_param("i", $id);
-        $del_materiais->execute();
-        $del_materiais->close();
-
-        $stmt = $conn->prepare("DELETE FROM tb_curativos WHERE tb_curativosID = ?");
-        $stmt->bind_param("i", $id);
-        $stmt->execute();
-        $stmt->close();
-
-        definir_flash('success', 'Curativo eliminado com sucesso.');
-        header("location:historico.php");
-    }
-
-    if ($acao == "eliminar_infantario") {
-        $stmt = $conn->prepare("DELETE FROM tb_infantarios WHERE InfatarioID = ?");
-        $stmt->bind_param("i", $id);
-        $stmt->execute();
-        $stmt->close();
-
-        definir_flash('success', 'Infantário eliminado com sucesso.');
-        header("location:historico.php");
-    }
-
-    if ($acao == "eliminar_salvamento") {
-        $stmt = $conn->prepare("DELETE FROM tb_salvamentos WHERE SalvamentoID = ?");
-        $stmt->bind_param("i", $id);
-        $stmt->execute();
-        $stmt->close();
-
-        definir_flash('success', 'Salvamento eliminado com sucesso.');
-        header("location:historico.php");
+    if (isset($acoes[$acao]) && $id !== false && $id > 0) {
+        if (eliminarRegistoRecuperavel($conn, $acoes[$acao], $id)) {
+            definir_flash('success', 'Registo eliminado. Pode recuperá-lo durante 3 dias no histórico.');
+        } else {
+            definir_flash('warning', 'O registo não foi encontrado ou já foi eliminado.');
+        }
+    } else {
+        definir_flash('error', 'Não foi possível identificar o registo a eliminar.');
     }
 }
+
+header("Location: historico.php");
+exit;
 ?>

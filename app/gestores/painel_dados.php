@@ -78,7 +78,7 @@ if ($ano = limparFiltro($_GET['c_ano'] ?? null)) {
     $curativoTypes .= "i";
 }
 $whereCurativos = $curativoWhere ? "WHERE " . implode(" AND ", $curativoWhere) : "";
-$curativos = executarConsulta(
+$curativos = executarConsulta( 
     $conn,
     "SELECT p.Nome AS Praia, Genero, Idade, Resumo_incidente, DataCriacao FROM tb_curativos JOIN praias p ON p.PraiaID = tb_curativos.PraiaID {$whereCurativos} ORDER BY DataCriacao DESC, tb_curativosID DESC",
     $curativoParams,
@@ -162,7 +162,7 @@ $salvamentos = executarConsulta(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dados</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../../css/stylegestores.css?v=20261001-12">
+    <link rel="stylesheet" href="../../css/stylegestores.css?v=20261016-3">
 </head>
 <body>
     <nav class="navbar navbar-gestores">
@@ -187,22 +187,35 @@ $salvamentos = executarConsulta(
         <main class="conteudo-gestores painel-dados-page">
             <div class="painel-dados-content">
                 <p class="texto-gestores">Dados</p>
+                <p class="painel-dados-subtitulo">Consulte registos por tipo ou explore a informação das praias.</p>
                 <div class="painel-dados-grid">
                     <a class="painel-link-card" href="pesquisa_curativos.php">
                         <i class="fa-solid fa-kit-medical painel-link-icone"></i>
-                        <span>Curativos</span>
+                        <span class="painel-link-card-texto">
+                            <span>Curativos</span>
+                            <span class="painel-link-card-descricao">Consultar e filtrar registos de assistência.</span>
+                        </span>
                     </a>
                     <a class="painel-link-card" href="pesquisa_infantarios.php">
                         <i class="fa-solid fa-children painel-link-icone"></i>
-                        <span>Infantários</span>
+                        <span class="painel-link-card-texto">
+                            <span>Infantários</span>
+                            <span class="painel-link-card-descricao">Consultar registos e atividades dos infantários.</span>
+                        </span>
                     </a>
                     <a class="painel-link-card" href="pesquisa_salvamentos.php">
                         <i class="fa-solid fa-life-ring painel-link-icone"></i>
-                        <span>Salvamentos</span>
+                        <span class="painel-link-card-texto">
+                            <span>Salvamentos</span>
+                            <span class="painel-link-card-descricao">Consultar e filtrar ocorrências de salvamento.</span>
+                        </span>
                     </a>
                     <a class="painel-link-card" href="pesquisa_praias.php">
                         <i class="fa-solid fa-umbrella-beach painel-link-icone"></i>
-                        <span>Praias</span>
+                        <span class="painel-link-card-texto">
+                            <span>Praias</span>
+                            <span class="painel-link-card-descricao">Consultar informação e registos por praia.</span>
+                        </span>
                     </a>
                 </div>
             </div>

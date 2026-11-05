@@ -6,7 +6,7 @@ require '../include/db_connect.php';
 
 if (isset($_GET['export']) && $_GET['export'] === 'excel') {
     $parametrosExport = filtrar_parametros_url($_GET);
-    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'csv') === 'xls' ? 'xls' : 'csv';
+    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'xls') === 'csv' ? 'csv' : 'xls';
     header('Location: export_praias.php?' . http_build_query($parametrosExport));
     exit;
 }
@@ -179,7 +179,7 @@ if ($salvamentos) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pesquisa por Praias</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261001-12">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261105-5">
 </head>
 <body>
     <nav class="admin-topbar">
@@ -203,28 +203,50 @@ if ($salvamentos) {
         <a class="admin-sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
         </aside>
 
-        <main class="admin-content">
+        <main class="admin-content pagina-pesquisas pesquisa-registos-page">
             <section class="admin-header">
                 <div>
                     <p class="admin-kicker">admin</p>
                     <h1>Dados</h1>
+                    <p class="admin-header-description">Consulte registos por tipo ou explore a informação das praias.</p>
                    
                 </div>
             </section>
 
             <div class="pesquisas-grid pesquisas-grid-simple">
-                <a class="pesquisa-card" href="pesquisa_curativos.php"><i class="fa-solid fa-kit-medical"></i><span>Curativos</span></a>
-                <a class="pesquisa-card" href="pesquisa_infantarios.php"><i class="fa-solid fa-children"></i><span>Infantários</span></a>
-                <a class="pesquisa-card" href="pesquisa_salvamentos.php"><i class="fa-solid fa-life-ring"></i><span>Salvamentos</span></a>
-                <a class="pesquisa-card" href="pesquisa_praias.php"><i class="fa-solid fa-umbrella-beach"></i><span>Praias</span></a>
+                <a class="pesquisa-card" href="pesquisa_curativos.php">
+                    <i class="fa-solid fa-kit-medical"></i>
+                    <span class="pesquisa-card-texto">
+                        <span>Curativos</span>
+                        <span class="pesquisa-card-descricao">Consultar e filtrar registos de assistência.</span>
+                    </span>
+                </a>
+                <a class="pesquisa-card" href="pesquisa_infantarios.php">
+                    <i class="fa-solid fa-children"></i>
+                    <span class="pesquisa-card-texto">
+                        <span>Infantários</span>
+                        <span class="pesquisa-card-descricao">Consultar registos e atividades dos infantários.</span>
+                    </span>
+                </a>
+                <a class="pesquisa-card" href="pesquisa_salvamentos.php">
+                    <i class="fa-solid fa-life-ring"></i>
+                    <span class="pesquisa-card-texto">
+                        <span>Salvamentos</span>
+                        <span class="pesquisa-card-descricao">Consultar e filtrar ocorrências de salvamento.</span>
+                    </span>
+                </a>
+                <a class="pesquisa-card" href="pesquisa_praias.php">
+                    <i class="fa-solid fa-umbrella-beach"></i>
+                    <span class="pesquisa-card-texto">
+                        <span>Praias</span>
+                        <span class="pesquisa-card-descricao">Consultar informação e registos por praia.</span>
+                    </span>
+                </a>
             </div>
 
-            <div class="admin-card mt-4">
-                <div class="admin-card-header">
-                    <div>
-                        <h2 class="admin-subtitle">Praias</h2>
-                        
-                    </div>
+            <div class="admin-card admin-data-card mt-4">
+                <div class="admin-card-header admin-data-head admin-data-praias">
+                    <h2 class="admin-subtitle admin-data-title">Praias</h2>
                 </div>
 
                 <form class="painel-filtro-form" method="get" action="">
@@ -266,21 +288,21 @@ if ($salvamentos) {
                     </select>
 
                     <div class="painel-filtro-acoes">
-                        <button class="btn-admin" type="submit">Pesquisar</button>
-                        <a class="btn-admin" href="pesquisa_praias.php">Limpar</a>
-                        <button class="btn-admin btn-exportar" type="submit" name="export" value="excel">
-                            <i class="fa-solid fa-download me-2"></i>Exportar Excel
+                        <button class="btn-filtro" type="submit">Pesquisar</button>
+                        <a class="btn-filtro btn-filtro-limpar" href="pesquisa_praias.php">Limpar</a>
+                        <button class="btn-filtro btn-exportar" type="submit" name="export" value="excel">
+                            <i class="fa-solid fa-download me-2"></i><span class="texto-exportacao">Exportar Excel (XLS)</span>
                         </button>
-                        <select class="btn-admin formato-exportacao" name="formato_exportacao" aria-label="Formato da exportação">
+                        <select class="btn-filtro formato-exportacao" name="formato_exportacao" aria-label="Formato da exportação">
+                            <option value="xls" selected>Excel (XLS)</option>
                             <option value="csv">CSV</option>
-                            <option value="xls">XLS</option>
                         </select>
                     </div>
                 </form>
 
                 <div class="admin-table-wrap painel-dados-tabela-wrapper">
                     <div class="tabela-scroll">
-                        <table class="admin-table">
+                        <table class="admin-table painel-dados-table painel-praias-table">
                             <thead>
                                 <tr>
                                     <th>Praia</th>
@@ -346,5 +368,6 @@ if ($salvamentos) {
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="../../js/script.js"></script>
     <script src="../../js/mobile-nav.js?v=20261001-9"></script>
+    <script src="../../js/export-format-label.js?v=20261029-2"></script>
 </body>
 </html>

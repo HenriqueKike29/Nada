@@ -2,6 +2,7 @@
 require '../../include/db_connect.php';
 require '../../include/session.php';
 require_once __DIR__ . '/../../include/testemunhas_salvamentos.php';
+require_once __DIR__ . '/../../include/praias.php';
 verificar_tipo(3);
 $utilizadorID = $_SESSION['user']['id'];
 if ($utilizadorID == 0) {
@@ -17,6 +18,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $acao = limpar_texto($_POST['acao'] ?? '');
     $praiaRecebida = $_POST['praia'] ?? '';
     $praiaId = is_string($praiaRecebida) && ctype_digit($praiaRecebida) ? (int)$praiaRecebida : 0;
+    $paginasRegisto = [
+        'registrar_curativos' => 'inserir_curativos.php',
+        'registrar_infantarios' => 'inserir_infantarios.php',
+        'registrar_salvamentos' => 'inserir_salvamentos.php'
+    ];
+    if (isset($paginasRegisto[$acao]) && $praiaId > 0 && !praiaEstaAtiva($conn, $praiaId)) {
+        definir_flash('error', 'A praia escolhida está inativa. Selecione uma praia ativa.');
+        header('Location: ' . $paginasRegisto[$acao]);
+        exit;
+    }
 
     if ($acao == "registrar_curativos") {
         $genero = validar_genero($_POST['genero'] ?? '');
@@ -24,8 +35,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $idade = validar_idade($_POST['idade'] ?? null, 0, 123);
         $resumo = limpar_texto($_POST['resumo'] ?? '');
 
-        if ($praiaId <= 0 || $genero === '' || $hora === '' || $idade === null || $resumo === '') {
-            definir_flash('error', 'Dados inválidos para registar o curativo. Verifica os campos antes de guardar.');
+        if ($praiaId <= 0 || $genero === '' || $hora === '' || $idade === null || $resumo === '' || !texto_dentro_limite($resumo, 225)) {
+            definir_flash('error', 'Dados inválidos para registar o curativo. O resumo deve ter no máximo 225 caracteres.');
             header("location:inserir_curativos.php");
             exit;
         }
@@ -139,8 +150,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $descricao = limpar_texto($_POST['descricao'] ?? '');
         $testemunhas = lerTestemunhasSalvamento($_POST, $erroTestemunhas);
 
-        if ($testemunhas === null || $praiaId <= 0 || $genero === '' || $idade === null || $hora === '' || $descricao === '') {
-            definir_flash('error', $erroTestemunhas ?? 'Dados inválidos para registar o salvamento. Verifica a informação antes de guardar.');
+        if ($testemunhas === null || $praiaId <= 0 || $genero === '' || $idade === null || $hora === '' || $descricao === '' || !texto_dentro_limite($descricao, 225)) {
+            definir_flash('error', $erroTestemunhas ?? 'Dados inválidos para registar o salvamento. A descrição deve ter no máximo 225 caracteres.');
             header("location:inserir_salvamentos.php");
             exit;
         }

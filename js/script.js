@@ -1,5 +1,59 @@
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('textarea[data-auto-resize]').forEach(function (textarea) {
+        const ajustarAltura = function () {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        };
+
+        const limite = textarea.maxLength;
+        if (limite > 0) {
+            const contador = document.createElement('small');
+            contador.className = 'contador-caracteres';
+            contador.id = textarea.id + '-contador';
+            textarea.insertAdjacentElement('afterend', contador);
+
+            const descricoes = (textarea.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+            descricoes.push(contador.id);
+            textarea.setAttribute('aria-describedby', descricoes.join(' '));
+
+            const atualizarContador = function () {
+                contador.textContent = Array.from(textarea.value).length + '/' + limite + ' caracteres';
+            };
+
+            textarea.addEventListener('input', atualizarContador);
+            atualizarContador();
+        }
+
+        textarea.addEventListener('input', ajustarAltura);
+        ajustarAltura();
+    });
+
     document.querySelectorAll('form').forEach(function (form) {
+        if (form.hasAttribute('data-submit-feedback')) {
+            form.addEventListener('submit', function (event) {
+                if (form.dataset.feedbackSubmitting === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+
+                form.dataset.feedbackSubmitting = 'true';
+                form.setAttribute('aria-busy', 'true');
+                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (button) {
+                    if (button.disabled) {
+                        return;
+                    }
+
+                    button.dataset.originalLabel = button instanceof HTMLButtonElement ? button.textContent : button.value;
+                    button.disabled = true;
+                    if (button instanceof HTMLButtonElement) {
+                        button.textContent = form.dataset.submittingLabel || 'A guardar...';
+                    } else {
+                        button.value = form.dataset.submittingLabel || 'A guardar...';
+                    }
+                });
+            });
+        }
+
         if (form.dataset.confirmBound === 'true') {
             return;
         }
@@ -23,6 +77,26 @@ document.addEventListener('DOMContentLoaded', function () {
                 event.preventDefault();
                 return false;
             }
+        });
+    });
+});
+
+window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-submit-feedback]').forEach(function (form) {
+        form.dataset.feedbackSubmitting = 'false';
+        form.removeAttribute('aria-busy');
+        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (button) {
+            if (!Object.prototype.hasOwnProperty.call(button.dataset, 'originalLabel')) {
+                return;
+            }
+
+            button.disabled = false;
+            if (button instanceof HTMLButtonElement) {
+                button.textContent = button.dataset.originalLabel;
+            } else {
+                button.value = button.dataset.originalLabel;
+            }
+            delete button.dataset.originalLabel;
         });
     });
 });
@@ -52,6 +126,8 @@ const salvamentoGenero = document.getElementById("salvamento-genero")
 const salvamentoIdade = document.getElementById("salvamento-idade")
 const salvamentoHora = document.getElementById("salvamento-hora")
 const salvamentoDescricao = document.getElementById("salvamento-descricao")
+const testemunhasEdicaoLista = document.getElementById("testemunhas-edicao-lista")
+const adicionarTestemunhaEdicao = document.getElementById("adicionar-testemunha-edicao")
 const curativoPraia = document.getElementById("praia-curativo")
 const infantarioPraia = document.getElementById("praia-infantario")
 const salvamentoPraia = document.getElementById("praia-salvamento")
@@ -66,6 +142,53 @@ const butao_material = document.getElementById("butao_material")
 
 let lista_material = []
 let lista_quantidade = []
+
+function criarTestemunhaEdicao(testemunha = {}) {
+    const linha = document.createElement("div")
+    linha.className = "testemunha-linha"
+
+    const nomeLabel = document.createElement("label")
+    nomeLabel.className = "testemunha-campo"
+    nomeLabel.append("Nome")
+    const nomeInput = document.createElement("input")
+    nomeInput.type = "text"
+    nomeInput.name = "testemunha_nome[]"
+    nomeInput.maxLength = 255
+    nomeInput.value = testemunha.nome || ""
+    nomeLabel.appendChild(nomeInput)
+
+    const contactoLabel = document.createElement("label")
+    contactoLabel.className = "testemunha-campo"
+    contactoLabel.append("Contacto")
+    const contactoInput = document.createElement("input")
+    contactoInput.type = "text"
+    contactoInput.name = "testemunha_contacto[]"
+    contactoInput.inputMode = "numeric"
+    contactoInput.pattern = "[0-9]{9}"
+    contactoInput.minLength = 9
+    contactoInput.maxLength = 9
+    contactoInput.title = "O número deve conter 9 caracteres."
+    contactoInput.value = testemunha.contacto || ""
+    contactoLabel.appendChild(contactoInput)
+
+    const remover = document.createElement("button")
+    remover.className = "btn-remover-testemunha"
+    remover.type = "button"
+    remover.textContent = "Remover"
+    remover.setAttribute("aria-label", "Remover testemunha")
+
+    linha.append(nomeLabel, contactoLabel, remover)
+    testemunhasEdicaoLista.appendChild(linha)
+}
+
+if (adicionarTestemunhaEdicao && testemunhasEdicaoLista) {
+    adicionarTestemunhaEdicao.addEventListener("click", () => criarTestemunhaEdicao())
+    testemunhasEdicaoLista.addEventListener("click", (evento) => {
+        if (evento.target.closest(".btn-remover-testemunha")) {
+            evento.target.closest(".testemunha-linha").remove()
+        }
+    })
+}
 
 let cont=0;
 function listas() {
@@ -331,12 +454,29 @@ function selecionacaixa1(id, praia, genero, idade, resumo, materiaisJson, hora) 
 }
 function selecionacaixa3(id, praia, genero, idade, hora, descricao){
     if (!cs) return
+    const formularioSalvamento = salvamentoId ? salvamentoId.closest("form") : null
+    if (formularioSalvamento && !formularioSalvamento.querySelector('[name="testemunhas_enviadas"]')) {
+        const marcadorTestemunhas = document.createElement("input")
+        marcadorTestemunhas.type = "hidden"
+        marcadorTestemunhas.name = "testemunhas_enviadas"
+        marcadorTestemunhas.value = "1"
+        formularioSalvamento.appendChild(marcadorTestemunhas)
+    }
     if (salvamentoId) salvamentoId.value = id || ""
     if (salvamentoPraia) salvamentoPraia.value = praia || "Bahia"
     if (salvamentoGenero) salvamentoGenero.value = genero || "M"
     if (salvamentoIdade) salvamentoIdade.value = idade || ""
     if (salvamentoHora) salvamentoHora.value = hora || ""
     if (salvamentoDescricao) salvamentoDescricao.value = descricao || ""
+    if (testemunhasEdicaoLista) {
+        testemunhasEdicaoLista.replaceChildren()
+        const testemunhas = (window.testemunhasSalvamentos || {})[id] || []
+        if (testemunhas.length) {
+            testemunhas.forEach(criarTestemunhaEdicao)
+        } else {
+            criarTestemunhaEdicao()
+        }
+    }
     cc.style.display = "none"
     ci.style.display = "none"
     cs.style.display = "block"

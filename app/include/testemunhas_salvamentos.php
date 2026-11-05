@@ -10,6 +10,7 @@ function lerTestemunhasSalvamento(array $dados, ?string &$erro): ?array
     }
 
     $testemunhas = [];
+    $paresTestemunhas = [];
     foreach ($nomes as $indice => $nomeRecebido) {
         $contactoRecebido = $contactos[$indice] ?? null;
         if (!is_string($nomeRecebido) || !is_string($contactoRecebido)) {
@@ -28,7 +29,7 @@ function lerTestemunhasSalvamento(array $dados, ?string &$erro): ?array
             return null;
         }
         if (!preg_match('/^[0-9]{9}$/D', $contacto)) {
-            $erro = 'O numero deve conter 9 caracteres.';
+            $erro = 'O número deve conter 9 caracteres.';
             return null;
         }
 
@@ -37,6 +38,21 @@ function lerTestemunhasSalvamento(array $dados, ?string &$erro): ?array
             $erro = 'O nome da testemunha não pode exceder 255 caracteres.';
             return null;
         }
+
+        $nomeNormalizado = preg_replace('/\s+/u', ' ', $nome);
+        if ($nomeNormalizado === null) {
+            $erro = 'Os dados das testemunhas são inválidos.';
+            return null;
+        }
+        $nomeNormalizado = function_exists('mb_strtolower')
+            ? mb_strtolower($nomeNormalizado, 'UTF-8')
+            : strtolower($nomeNormalizado);
+        $chaveTestemunha = $nomeNormalizado . "\0" . $contacto;
+        if (isset($paresTestemunhas[$chaveTestemunha])) {
+            $erro = 'A mesma testemunha não pode ser adicionada mais do que uma vez no mesmo salvamento.';
+            return null;
+        }
+        $paresTestemunhas[$chaveTestemunha] = true;
 
         $testemunhas[] = ['nome' => $nome, 'contacto' => $contacto];
     }
@@ -67,4 +83,51 @@ function guardarTestemunhasSalvamento(mysqli $conn, int $salvamentoID, array $te
 
     $stmt->close();
     return true;
+}
+
+function carregarTestemunhasPorSalvamento(mysqli $conn, ?int $utilizadorID = null): array
+{
+    if ($utilizadorID === null) {
+        $result = $conn->query(
+            'SELECT testemunhas.SalvamentoID, testemunhas.Nome, testemunhas.Contacto
+             FROM tb_salvamento_testemunhas AS testemunhas
+             INNER JOIN tb_salvamentos AS salvamentos ON salvamentos.SalvamentoID = testemunhas.SalvamentoID
+             ORDER BY testemunhas.SalvamentoID, testemunhas.TestemunhaID'
+        );
+    } else {
+        $stmt = $conn->prepare(
+            'SELECT testemunhas.SalvamentoID, testemunhas.Nome, testemunhas.Contacto
+             FROM tb_salvamento_testemunhas AS testemunhas
+             INNER JOIN tb_salvamentos AS salvamentos ON salvamentos.SalvamentoID = testemunhas.SalvamentoID
+             WHERE salvamentos.UtilizadorID = ?
+             ORDER BY testemunhas.SalvamentoID, testemunhas.TestemunhaID'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('Não foi possível carregar as testemunhas dos salvamentos.');
+        }
+        $stmt->bind_param('i', $utilizadorID);
+        if (!$stmt->execute()) {
+            $stmt->close();
+            throw new RuntimeException('Não foi possível carregar as testemunhas dos salvamentos.');
+        }
+        $result = $stmt->get_result();
+    }
+
+    if (!$result) {
+        throw new RuntimeException('Não foi possível carregar as testemunhas dos salvamentos.');
+    }
+
+    $testemunhasPorSalvamento = [];
+    while ($row = $result->fetch_assoc()) {
+        $testemunhasPorSalvamento[(int)$row['SalvamentoID']][] = [
+            'nome' => $row['Nome'],
+            'contacto' => $row['Contacto']
+        ];
+    }
+
+    if (isset($stmt)) {
+        $stmt->close();
+    }
+
+    return $testemunhasPorSalvamento;
 }

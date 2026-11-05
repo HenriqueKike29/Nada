@@ -3,7 +3,8 @@ require '../../include/db_connect.php';
 include "../../include/session.php";
 verificar_tipo_dentro(1);
 $nomeUtilizador = $_SESSION['user']['nome'];
-$praias = $conn->query("SELECT * from praias");
+$praias = $conn->query("SELECT PraiaID, Nome from praias WHERE Activa = 1 ORDER BY Nome");
+$dadosFormulario = obter_formulario_antigo('registrar_infantarios');
 ?>
 
 <!DOCTYPE html>
@@ -11,10 +12,10 @@ $praias = $conn->query("SELECT * from praias");
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Utilizadores</title>
+    <title>Registar infantários</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../../../css/styleutilizadores.css?v=20261001-12">
+    <link rel="stylesheet" href="../../../css/styleutilizadores.css?v=20261029-1">
 </head>
 <body>
     <nav class="navbar navbar-utilizadores">
@@ -44,44 +45,45 @@ $praias = $conn->query("SELECT * from praias");
                 <p class="titulo-registo">Registar infantários</p>
                 <div id="infantarios_selecionados" class="formulario-registo">
                     <div class="campo-registo">
-                        <label for="genero-curativo">Praia</label>
-                        <select name="praia" id="genero-curativo" required>
+                        <label for="praia-infantario">Praia</label>
+                        <select name="praia" id="praia-infantario" required>
+                            <option value="" disabled<?= ($dadosFormulario['praia'] ?? '') === '' ? ' selected' : '' ?>>Selecione uma praia</option>
                             <?php while ($row = $praias->fetch_assoc()) { ?>
-                                <option value="<?= (int)$row["PraiaID"] ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                                <option value="<?= (int)$row["PraiaID"] ?>"<?= opcao_formulario_selecionada($dadosFormulario, 'praia', $row["PraiaID"]) ?>><?= htmlspecialchars($row["Nome"]) ?></option>
                             <?php } ?>
                         </select>
                     </div>
                     <div class="campo-registo">
                         <label for="nome-infantario">Nome do infantário</label>
-                        <input name="nome" id="nome-infantario" type="text" required>
+                        <input name="nome" id="nome-infantario" type="text" value="<?= valor_formulario($dadosFormulario, 'nome') ?>" required>
                     </div>
                     <div class="campo-registo">
                         <label for="criancas-infantario">N.º de crianças</label>
-                        <input name="criancas" id="criancas-infantario" type="number" min="0" required>
+                        <input name="criancas" id="criancas-infantario" type="number" min="0" value="<?= valor_formulario($dadosFormulario, 'criancas') ?>" required>
                     </div>
                     <div class="campo-registo">
                         <label for="educadores-infantario">N.º de educadores</label>
-                        <input name="educadores" id="educadores-infantario" type="number" min="0" required>
+                        <input name="educadores" id="educadores-infantario" type="number" min="0" value="<?= valor_formulario($dadosFormulario, 'educadores') ?>" required>
                     </div>
                     <div class="campo-registo">
                         <label for="frequencia-infantario">Frequência</label>
                         <select name="frequencia" id="frequencia-infantario" required>
-                            <option value="Diariamente">Diariamente</option>
-                            <option value="A cada 2 dias">A cada 2 dias</option>
-                            <option value="A cada 3 dias">A cada 3 dias</option>
-                            <option value="A cada 5 dias">A cada 5 dias</option>
-                            <option value="semanal">A cada semana</option>
-                            <option value="A cada 2 semanas">A cada 2 semanas</option>
-                            <option value="Mensalmente">Mensalmente</option>
+                            <option value="Diariamente"<?= opcao_formulario_selecionada($dadosFormulario, 'frequencia', 'Diariamente') ?>>Diariamente</option>
+                            <option value="A cada 2 dias"<?= opcao_formulario_selecionada($dadosFormulario, 'frequencia', 'A cada 2 dias') ?>>A cada 2 dias</option>
+                            <option value="A cada 3 dias"<?= opcao_formulario_selecionada($dadosFormulario, 'frequencia', 'A cada 3 dias') ?>>A cada 3 dias</option>
+                            <option value="A cada 5 dias"<?= opcao_formulario_selecionada($dadosFormulario, 'frequencia', 'A cada 5 dias') ?>>A cada 5 dias</option>
+                            <option value="semanal"<?= opcao_formulario_selecionada($dadosFormulario, 'frequencia', 'semanal') ?>>A cada semana</option>
+                            <option value="A cada 2 semanas"<?= opcao_formulario_selecionada($dadosFormulario, 'frequencia', 'A cada 2 semanas') ?>>A cada 2 semanas</option>
+                            <option value="Mensalmente"<?= opcao_formulario_selecionada($dadosFormulario, 'frequencia', 'Mensalmente') ?>>Mensalmente</option>
                         </select>
                     </div>
                     <div class="campo-registo">
                         <label for="periodo-infantario">Período</label>
                         <select name="periodo" id="periodo-infantario" required>
-                            <option value="Manhã">Manhã</option>
-                            <option value="Tarde">Tarde</option>
-                            <option value="Final da tarde">Final da tarde</option>
-                            <option value="Dia todo">Dia todo</option>
+                            <option value="Manhã"<?= opcao_formulario_selecionada($dadosFormulario, 'periodo', 'Manhã') ?>>Manhã</option>
+                            <option value="Tarde"<?= opcao_formulario_selecionada($dadosFormulario, 'periodo', 'Tarde') ?>>Tarde</option>
+                            <option value="Final da tarde"<?= opcao_formulario_selecionada($dadosFormulario, 'periodo', 'Final da tarde') ?>>Final da tarde</option>
+                            <option value="Dia todo"<?= opcao_formulario_selecionada($dadosFormulario, 'periodo', 'Dia todo') ?>>Dia todo</option>
                         </select>
                     </div>
                     <button class="btn-registo" type="submit">Guardar</button>
@@ -93,8 +95,9 @@ $praias = $conn->query("SELECT * from praias");
             </div>
         </main>
     </div>
-    <script src="../../../js/script.js"></script>
+    <script src="../../../js/script.js?v=20261015-2"></script>
     <script src="../../../js/mobile-nav.js?v=20261001-9"></script>
+    <script src="../../../js/validacao-formulario.js?v=20261029-1"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 </body>
 </html>

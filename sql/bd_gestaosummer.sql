@@ -15,7 +15,8 @@ create table gestores_utilizadores (
 
 create table praias (
     PraiaID int auto_increment primary key,
-    Nome varchar(225) not null unique
+    Nome varchar(225) not null unique,
+    Activa tinyint(1) not null default 1
 );
 
 create table tb_curativos (
@@ -110,6 +111,16 @@ create table tb_material (
         on update cascade on delete cascade
 );
 
+create table tb_registos_eliminados (
+    RegistoEliminadoID bigint unsigned not null auto_increment primary key,
+    Tipo varchar(20) not null,
+    UtilizadorID int default null,
+    DadosJSON longtext not null,
+    EliminadoEm datetime not null default current_timestamp,
+    index idx_registos_eliminados_expiracao (EliminadoEm),
+    index idx_registos_eliminados_utilizador (UtilizadorID, EliminadoEm)
+) engine=InnoDB default charset=utf8mb4;
+
 DELIMITER $$
 
 CREATE TRIGGER trg_imagem_default_gestor
@@ -123,10 +134,10 @@ END$$
 DELIMITER ;
 
 INSERT INTO gestores_utilizadores (Nome, Pass, Cargo) VALUES
-('Ricardo', '123', 2),
-('Jorge', '123', 2),
-('Kike', '123', 1),
-('Paulo', '123', 1);
+('Ricardo', '$2y$10$YYGkuUTC3gfWNyvYVXAKE.w0XFead/G0bru83caRRkIfn2uFBzoOm', 2),
+('Jorge', '$2y$10$YYGkuUTC3gfWNyvYVXAKE.w0XFead/G0bru83caRRkIfn2uFBzoOm', 2),
+('Kike', '$2y$10$YYGkuUTC3gfWNyvYVXAKE.w0XFead/G0bru83caRRkIfn2uFBzoOm', 1),
+('Paulo', '$2y$10$YYGkuUTC3gfWNyvYVXAKE.w0XFead/G0bru83caRRkIfn2uFBzoOm', 1);
 
 INSERT INTO adminteste (Nome, Pass) VALUES
-('admin', '321');
+('admin', '$2y$10$aKv45vYsw/qBLx2d4ItaCegG5hdDO3JbApr16fNKqUkRb89ZMVuD.');

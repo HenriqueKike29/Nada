@@ -56,7 +56,7 @@
     box-shadow: 0 3px 10px rgba(34, 87, 122, .04);
 }
 
-.testemunha-campo {
+.testemunhas-lista .testemunha-campo {
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -127,6 +127,7 @@
 }
 
 .btn-remover-testemunha {
+    min-height: 44px;
     color: #a34444;
     background: #fffafa;
     border: 1px solid #f0d6d6;

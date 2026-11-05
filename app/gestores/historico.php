@@ -2,10 +2,14 @@
 require '../include/db_connect.php';
 include "../include/session.php";
 verificar_tipo(2);
+require_once __DIR__ . '/../include/testemunhas_salvamentos.php';
 $nada = $_SESSION['user']['nome'];
 
 if (isset($_GET['mudar'])) {
     $_SESSION['estilo'] = (int)$_GET['mudar'];
+    if ($_SESSION['estilo'] === 0) {
+        unset($_SESSION['data_procura'], $_SESSION['dia'], $_SESSION['ut'], $_SESSION['cis'], $_SESSION['praia'], $_SESSION['genero'], $_SESSION['ano'], $_SESSION['mes']);
+    }
     header("location: historico.php");
     exit();
 }
@@ -80,6 +84,7 @@ $whereSalvamentos = $condicoesSalvamentos ? ' WHERE ' . implode(' AND ', $condic
 $cur = $conn->query("SELECT tb_curativos.*, tb_curativos.PraiaID AS Praia FROM tb_curativos{$whereCurativos}");
 $inf = $conn->query("SELECT tb_infantarios.*, tb_infantarios.PraiaID AS Praia FROM tb_infantarios{$whereInfantarios}");
 $sal = $conn->query("SELECT tb_salvamentos.*, tb_salvamentos.PraiaID AS Praia, testemunhas.Testemunhas FROM tb_salvamentos LEFT JOIN (SELECT SalvamentoID, GROUP_CONCAT(CONCAT(Nome, ' (', Contacto, ')') SEPARATOR ', ') AS Testemunhas FROM tb_salvamento_testemunhas GROUP BY SalvamentoID) AS testemunhas ON testemunhas.SalvamentoID = tb_salvamentos.SalvamentoID{$whereSalvamentos}");
+$testemunhasSalvamentosEdicao = carregarTestemunhasPorSalvamento($conn);
 $temEventos = false;
 $mensagemVaziaExibida = false;
 $praias = $conn->query("SELECT * FROM praias");
@@ -196,7 +201,8 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
     <title>Histórico</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../../css/stylegestores.css?v=20261008-7">
+    <link rel="stylesheet" href="../../css/stylegestores.css?v=20261016-11">
+    <link rel="stylesheet" href="../../css/testemunhas.css?v=20261016-1">
     <style>
         .materiais-lista-grid {
             display: grid;
@@ -508,7 +514,17 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         </aside>
 
         <main class="conteudo-gestores historico-page">
-        <p class="texto-gestores">Histórico</p>
+        <section class="gestores-historico-header">
+            <div>
+                <p class="gestores-historico-kicker">gestores</p>
+                <h1>Histórico</h1>
+            </div>
+        </section>
+        <?php $flash = obter_flash(); if ($flash): ?>
+            <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>" role="<?= $flash['tipo'] === 'success' ? 'status' : 'alert' ?>" aria-live="<?= $flash['tipo'] === 'success' ? 'polite' : 'assertive' ?>"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
+        <?php endif; ?>
+        <p class="gestores-historico-recycle"><a class="btn-vista historico-eliminados-link" href="eliminados.php"><i class="fa-solid fa-trash-can me-1" aria-hidden="true"></i> Ver registos eliminados</a></p>
+        <div class="gestores-historico-card">
         <?php if ($estilo==1){ ?>
         <div class="historico-toolbar">
             <h3>Histórico</h3>
@@ -531,7 +547,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
                 $horasRestantes = $diferenca->h +1;
-                echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+                echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Editar</button></span></div>";
             }
         }
         while ($row = $inf->fetch_assoc()) {
@@ -544,7 +560,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
                 $horasRestantes = $diferenca->h +1;
-                echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Editar</button></span></div>";
             }
         }
 
@@ -558,7 +574,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
                 $horasRestantes = $diferenca->h +1;
-                echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Editar</button></span></div>";
             }
         }
 
@@ -627,7 +643,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
-            echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+            echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Editar</button></span></div>";
         }
 
         while ($row = $inf->fetch_assoc()) {
@@ -637,7 +653,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
-            echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+            echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Editar</button></span></div>";
         }
 
         while ($row = $sal->fetch_assoc()) {
@@ -647,7 +663,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             $temEventos = true;
             $diferenca = $data->diff($dataCriacao);
             $dataFormatada = $dataCriacao->format('d/m/Y');
-            echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+            echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Editar</button></span></div>";
         }
 
         ?>
@@ -719,7 +735,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $dataFormatada = $dataCriacao->format('d/m/Y');
                 if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
                     $temEventos = true;
-                    echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+                    echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Editar</button></span></div>";
                 }
             }
             while ($row = $inf->fetch_assoc()) {
@@ -729,7 +745,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $dataFormatada = $dataCriacao->format('d/m/Y');
                 if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
                     $temEventos = true;
-                    echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                    echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Editar</button></span></div>";
                 }
             }
             while ($row = $sal->fetch_assoc()) {
@@ -739,7 +755,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $dataFormatada = $dataCriacao->format('d/m/Y');
                 if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
                     $temEventos = true;
-                    echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                    echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Editar</button></span></div>";
                 }
             }
         } if (in_array('Curativo', $tiposSelecionados, true) || empty($tiposSelecionados)) {
@@ -756,7 +772,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $dataFormatada = $dataCriacao->format('d/m/Y');
                 if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
                     $temEventos = true;
-                    echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Alterar</button></span></div>";
+                    echo "<div class='item-historico item-historico-curativo'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Curativo</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID']) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa1('" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "','" . htmlspecialchars($row['Praia'], ENT_QUOTES) . "','" . htmlspecialchars($row['Genero'], ENT_QUOTES) . "','" . htmlspecialchars($row['Idade'], ENT_QUOTES) . "','" . htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES) . "','" . htmlspecialchars($materiaisJson, ENT_QUOTES) . "','" . htmlspecialchars($row['Hora'], ENT_QUOTES) . "')\">Editar</button></span></div>";
                 }
             }
         } if (in_array('Infantario', $tiposSelecionados, true) || empty($tiposSelecionados)) {
@@ -767,7 +783,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $dataFormatada = $dataCriacao->format('d/m/Y');
                 if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
                     $temEventos = true;
-                    echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                    echo "<div class='item-historico item-historico-infantario'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Infantário</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID']) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Editar</button></span></div>";
                 }
             }
         } if (in_array('Salvamento', $tiposSelecionados, true) || empty($tiposSelecionados)) {
@@ -778,7 +794,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $dataFormatada = $dataCriacao->format('d/m/Y');
                 if (($dataPesquisa === '' || $dataCriacao->format('Y-m-d') == $dataProcura->format('Y-m-d')) && ($utilizadorPesquisa === '' || $nome === $utilizadorPesquisa)) {
                     $temEventos = true;
-                    echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento?');\"><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Alterar</button></span></div>";
+                    echo "<div class='item-historico item-historico-salvamento'><span class='item-historico-corpo'><strong class='item-historico-tipo'>Salvamento</strong><span class='item-historico-campo item-historico-utilizador'><span class='campo-label'>Utilizador</span><span class='campo-valor'>" . htmlspecialchars($nome) . "</span></span></span><span class='item-historico-acoes'><span class='item-historico-badge'>{$dataFormatada}</span><form action='eliminar.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID']) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Editar</button></span></div>";
                 }
             }
         }
@@ -789,12 +805,13 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         }
         ?>
         <?php } ?>
+        </div>
         </main>
 </div>
 
 <div id="caixac">
     <p class="caixa-titulo">Editar curativo</p>
-    <form class="caixa-form" method="POST" action="editar.php">
+    <form class="caixa-form" method="POST" action="editar.php" data-submit-feedback>
         <input type="hidden" name="acao" value="alterar_curativo">
         <input type="hidden" name="id" id="curativo-id">
         <div class="campo-registo">
@@ -823,7 +840,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         </div>
         <div class="campo-registo">
             <label for="curativo-resumo">Resumo do incidente</label>
-            <input name="resumo" id="curativo-resumo" type="text" required>
+            <input name="resumo" id="curativo-resumo" type="text" maxlength="225" required>
         </div>
         <input type="hidden" name="lista_materiais_json" id="lista_materiais_json_edit" value="[]">
         <input type="hidden" name="lista_quantidades_json" id="lista_quantidades_json_edit" value="[]">
@@ -876,7 +893,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
 <div id="caixai">
     <?php $praias->data_seek(0); ?>
     <p class="caixa-titulo">Editar infantário</p>
-    <form class="caixa-form" method="POST" action="editar.php">
+    <form class="caixa-form" method="POST" action="editar.php" data-submit-feedback>
         <input type="hidden" name="acao" value="alterar_infantario">
         <input type="hidden" name="id" id="infantario-id">
         <div class="campo-registo">
@@ -930,7 +947,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
 <div id="caixas">
     <?php $praias->data_seek(0); ?>
     <p class="caixa-titulo">Editar salvamento</p>
-    <form class="caixa-form" method="POST" action="editar.php">
+    <form class="caixa-form" method="POST" action="editar.php" data-submit-feedback>
         <input type="hidden" name="acao" value="alterar_salvamento">
         <input type="hidden" name="id" id="salvamento-id">
         <div class="campo-registo">
@@ -958,8 +975,16 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         </div>
         <div class="campo-registo">
             <label for="salvamento-descricao">Breve descrição da ocorrência</label>
-            <input name="descricao" id="salvamento-descricao" type="text" required>
+            <input name="descricao" id="salvamento-descricao" type="text" maxlength="225" required>
         </div>
+        <section class="campo-registo campo-completo testemunhas-bloco" aria-labelledby="testemunhas-edicao-titulo">
+            <div class="testemunhas-cabecalho">
+                <div><h2 id="testemunhas-edicao-titulo">Testemunhas</h2><p>Adiciona ou altera as testemunhas deste salvamento.</p></div>
+                <span class="testemunhas-opcional">Opcional</span>
+            </div>
+            <div class="testemunhas-lista" id="testemunhas-edicao-lista"></div>
+            <button class="btn-adicionar-testemunha" type="button" id="adicionar-testemunha-edicao"><span aria-hidden="true">+</span> Adicionar testemunha</button>
+        </section>
         <div class="botoes-caixa">
             <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
             <button class="btn-guardar" type="submit">Guardar</button>
@@ -974,9 +999,10 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         <button type="button" class="historico-info-fechar" data-fechar-info>Fechar</button>
     </div>
 </dialog>
+<script>window.testemunhasSalvamentos = <?= json_encode($testemunhasSalvamentosEdicao, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
 <script src="../../js/historico-info.js"></script>
 <script src="../../js/adminscript.js"></script>
-<script src="../../js/script.js"></script>
+<script src="../../js/script.js?v=20261016-2"></script>
 <script src="../../js/mobile-nav.js?v=20261001-9"></script>
 <script>
 function toggleQuantidadeEdit(checkbox) {
@@ -1112,7 +1138,7 @@ function iniciarPaginacaoHistorico() {
     let paginaAtual = 1;
     const paginacao = document.createElement('nav');
     paginacao.className = 'historico-paginacao';
-    paginacao.setAttribute('aria-label', 'Paginacao do historico');
+    paginacao.setAttribute('aria-label', 'Paginação do histórico');
     areaHistorico.appendChild(paginacao);
 
     function criarBotao(texto, pagina, rotulo) {
@@ -1135,22 +1161,22 @@ function iniciarPaginacaoHistorico() {
         });
 
         paginacao.innerHTML = '';
-        const anterior = criarBotao('<', paginaAtual - 1, 'Pagina anterior');
+        const anterior = criarBotao('<', paginaAtual - 1, 'Página anterior');
         anterior.disabled = paginaAtual === 1;
 
         for (let pagina = 1; pagina <= totalPaginas; pagina++) {
-            const botao = criarBotao(String(pagina), pagina, 'Ir para a pagina ' + pagina);
+            const botao = criarBotao(String(pagina), pagina, 'Ir para a página ' + pagina);
             if (pagina === paginaAtual) {
                 botao.classList.add('ativa');
                 botao.setAttribute('aria-current', 'page');
             }
         }
 
-        const seguinte = criarBotao('>', paginaAtual + 1, 'Pagina seguinte');
+        const seguinte = criarBotao('>', paginaAtual + 1, 'Página seguinte');
         seguinte.disabled = paginaAtual === totalPaginas;
         const informacao = document.createElement('span');
         informacao.className = 'historico-paginacao-info';
-        informacao.textContent = 'Pagina ' + paginaAtual + ' de ' + totalPaginas;
+        informacao.textContent = 'Página ' + paginaAtual + ' de ' + totalPaginas;
         paginacao.insertBefore(informacao, paginacao.firstChild);
     }
 

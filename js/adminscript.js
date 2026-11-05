@@ -50,5 +50,35 @@ document.addEventListener('DOMContentLoaded', function () {
             this.querySelector('.mat-nome-hidden').value = input.value;
         });
     });
-});
 
+    document.querySelectorAll('.admin-manage-search-input').forEach(input => {
+        const table = input.closest('.admin-manage-table-wrap').querySelector('.admin-manage-table');
+        const status = input.parentElement.querySelector('.admin-manage-search-status');
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+
+        function normalize(text) {
+            return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+        }
+
+        function filtrarLista() {
+            const pesquisa = normalize(input.value.trim());
+            let resultados = 0;
+
+            rows.forEach(row => {
+                const nome = normalize(row.querySelector('.mat-nome').textContent);
+                const corresponde = nome.includes(pesquisa);
+                row.hidden = !corresponde;
+                if (corresponde) {
+                    resultados++;
+                }
+            });
+
+            status.textContent = resultados === 0
+                ? input.dataset.emptyMessage
+                : `${resultados} ${resultados === 1 ? 'resultado' : 'resultados'}`;
+        }
+
+        input.addEventListener('input', filtrarLista);
+        filtrarLista();
+    });
+});

@@ -1,7 +1,7 @@
 <?php
 
 function iniciarExportacaoExcel($filename, $titulo, $filtros, $colunas, $totalRegistos = null) {
-    $formato = ($_GET['formato_exportacao'] ?? 'csv') === 'xls' ? 'xls' : 'csv';
+    $formato = ($_GET['formato_exportacao'] ?? 'xls') === 'csv' ? 'csv' : 'xls';
     $filename = $formato === 'xls'
         ? preg_replace('/\.csv$/i', '.xls', $filename)
         : $filename;

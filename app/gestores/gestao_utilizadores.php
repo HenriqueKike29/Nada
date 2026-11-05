@@ -11,7 +11,7 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestao de utilizadores</title>
+    <title>Gestão de utilizadores</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../css/stylegestores.css?v=20261001-12">
 </head>
@@ -38,7 +38,7 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
         </aside>
 
         <main class="conteudo-gestores">
-            <p class="texto-gestores">Gestao de utilizadores</p>
+            <p class="texto-gestores">Gestão de utilizadores</p>
 
             <div class="tabela-gestores-wrapper">
                 <h2 class="tabela-gestores-titulo">Lista de utilizadores</h2>

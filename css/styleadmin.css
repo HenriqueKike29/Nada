@@ -100,6 +100,45 @@ body {
     box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.25);
 }
 
+.admin-manage-search {
+    margin-bottom: 14px;
+}
+
+.admin-manage-search label {
+    display: block;
+    margin-bottom: 6px;
+    color: #22577a;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.admin-manage-search-input {
+    width: min(100%, 420px);
+    min-height: 42px;
+    padding: 9px 14px;
+    border: 1px solid #cfe8f3;
+    border-radius: 12px;
+    color: #17324d;
+    background: #fff;
+}
+
+.admin-manage-search-input:focus {
+    outline: none;
+    border-color: #6fb6d9;
+    box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.25);
+}
+
+.admin-manage-search-status {
+    min-height: 1.25em;
+    margin: 5px 0 0;
+    color: #5b7485;
+    font-size: 13px;
+}
+
+.admin-manage-table tr[hidden] {
+    display: none;
+}
+
 .painel-filtro-form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -363,7 +402,7 @@ body {
         gap: 12px;
     }
 
-    .pesquisa-card {
+    .pagina-pesquisas .pesquisa-card {
         padding: 12px 14px;
         border-radius: 12px;
         box-shadow: 0 2px 8px rgba(34, 87, 122, 0.04);
@@ -425,6 +464,18 @@ body {
         flex: 0 0 auto;
         min-height: 36px;
         padding: 7px 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pagina-pesquisas .pesquisa-card,
+    .pagina-pesquisas .pesquisa-card::after {
+        transition: none;
+    }
+
+    .pagina-pesquisas .pesquisa-card:hover,
+    .pagina-pesquisas .pesquisa-card:hover::after {
+        transform: none;
     }
 }
 
@@ -536,6 +587,17 @@ body {
 
 .btn-admin:hover {
     background-color: #f1f8fb;
+    color: #22577a;
+}
+
+.btn-editar {
+    background-color: #e9f3fb;
+    color: #22577a;
+    border-color: #cfe8f3;
+}
+
+.btn-editar:hover {
+    background-color: #d9eaf6;
     color: #22577a;
 }
 
@@ -1105,12 +1167,22 @@ body {
 
 .admin-list-actions {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 8px;
 }
 
 .admin-list-actions form {
+    display: flex;
+    align-items: center;
     margin: 0;
+}
+
+.admin-manage-table .admin-list-actions .btn-admin {
+    box-sizing: border-box;
+    min-height: 38px;
+    padding: 8px 12px;
+    line-height: 1.2;
 }
 
 .tabela-scroll {
@@ -1180,6 +1252,54 @@ body {
     font-size: 13px;
 }
 
+.praia-estado {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 10px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.2;
+    vertical-align: middle;
+}
+
+.praia-estado-ativa {
+    color: #1d5f45;
+    background: #dcf7e9;
+}
+
+.praia-estado-inativa {
+    color: #5f6872;
+    background: #edf0f2;
+}
+
+.btn-estado-praia {
+    min-width: 88px;
+}
+
+.btn-desativar-praia {
+    color: #5b4b8a;
+    background: #f3effb;
+    border-color: #ddd4f0;
+}
+
+.btn-desativar-praia:hover {
+    color: #493b72;
+    background: #e8e0f6;
+}
+
+.btn-reativar-praia {
+    color: #5b4b8a;
+    background: #f3effb;
+    border-color: #ddd4f0;
+}
+
+.btn-reativar-praia:hover {
+    color: #493b72;
+    background: #e8e0f6;
+}
+
 .cards-dashboard {
     display: flex;
     flex-wrap: wrap;
@@ -1215,35 +1335,129 @@ body {
     margin-top: 18px;
 }
 
-.pesquisa-card {
+.pagina-pesquisas .pesquisa-card {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 16px 18px;
+    gap: 10px;
+    min-height: 116px;
+    padding: 18px 46px 18px 18px;
     color: #22577a;
-    background-color: rgba(255, 255, 255, 0.92);
+    background: linear-gradient(145deg, #ffffff 0%, #f7fbfd 100%);
     border: 1px solid #cfe8f3;
-    border-radius: 14px;
-    box-shadow: 0 8px 24px rgba(34, 87, 122, 0.08);
+    border-radius: 18px;
+    box-shadow: 0 8px 22px rgba(34, 87, 122, 0.07);
     text-decoration: none;
     font-weight: 700;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.pesquisa-card:hover {
-    background-color: #f1f8fb;
+.pagina-pesquisas .pesquisa-card:hover {
+    transform: translateY(-4px);
+    background: #ffffff;
+    border-color: #9dcee3;
+    color: #22577a;
+    box-shadow: 0 16px 30px rgba(34, 87, 122, 0.13);
+}
+
+.pagina-pesquisas .pesquisa-card:focus-visible {
+    outline: 3px solid #22577a;
+    outline-offset: 3px;
+}
+
+.pagina-pesquisas .pesquisa-card::after {
+    content: "\f061";
+    position: absolute;
+    right: 22px;
+    color: #6c9db5;
+    font-family: "Font Awesome 6 Free";
+    font-size: 0.95rem;
+    font-weight: 900;
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.pagina-pesquisas .pesquisa-card:hover::after {
+    transform: translateX(4px);
     color: #22577a;
 }
 
-.pesquisa-card i {
+.pagina-pesquisas .pesquisa-card i {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background-color: #8ecae6;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #64b6d8, #3a8eaf);
     color: #ffffff;
     flex-shrink: 0;
+    box-shadow: 0 6px 14px rgba(58, 142, 175, 0.22);
+}
+
+.pagina-pesquisas .pesquisa-card-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.pagina-pesquisas .pesquisa-card-texto > span:first-child {
+    font-size: 1.08rem;
+    letter-spacing: -0.01em;
+}
+
+.pagina-pesquisas .pesquisa-card-descricao {
+    color: #5f7f95;
+    font-size: 0.86rem;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.pagina-pesquisas .admin-header {
+    margin-bottom: 28px;
+}
+
+.pagina-pesquisas .admin-header h1 {
+    font-size: clamp(1.9rem, 3vw, 2.35rem);
+    letter-spacing: -0.04em;
+}
+
+.pagina-pesquisas .admin-header-description {
+    max-width: 560px;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.pagina-pesquisas .pesquisas-grid-simple {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 0;
+}
+
+.pagina-pesquisas .pesquisa-card {
+    justify-content: flex-start;
+    min-height: 116px;
+}
+
+@media (max-width: 600px) {
+    .pagina-pesquisas .admin-header {
+        margin-bottom: 20px;
+    }
+
+    .pagina-pesquisas .pesquisas-grid-simple {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .pagina-pesquisas .pesquisa-card {
+        min-height: 96px;
+        padding: 14px 42px 14px 14px;
+    }
+
+    .pagina-pesquisas .pesquisa-card i {
+        width: 42px;
+        height: 42px;
+    }
 }
 
 @media (max-width: 768px) {
@@ -1329,6 +1543,18 @@ body {
 .dashboard-page .grafico-wrapper { padding: 24px; margin-bottom: 22px; border: 1px solid #e2ebf0; border-radius: 20px; background: rgba(255,255,255,.94); box-shadow: 0 10px 27px rgba(29, 79, 104, .07); }
 .dashboard-page .grafico-wrapper h3 { color: #18364b; font-size: 17px; }
 .dashboard-page .grafico-wrapper h3::before { content: ""; display: block; width: 28px; height: 3px; margin-bottom: 10px; border-radius: 99px; background: #24a6ad; }
+.dashboard-page .grafico-resumo { margin: 0 0 14px; padding: 11px 14px; border-left: 3px solid #24a6ad; border-radius: 0 9px 9px 0; background: #f0f8f8; color: #315568; font-size: 13px; line-height: 1.55; }
+.dashboard-page .grafico-dados { margin-top: 14px; }
+.dashboard-page .grafico-dados summary { width: fit-content; color: #176b90; cursor: pointer; font-size: 13px; font-weight: 800; }
+.dashboard-page .grafico-dados summary:focus-visible { outline: 3px solid #79a9d0; outline-offset: 3px; border-radius: 3px; }
+.dashboard-page .grafico-tabela-scroll { max-width: 100%; margin-top: 12px; overflow-x: auto; }
+.dashboard-page .grafico-tabela { width: 100%; min-width: 520px; border-collapse: collapse; color: #315568; font-size: 13px; }
+.dashboard-page .grafico-tabela caption { padding: 0 0 8px; color: #18364b; font-weight: 800; text-align: left; }
+.dashboard-page .grafico-tabela th, .dashboard-page .grafico-tabela td { padding: 9px 11px; border-bottom: 1px solid #e2ebf0; text-align: right; white-space: nowrap; }
+.dashboard-page .grafico-tabela th:first-child { text-align: left; }
+.dashboard-page .grafico-tabela thead th { background: #f2f7f9; color: #315568; font-weight: 800; }
+.dashboard-page .grafico-tabela tbody th { font-weight: 700; }
+.dashboard-page .grafico-tabela tbody tr:last-child th, .dashboard-page .grafico-tabela tbody tr:last-child td { border-bottom: 0; }
 .dashboard-page .grafico-nadadores { float: left; width: calc(62% - 11px); }
 .dashboard-page .grafico-praias { float: right; width: calc(38% - 11px); }
 .dashboard-page .grafico-praias + * { clear: both; }
@@ -1989,8 +2215,20 @@ body {
     font-weight: 600;
 }
 
+.campo-registo [aria-invalid="true"] {
+    border-color: #b42318;
+}
+
+.erro-validacao-campo {
+    margin-top: 5px;
+    color: #b42318;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
 .campo-registo input,
-.campo-registo select {
+.campo-registo select,
+.campo-registo textarea {
     width: 100%;
     min-height: 42px;
     padding: 8px 10px;
@@ -2002,9 +2240,24 @@ body {
 }
 
 .campo-registo input:focus,
-.campo-registo select:focus {
+.campo-registo select:focus,
+.campo-registo textarea:focus {
     border-color: #6fb6d9;
     box-shadow: 0 0 0 3px rgba(111, 182, 217, 0.25);
+}
+
+.campo-registo textarea[data-auto-resize] {
+    box-sizing: border-box;
+    overflow-y: hidden;
+    resize: none;
+}
+
+.contador-caracteres {
+    display: block;
+    margin-top: 4px;
+    color: #5f7f95;
+    font-size: 0.875rem;
+    text-align: right;
 }
 
 
@@ -3197,6 +3450,13 @@ body {
     background-color: #d9eaf6;
 }
 
+.btn-registo:disabled,
+.btn-guardar:disabled {
+    cursor: wait;
+    opacity: 0.72;
+    transform: none;
+}
+
 .btn-eliminar {
     flex-shrink: 0;
     min-height: 34px;
@@ -3843,5 +4103,354 @@ body {
     .admin-manage-table .admin-list-actions form,
     .admin-manage-table .admin-list-actions .btn-admin {
         width: 100%;
+    }
+}
+
+.registos-eliminados {
+    margin: 0 0 22px;
+    padding: 18px;
+    border: 1px solid #c8d8e8;
+    border-left: 4px solid #3478a8;
+    border-radius: 14px;
+    background: #f7fbff;
+}
+
+.registos-eliminados-cabecalho,
+.registo-eliminado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.registos-eliminados-cabecalho h2 {
+    margin: 0;
+    color: #234c6b;
+    font-size: 1.1rem;
+}
+
+.registos-eliminados-cabecalho p,
+.registo-eliminado-detalhe span {
+    display: block;
+    margin: 4px 0 0;
+    color: #5d6d7b;
+    font-size: 0.88rem;
+}
+
+.registos-eliminados-prazo {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #e3eff9;
+    color: #285b80;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.registos-eliminados-lista {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.registo-eliminado {
+    padding: 11px 12px;
+    border: 1px solid #e0e8ef;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.registo-eliminado-detalhe {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.registo-eliminado form {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.btn-restaurar-registo {
+    min-height: 38px;
+    padding: 7px 13px;
+    border: 0;
+    border-radius: 8px;
+    background: #246b50;
+    color: #fff;
+    font-weight: 700;
+}
+
+.btn-restaurar-registo:hover {
+    background: #19543d;
+}
+
+.btn-restaurar-registo:focus-visible {
+    outline: 3px solid #79a9d0;
+    outline-offset: 2px;
+}
+
+.pesquisa-registos-page .admin-data-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid #d9e8f1;
+    border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(34, 87, 122, 0.06);
+    backdrop-filter: none;
+}
+
+.pesquisa-registos-page .admin-data-head {
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 0;
+    border-radius: 12px;
+    color: #fff;
+    box-shadow: 0 8px 18px rgba(34, 87, 122, 0.08);
+}
+
+.pesquisa-registos-page .admin-data-curativos {
+    background: linear-gradient(135deg, #7cbce1 0%, #4fa2cf 100%);
+}
+
+.pesquisa-registos-page .admin-data-infantarios {
+    background: linear-gradient(135deg, #6dd1c3 0%, #3bb7a8 100%);
+}
+
+.pesquisa-registos-page .admin-data-salvamentos {
+    background: linear-gradient(135deg, #f4b26e 0%, #ea8e4d 100%);
+}
+
+.pesquisa-registos-page .admin-data-praias {
+    background: linear-gradient(135deg, #a8d5f0 0%, #6bb6d9 100%);
+}
+
+.pesquisa-registos-page .admin-data-title {
+    margin: 0;
+    color: inherit;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.pesquisa-registos-page .admin-data-total {
+    color: inherit;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-form {
+    gap: 8px;
+    margin-bottom: 0;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-form select {
+    min-height: 38px;
+    padding: 8px 12px;
+    border-radius: 10px;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes {
+    gap: 10px;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes .btn-filtro {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: #8ecae6;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 6px 14px rgba(142, 202, 230, 0.2);
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes .btn-exportar {
+    flex: 2 1 220px;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes .texto-exportacao {
+    white-space: nowrap;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes .btn-filtro:hover {
+    transform: translateY(-1px);
+    background: #6bb6d9;
+    color: #fff;
+    box-shadow: 0 10px 20px rgba(142, 202, 230, 0.26);
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes .btn-filtro-limpar {
+    border-color: #d1d5db;
+    background: #f3f4f6;
+    color: #4b5563;
+    box-shadow: none;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes .btn-filtro-limpar:hover {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes .btn-exportar,
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes .btn-exportar:hover {
+    border-color: #28a745;
+    background: #28a745;
+    color: #fff;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-filtro-acoes .formato-exportacao {
+    flex: 0 0 112px;
+    min-width: 112px;
+    padding: 7px 8px;
+    font-size: 0.82rem;
+}
+
+.pesquisa-registos-page .admin-data-card .total-filtrado {
+    min-height: 38px;
+    padding: 8px 14px;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-dados-tabela-wrapper {
+    width: 100%;
+    margin-top: 0;
+    border: 1px solid #e4edf4;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.pesquisa-registos-page .admin-data-card .tabela-scroll {
+    max-height: 420px;
+    overflow-x: auto;
+    overflow-y: auto;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-dados-table {
+    width: 100%;
+    min-width: 680px;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.92rem;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-dados-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 11px 12px;
+    border-bottom: 1px solid #cfe8f3;
+    background: #f2f8fc;
+    color: #22577a;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-dados-table tbody td {
+    min-height: 0;
+    padding: 11px 12px;
+    border-bottom: 1px solid #eef6fb;
+    color: #17324d;
+    vertical-align: top;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-dados-table tbody tr:nth-child(even) {
+    background: #fbfeff;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-dados-table tbody tr:hover {
+    background: #f4fbff;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-praias-table {
+    table-layout: fixed;
+}
+
+.pesquisa-registos-page .admin-data-card .painel-praias-table thead th:not(:first-child),
+.pesquisa-registos-page .admin-data-card .painel-praias-table tbody td:not(:first-child) {
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .registos-eliminados-cabecalho,
+    .registo-eliminado {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .registos-eliminados-prazo {
+        align-self: flex-start;
+    }
+
+    .registo-eliminado form,
+    .btn-restaurar-registo {
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .pesquisa-registos-page .admin-data-head {
+        flex-direction: row;
+        align-items: center;
+        margin-bottom: 0;
+    }
+
+    .pesquisa-registos-page .admin-data-title {
+        font-size: 19px;
+    }
+}
+
+@media (max-width: 600px) {
+    .pagina-pesquisas .pesquisas-grid-simple {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pesquisa-registos-page .admin-data-head {
+        align-items: center;
+    }
+
+    .pesquisa-registos-page .admin-data-total {
+        font-size: 1.7rem;
+    }
+
+    .pesquisa-registos-page .admin-data-card .painel-filtro-acoes {
+        flex-direction: column;
+    }
+
+    .pesquisa-registos-page .admin-data-card .painel-filtro-acoes .btn-filtro,
+    .pesquisa-registos-page .admin-data-card .painel-filtro-acoes .formato-exportacao {
+        width: 100%;
+    }
+
+    .pesquisa-registos-page .admin-data-card .painel-filtro-acoes .btn-exportar {
+        flex: 0 0 auto;
+        min-height: 38px;
+        white-space: nowrap;
+    }
+
+    .pesquisa-registos-page .admin-data-card .painel-filtro-acoes .formato-exportacao {
+        min-width: 0;
+        flex: 0 0 auto;
+    }
+
+    .pesquisa-registos-page .admin-data-card .painel-dados-table {
+        font-size: 0.9rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .pagina-pesquisas .pesquisas-grid-simple {
+        grid-template-columns: 1fr;
     }
 }

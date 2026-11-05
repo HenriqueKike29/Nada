@@ -2,6 +2,16 @@
 require 'include/db_connect.php';
 require 'include/session.php';
 
+function validar_palavra_passe($palavraPasse, $valorGuardado) {
+    $informacaoHash = password_get_info($valorGuardado);
+
+    if ($informacaoHash['algo'] !== null) {
+        return password_verify($palavraPasse, $valorGuardado);
+    }
+
+    return hash_equals($valorGuardado, $palavraPasse);
+}
+
 inicializar_sessao_segura();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -25,7 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $adminResult = $adminStmt->get_result();
     $adminUser = $adminResult->fetch_assoc();
 
-    if ($adminUser && $name === $adminUser['Nome'] && $password === $adminUser['Pass']) {
+    if ($adminUser && $name === $adminUser['Nome'] && validar_palavra_passe($password, $adminUser['Pass'])) {
         $id = 0;
         $nome = $adminUser['Nome'];
         $tipo = 3;
@@ -44,7 +54,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $userResult = $userStmt->get_result();
     $row = $userResult->fetch_assoc();
 
-    if ($row && $row['Pass'] === $password) {
+    if ($row && validar_palavra_passe($password, $row['Pass'])) {
         $id = (int)$row['UtilizadorID'];
         $nome = $row['Nome'];
 

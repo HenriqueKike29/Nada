@@ -51,13 +51,92 @@ function limpar_texto($valor) {
     return trim((string) $valor);
 }
 
+function texto_dentro_limite($valor, $limite) {
+    if (!is_string($valor)) {
+        return false;
+    }
+
+    $resultado = preg_match_all('/./us', $valor, $correspondencias);
+    return $resultado !== false && $resultado <= $limite;
+}
+
 function definir_flash($tipo, $mensagem) {
     inicializar_sessao_segura();
+
+    if ($tipo === 'error' && isset($_POST['acao']) && is_string($_POST['acao'])) {
+        guardar_formulario_antigo($_POST['acao']);
+    }
 
     $_SESSION['flash'] = [
         'tipo' => in_array($tipo, ['success', 'error', 'warning'], true) ? $tipo : 'success',
         'mensagem' => (string) $mensagem
     ];
+}
+
+function guardar_formulario_antigo($acao) {
+    $campos = [
+        'registrar_curativos' => ['praia', 'genero', 'idade', 'hora', 'resumo'],
+        'registrar_infantarios' => ['praia', 'nome', 'criancas', 'educadores', 'frequencia', 'periodo'],
+        'registrar_salvamentos' => ['praia', 'genero', 'idade', 'hora', 'descricao']
+    ];
+
+    if (!isset($campos[$acao])) {
+        return;
+    }
+
+    $formulario = [];
+    foreach ($campos[$acao] as $campo) {
+        $valor = $_POST[$campo] ?? null;
+        if (is_scalar($valor)) {
+            $formulario[$campo] = substr((string)$valor, 0, 4096);
+        }
+    }
+
+    if ($acao === 'registrar_curativos') {
+        foreach (['lista_materiais_json', 'lista_quantidades_json'] as $campo) {
+            $json = (string)($_POST[$campo] ?? '[]');
+            if (strlen($json) > 65536) {
+                continue;
+            }
+            $dados = json_decode($json, true);
+            if (is_array($dados)) {
+                $formulario[$campo] = json_encode(array_slice(array_values($dados), 0, 200));
+            }
+        }
+    }
+
+    if ($acao === 'registrar_salvamentos') {
+        foreach (['testemunha_nome', 'testemunha_contacto'] as $campo) {
+            $valores = $_POST[$campo] ?? [];
+            if (!is_array($valores)) {
+                continue;
+            }
+
+            $formulario[$campo] = [];
+            foreach (array_slice($valores, 0, 50) as $valor) {
+                $formulario[$campo][] = is_scalar($valor) ? substr((string)$valor, 0, 4096) : '';
+            }
+        }
+    }
+
+    $_SESSION['formulario_antigo'][$acao] = $formulario;
+}
+
+function obter_formulario_antigo($acao): array {
+    inicializar_sessao_segura();
+
+    $formulario = $_SESSION['formulario_antigo'][$acao] ?? [];
+    unset($_SESSION['formulario_antigo'][$acao]);
+
+    return is_array($formulario) ? $formulario : [];
+}
+
+function valor_formulario(array $formulario, $campo): string {
+    return htmlspecialchars((string)($formulario[$campo] ?? ''), ENT_QUOTES, 'UTF-8');
+}
+
+function opcao_formulario_selecionada(array $formulario, $campo, $valor): string {
+    return (string)($formulario[$campo] ?? '') === (string)$valor ? ' selected' : '';
 }
 
 function obter_flash() {
@@ -71,7 +150,7 @@ function obter_flash() {
     unset($_SESSION['flash']);
 
     if (($flash['mensagem'] ?? '') === 'O contacto da testemunha deve conter exatamente 9 algarismos.') {
-        $flash['mensagem'] = 'O numero deve conter 9 caracteres.';
+        $flash['mensagem'] = 'O número deve conter 9 caracteres.';
     }
 
     return $flash;

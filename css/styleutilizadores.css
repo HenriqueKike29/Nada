@@ -361,8 +361,20 @@
     font-weight: 600;
 }
 
+.campo-registo [aria-invalid="true"] {
+    border-color: #b42318;
+}
+
+.erro-validacao-campo {
+    margin-top: 5px;
+    color: #b42318;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
 .campo-registo input,
-.campo-registo select {
+.campo-registo select,
+.campo-registo textarea {
     width: 100%;
     min-height: 42px;
     padding: 8px 10px;
@@ -374,9 +386,24 @@
 }
 
 .campo-registo input:focus,
-.campo-registo select:focus {
+.campo-registo select:focus,
+.campo-registo textarea:focus {
     border-color: #8ecae6;
     box-shadow: 0 0 0 3px rgba(142, 202, 230, 0.3);
+}
+
+.campo-registo textarea[data-auto-resize] {
+    box-sizing: border-box;
+    overflow-y: hidden;
+    resize: none;
+}
+
+.contador-caracteres {
+    display: block;
+    margin-top: 4px;
+    color: #5f7f95;
+    font-size: 0.875rem;
+    text-align: right;
 }
 
 .btn-registo {
@@ -571,16 +598,17 @@
     flex-shrink: 0;
     min-height: 34px;
     padding: 6px 14px;
-    color: white;
-    background-color: #8ecae6;
-    border: 0;
+    color: #22577a;
+    background-color: #e9f3fb;
+    border: 1px solid #cfe8f3;
     border-radius: 6px;
     font-weight: 700;
     order: 3;
 }
 
 .btn-alterar:hover {
-    background-color: #6bb6d9;
+    color: #22577a;
+    background-color: #d9eaf6;
 }
 
 .item-historico .btn-info-historico {
@@ -1959,5 +1987,260 @@ body {
         margin-top: 0;
         margin-bottom: 0;
         display: flex !important;
+    }
+}
+
+.registos-eliminados {
+    margin: 0 0 22px;
+    padding: 18px;
+    border: 1px solid #c8d8e8;
+    border-left: 4px solid #3478a8;
+    border-radius: 14px;
+    background: #f7fbff;
+}
+
+.historico-conteudo .btn-vista {
+    display: inline-block;
+    padding: 10px 18px;
+    border: 1px solid #cfe8f3;
+    border-radius: 999px;
+    background: #fff;
+    color: #22577a;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.historico-conteudo .btn-vista:hover {
+    background: #f1f8fb;
+    color: #22577a;
+}
+
+.historico-filtros {
+    max-width: 780px;
+    padding: 18px;
+    margin: 0 0 22px;
+    border: 1px solid #cfe8f3;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(34, 87, 122, 0.06);
+}
+
+.historico-filtros-campos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.historico-filtro-campo {
+    display: grid;
+    gap: 6px;
+}
+
+.historico-filtro-campo label {
+    color: #315568;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.historico-filtro-campo select,
+.historico-filtro-campo input {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    color: #17324d;
+    border: 1px solid #cfe8f3;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+}
+
+.historico-filtro-campo select:focus-visible,
+.historico-filtro-campo input:focus-visible {
+    outline: 3px solid #79a9d0;
+    outline-offset: 2px;
+}
+
+.historico-filtros-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.historico-filtros .btn-vista {
+    cursor: pointer;
+}
+
+.historico-filtros-ajuda {
+    margin: 12px 0 0;
+    color: #5f7f95;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.historico-filtro-erro {
+    max-width: 780px;
+    padding: 12px 16px;
+    margin: 0 0 16px;
+    color: #842029;
+    border: 1px solid #f1aeb5;
+    border-radius: 10px;
+    background: #f8d7da;
+}
+
+.utilizadores-eliminados-header {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+@media (max-width: 640px) {
+    .historico-filtros-campos {
+        grid-template-columns: 1fr;
+    }
+}
+
+.utilizadores-historico-kicker {
+    margin: 0 0 6px;
+    color: #5f7f95;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.utilizadores-eliminados-header h1 {
+    margin: 0;
+    color: #22577a;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.utilizadores-eliminados-header > div > p:last-child {
+    margin: 8px 0 0;
+    color: #5f7f95;
+    font-size: 14px;
+}
+
+.utilizadores-eliminados-card {
+    width: 100%;
+    padding: 18px;
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid #cfe8f3;
+    border-radius: 30px;
+    box-shadow: 0 18px 45px rgba(34, 87, 122, 0.12);
+    backdrop-filter: blur(8px);
+}
+
+.utilizadores-eliminados-card .eliminados-voltar {
+    margin: 24px 0 0;
+}
+
+.utilizadores-eliminados-card .eliminados-voltar .btn-vista {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.registos-eliminados-cabecalho,
+.registo-eliminado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.registos-eliminados-cabecalho h2 {
+    margin: 0;
+    color: #234c6b;
+    font-size: 1.1rem;
+}
+
+.registos-eliminados-cabecalho p,
+.registo-eliminado-detalhe span {
+    display: block;
+    margin: 4px 0 0;
+    color: #5d6d7b;
+    font-size: 0.88rem;
+}
+
+.registos-eliminados-prazo {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #e3eff9;
+    color: #285b80;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.registos-eliminados-lista {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.registo-eliminado {
+    padding: 11px 12px;
+    border: 1px solid #e0e8ef;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.registo-eliminado-detalhe {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.registo-eliminado form {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.btn-restaurar-registo {
+    min-height: 38px;
+    padding: 7px 13px;
+    border: 0;
+    border-radius: 8px;
+    background: #246b50;
+    color: #fff;
+    font-weight: 700;
+}
+
+.btn-restaurar-registo:hover {
+    background: #19543d;
+}
+
+.btn-restaurar-registo:focus-visible {
+    outline: 3px solid #79a9d0;
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .utilizadores-eliminados-header h1 {
+        font-size: 28px;
+    }
+
+    .utilizadores-eliminados-card {
+        padding: 12px;
+        border-radius: 18px;
+    }
+
+    .registos-eliminados-cabecalho,
+    .registo-eliminado {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .registos-eliminados-prazo {
+        align-self: flex-start;
+    }
+
+    .registo-eliminado form,
+    .btn-restaurar-registo {
+        width: 100%;
     }
 }

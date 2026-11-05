@@ -4,6 +4,7 @@ verificar_tipo(3);
 require '../include/db_connect.php';
 $resultado = $conn->query("SELECT * FROM gestores_utilizadores");
 $praias = $conn->query ("SELECT * from praias");
+$flash = obter_flash();
 $carg = "";
 ?>
 <!DOCTYPE html>
@@ -12,7 +13,7 @@ $carg = "";
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Praias</title>
-    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261009-4">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261016-12">
 </head>
 <body>
 <nav class="admin-topbar">
@@ -41,9 +42,13 @@ $carg = "";
         <div>
             <p class="admin-kicker">administração</p>
             <h1>Praias</h1>
-            <p class="admin-header-description">Adiciona, edita ou remove praias.</p>
+            <p class="admin-header-description">Adiciona, edita e ativa ou desativa praias sem perder os registos associados.</p>
         </div>
     </section>
+
+    <?php if ($flash): ?>
+        <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>" role="<?= $flash['tipo'] === 'success' ? 'status' : 'alert' ?>" aria-live="<?= $flash['tipo'] === 'success' ? 'polite' : 'assertive' ?>"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
+    <?php endif; ?>
 
     <section class="admin-columns admin-manage-columns">
         <div>
@@ -51,12 +56,18 @@ $carg = "";
                 <div class="admin-card-header admin-manage-head">
                     <h2 class="admin-subtitle">Lista de Praias</h2>
                     <form action="adicionar_praia.php" method="POST" class="admin-inline-form">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') ?>">
                         <input name="nome" type="text" placeholder="Nome da praia" required>
                         <button type="submit" class="btn-admin">Adicionar</button>
                     </form>
                 </div>
 
                 <div class="admin-table-wrap admin-manage-table-wrap">
+                    <div class="admin-manage-search">
+                        <label for="pesquisa-praias">Pesquisar praias existentes</label>
+                        <input type="search" id="pesquisa-praias" class="admin-manage-search-input" data-empty-message="Não foram encontradas praias." placeholder="Escreva o nome de uma praia" autocomplete="off">
+                        <p class="admin-manage-search-status" role="status" aria-live="polite"></p>
+                    </div>
                     <table class="admin-table admin-list-table admin-list-table-actions admin-manage-table">
                         <tbody>
                             <?php while($row = $praias->fetch_assoc()) { ?>
@@ -64,6 +75,7 @@ $carg = "";
                                 <td>
                                     <span class="mat-nome"><?= htmlspecialchars($row["Nome"]) ?></span>
                                     <input type="text" class="mat-nome-input" value="<?= htmlspecialchars($row["Nome"]) ?>" style="display:none;">
+                                    <span class="praia-estado <?= (int)$row['Activa'] === 1 ? 'praia-estado-ativa' : 'praia-estado-inativa' ?>"><?= (int)$row['Activa'] === 1 ? 'Ativa' : 'Inativa' ?></span>
                                 </td>
                                 <td class="text-end">
                                     <div class="admin-list-actions">
@@ -73,9 +85,11 @@ $carg = "";
                                         <button type="button" class="btn-admin btn-admin-sm btn-editar">Editar</button>
                                         <button type="submit" class="btn-admin btn-admin-sm btn-guardar" style="display:none;">Guardar</button>
                                     </form>
-                                    <form action="eliminar_praia.php" method="POST" onsubmit="return confirm('Apagar esta praia?');">
+                                    <form action="eliminar_praia.php" method="POST" onsubmit="return confirm('<?= (int)$row['Activa'] === 1 ? 'Desativar esta praia? Os registos existentes serão mantidos.' : 'Reativar esta praia?' ?>');">
                                         <input type="hidden" name="id" value="<?= htmlspecialchars($row["PraiaID"]) ?>">
-                                        <button type="submit" class="btn-admin btn-admin-sm">Eliminar</button>
+                                        <input type="hidden" name="activa" value="<?= (int)$row['Activa'] === 1 ? '0' : '1' ?>">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') ?>">
+                                        <button type="submit" class="btn-admin btn-admin-sm btn-estado-praia <?= (int)$row['Activa'] === 1 ? 'btn-desativar-praia' : 'btn-reativar-praia' ?>"><?= (int)$row['Activa'] === 1 ? 'Desativar' : 'Reativar' ?></button>
                                     </form>
                                     </div>
                                 </td>

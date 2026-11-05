@@ -6,29 +6,59 @@ require '../include/db_connect.php';
 
 if (isset($_GET['export']) && $_GET['export'] === 'excel') {
     $parametrosExport = filtrar_parametros_url($_GET);
-    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'csv') === 'xls' ? 'xls' : 'csv';
+    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'xls') === 'csv' ? 'csv' : 'xls';
     header('Location: export_infantarios.php?' . http_build_query($parametrosExport));
     exit;
 }
 
-$praiasResult = $conn->query("SELECT PraiaID, Nome FROM Praias ORDER BY Nome");
+$erroCarregamento = false;
+
+function executarConsulta($conn, $sql, $params = [], $types = '') {
+    try {
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            error_log('Falha ao preparar consulta de pesquisa de infantários: ' . $conn->error);
+            return false;
+        }
+        if ($params && !$stmt->bind_param($types, ...$params)) {
+            error_log('Falha ao associar parâmetros da consulta de pesquisa de infantários: ' . $stmt->error);
+            return false;
+        }
+        if (!$stmt->execute()) {
+            error_log('Falha ao executar consulta de pesquisa de infantários: ' . $stmt->error);
+            return false;
+        }
+        $result = $stmt->get_result();
+        if (!$result) {
+            error_log('Falha ao obter resultados da pesquisa de infantários: ' . $stmt->error);
+            return false;
+        }
+        return $result;
+    } catch (mysqli_sql_exception $exception) {
+        error_log('Falha na consulta de pesquisa de infantários: ' . $exception->getMessage());
+        return false;
+    }
+}
+
+$praiasResult = executarConsulta($conn, "SELECT PraiaID, Nome FROM Praias ORDER BY Nome");
 $listaPraias = [];
-if ($praiasResult) {
+if ($praiasResult === false) {
+    $erroCarregamento = true;
+} else {
     while ($row = $praiasResult->fetch_assoc()) {
         $listaPraias[] = ['id' => (int)$row['PraiaID'], 'nome' => $row['Nome']];
     }
 }
 
-$anosResult = $conn->query("
-    SELECT DISTINCT YEAR(DataCriacao) AS ano FROM tb_curativos
-    UNION
-    SELECT DISTINCT YEAR(DataCriacao) AS ano FROM tb_infantarios
-    UNION
-    SELECT DISTINCT YEAR(DataCriacao) AS ano FROM tb_salvamentos
+$anosResult = executarConsulta($conn, "
+    SELECT DISTINCT YEAR(DataCriacao) AS ano
+    FROM tb_infantarios
     ORDER BY ano DESC
 ");
 $listaAnos = [];
-if ($anosResult) {
+if ($anosResult === false) {
+    $erroCarregamento = true;
+} else {
     while ($row = $anosResult->fetch_assoc()) {
         if (!empty($row['ano'])) {
             $listaAnos[] = (int)$row['ano'];
@@ -40,65 +70,20 @@ if (!in_array($anoAtual, $listaAnos, true)) {
     array_unshift($listaAnos, $anoAtual);
 }
 $anoPadrao = (string)$anoAtual;
-$filtroAnoCurativos = array_key_exists('c_ano', $_GET) ? (string)($_GET['c_ano'] ?? '') : $anoPadrao;
 $filtroAnoInfantarios = array_key_exists('i_ano', $_GET) ? (string)($_GET['i_ano'] ?? '') : $anoPadrao;
-$filtroAnoSalvamentos = array_key_exists('s_ano', $_GET) ? (string)($_GET['s_ano'] ?? '') : $anoPadrao;
 
 function limparFiltro($valor) {
     $valor = trim((string)$valor);
     return $valor === '' ? null : $valor;
 }
 
-function executarConsulta($conn, $sql, $params = [], $types = '') {
-    $stmt = $conn->prepare($sql);
-    if (!$stmt) {
-        return false;
-    }
-    if ($params) {
-        $stmt->bind_param($types, ...$params);
-    }
-    $stmt->execute();
-    return $stmt->get_result();
+$totalResult = executarConsulta($conn, "SELECT COUNT(*) AS total FROM tb_infantarios");
+$totalInfantarios = null;
+if ($totalResult === false) {
+    $erroCarregamento = true;
+} else {
+    $totalInfantarios = (int)$totalResult->fetch_assoc()['total'];
 }
-
-$totalCurativos = (int)$conn->query("SELECT COUNT(*) AS total FROM tb_curativos")->fetch_assoc()['total'];
-$totalInfantarios = (int)$conn->query("SELECT COUNT(*) AS total FROM tb_infantarios")->fetch_assoc()['total'];
-$totalSalvamentos = (int)$conn->query("SELECT COUNT(*) AS total FROM tb_salvamentos")->fetch_assoc()['total'];
-
-$curativoParams = [];
-$curativoTypes = '';
-$curativoWhere = [];
-if ($praia = limparFiltro($_GET['c_praia'] ?? null)) {
-    $curativoWhere[] = "tb_curativos.PraiaID = ?";
-    $curativoParams[] = (int)$praia;
-    $curativoTypes .= "i";
-}
-if ($genero = limparFiltro($_GET['c_genero'] ?? null)) {
-    $curativoWhere[] = "Genero = ?";
-    $curativoParams[] = $genero;
-    $curativoTypes .= "s";
-}
-if ($grupo = limparFiltro($_GET['c_idade_grupo'] ?? null)) {
-    [$minIdade, $maxIdade] = idadeIntervaloFromGrupo($grupo);
-    if ($minIdade !== null) {
-        $curativoWhere[] = "Idade BETWEEN ? AND ?";
-        $curativoParams[] = $minIdade;
-        $curativoParams[] = $maxIdade;
-        $curativoTypes .= "ii";
-    }
-}
-if ($ano = limparFiltro($filtroAnoCurativos)) {
-    $curativoWhere[] = "YEAR(DataCriacao) = ?";
-    $curativoParams[] = (int)$ano;
-    $curativoTypes .= "i";
-}
-$whereCurativos = $curativoWhere ? "WHERE " . implode(" AND ", $curativoWhere) : "";
-$curativos = executarConsulta(
-    $conn,  
-    "SELECT p.Nome AS Praia, Genero, Idade, Resumo_incidente, DataCriacao FROM tb_curativos JOIN praias p ON p.PraiaID = tb_curativos.PraiaID {$whereCurativos} ORDER BY DataCriacao DESC, tb_curativosID DESC",
-    $curativoParams,
-    $curativoTypes
-);
 
 $infantarioParams = [];
 $infantarioTypes = '';
@@ -130,51 +115,15 @@ $infantarios = executarConsulta(
     $infantarioParams,
     $infantarioTypes
 );
-$infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
-
-$salvamentoParams = [];
-$salvamentoTypes = '';
-$salvamentoWhere = [];
-if ($praia = limparFiltro($_GET['s_praia'] ?? null)) {
-    $salvamentoWhere[] = "tb_salvamentos.PraiaID = ?";
-    $salvamentoParams[] = (int)$praia;
-    $salvamentoTypes .= "i";
+if ($infantarios === false) {
+    $erroCarregamento = true;
+    $infantariosTotalFiltrados = 0;
+} else {
+    $infantariosTotalFiltrados = $infantarios->num_rows;
 }
-if ($genero = limparFiltro($_GET['s_genero'] ?? null)) {
-    $salvamentoWhere[] = "Genero = ?";
-    $salvamentoParams[] = $genero;
-    $salvamentoTypes .= "s";
+if ($erroCarregamento) {
+    http_response_code(500);
 }
-if ($grupo = limparFiltro($_GET['s_idade_grupo'] ?? null)) {
-    [$minIdade, $maxIdade] = idadeIntervaloFromGrupo($grupo);
-    if ($minIdade !== null) {
-        $salvamentoWhere[] = "Idade BETWEEN ? AND ?";
-        $salvamentoParams[] = $minIdade;
-        $salvamentoParams[] = $maxIdade;
-        $salvamentoTypes .= "ii";
-    }
-}
-if ($horaPeriodo = limparFiltro($_GET['s_hora_periodo'] ?? null)) {
-    if ($horaPeriodo === 'manha') {
-        $salvamentoWhere[] = "TIME(STR_TO_DATE(Hora, '%H:%i')) >= '06:00:00' AND TIME(STR_TO_DATE(Hora, '%H:%i')) < '12:00:00'";
-    } elseif ($horaPeriodo === 'tarde') {
-        $salvamentoWhere[] = "TIME(STR_TO_DATE(Hora, '%H:%i')) >= '12:00:00' AND TIME(STR_TO_DATE(Hora, '%H:%i')) < '18:00:00'";
-    } elseif ($horaPeriodo === 'final_tarde') {
-        $salvamentoWhere[] = "TIME(STR_TO_DATE(Hora, '%H:%i')) >= '18:00:00' AND TIME(STR_TO_DATE(Hora, '%H:%i')) < '21:00:00'";
-    }
-}
-if ($ano = limparFiltro($filtroAnoSalvamentos)) {
-    $salvamentoWhere[] = "YEAR(DataCriacao) = ?";
-    $salvamentoParams[] = (int)$ano;
-    $salvamentoTypes .= "i";
-}
-$whereSalvamentos = $salvamentoWhere ? "WHERE " . implode(" AND ", $salvamentoWhere) : "";
-$salvamentos = executarConsulta(
-    $conn,
-    "SELECT p.Nome AS Praia, Genero, Idade, Hora, Breve_descricao, DataCriacao FROM tb_salvamentos JOIN praias p ON p.PraiaID = tb_salvamentos.PraiaID {$whereSalvamentos} ORDER BY DataCriacao DESC, SalvamentoID DESC",
-    $salvamentoParams,
-    $salvamentoTypes
-);
 ?>
 <!DOCTYPE html>
 <html lang="pt-PT">
@@ -183,7 +132,7 @@ $salvamentos = executarConsulta(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dados</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../../css/stylegestores.css?v=20261001-12">
+    <link rel="stylesheet" href="../../css/stylegestores.css?v=20261105-2">
 </head>
 <body>
     <nav class="navbar navbar-gestores">
@@ -208,29 +157,45 @@ $salvamentos = executarConsulta(
         <main class="conteudo-gestores painel-dados-page">
             <div class="painel-dados-content">
             <p class="texto-gestores">Dados</p>
+            <p class="painel-dados-subtitulo">Consulte registos por tipo ou explore a informação das praias.</p>
+            <?php if ($erroCarregamento): ?>
+                <div class="alert alert-danger" role="alert">Não foi possível carregar todos os dados. Tente novamente mais tarde.</div>
+            <?php endif; ?>
             <div class="painel-dados-grid">
                 <a class="painel-link-card" href="pesquisa_curativos.php">
                     <i class="fa-solid fa-kit-medical painel-link-icone"></i>
-                    <span>Curativos</span>
+                    <span class="painel-link-card-texto">
+                        <span>Curativos</span>
+                        <span class="painel-link-card-descricao">Consultar e filtrar registos de assistência.</span>
+                    </span>
                 </a>
                 <a class="painel-link-card" href="pesquisa_infantarios.php">
                     <i class="fa-solid fa-children painel-link-icone"></i>
-                    <span>Infantários</span>
+                    <span class="painel-link-card-texto">
+                        <span>Infantários</span>
+                        <span class="painel-link-card-descricao">Consultar registos e atividades dos infantários.</span>
+                    </span>
                 </a>
                 <a class="painel-link-card" href="pesquisa_salvamentos.php">
                     <i class="fa-solid fa-life-ring painel-link-icone"></i>
-                    <span>Salvamentos</span>
+                    <span class="painel-link-card-texto">
+                        <span>Salvamentos</span>
+                        <span class="painel-link-card-descricao">Consultar e filtrar ocorrências de salvamento.</span>
+                    </span>
                 </a>
                 <a class="painel-link-card" href="pesquisa_praias.php">
                     <i class="fa-solid fa-umbrella-beach painel-link-icone"></i>
-                    <span>Praias</span>
+                    <span class="painel-link-card-texto">
+                        <span>Praias</span>
+                        <span class="painel-link-card-descricao">Consultar informação e registos por praia.</span>
+                    </span>
                 </a>
             </div>
             <div class="painel-dados-grid">
                 <section class="painel-dados-card">
                     <div class="painel-dados-head painel-infantarios">
                         <h3 class="painel-dados-titulo">Infantários</h3>
-                        <div class="painel-dados-total"><?= $totalInfantarios ?></div>
+                        <div class="painel-dados-total"><?= $totalInfantarios ?? '—' ?></div>
                     </div>
                     <form class="painel-filtro-form" method="get" action="">
                         <select name="i_praia">
@@ -270,21 +235,23 @@ $salvamentos = executarConsulta(
                             <button class="btn-filtro" type="submit">Pesquisar</button>
                             <a class="btn-filtro btn-filtro-limpar" href="pesquisa_infantarios.php">Limpar</a>
                             <button class="btn-filtro btn-exportar" type="submit" name="export" value="excel">
-                                <i class="fa-solid fa-download me-2"></i>Exportar Excel
+                                <i class="fa-solid fa-download me-2"></i><span class="texto-exportacao">Exportar Excel (XLS)</span>
                             </button>                            
                             <select class="btn-filtro formato-exportacao" name="formato_exportacao" aria-label="Formato da exportação">
+                                <option value="xls" selected>Excel (XLS)</option>
                                 <option value="csv">CSV</option>
-                                <option value="xls">XLS</option>
                             </select>
                         </div>
-                        <span class="total-filtrado total-filtrado-full">Total filtrado: <?= $infantariosTotalFiltrados ?></span>
+                        <span class="total-filtrado total-filtrado-full">Total filtrado: <?= $infantarios === false ? '—' : $infantariosTotalFiltrados ?></span>
                     </form>
                     <div class="tabela-gestores-wrapper painel-dados-tabela-wrapper">
                         <div class="tabela-scroll">
                             <table class="table mb-0 painel-dados-table">
                                 <thead><tr><th>Praia</th><th>Crianças</th><th>Educ.</th><th>Freq.</th><th>Período</th><th>Data</th></tr></thead>
                                 <tbody>
-                                <?php if ($infantarios && $infantarios->num_rows > 0): ?>
+                                <?php if ($infantarios === false): ?>
+                                    <tr><td colspan="6" class="text-center text-danger">Não foi possível carregar os registos.</td></tr>
+                                <?php elseif ($infantarios->num_rows > 0): ?>
                                     <?php while ($row = $infantarios->fetch_assoc()): ?>
                                         <tr>
                                             <td><?= htmlspecialchars($row['Praia']) ?></td>
@@ -296,7 +263,7 @@ $salvamentos = executarConsulta(
                                         </tr>
                                     <?php endwhile; ?>
                                 <?php else: ?>
-                                    <tr><td colspan="5" class="text-center text-muted">Sem registos</td></tr>
+                                    <tr><td colspan="6" class="text-center text-muted">Sem registos</td></tr>
                                 <?php endif; ?>
                                 </tbody>
                             </table>
@@ -310,5 +277,6 @@ $salvamentos = executarConsulta(
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="../../js/script.js"></script>
     <script src="../../js/mobile-nav.js?v=20261001-9"></script>
+    <script src="../../js/export-format-label.js?v=20261029-2"></script>
 </body>
 </html>

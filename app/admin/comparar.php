@@ -61,8 +61,12 @@ foreach ($utilizadores as $utilizador) {
 function filtroComparacao(string $prefixo): array {
     $tipoRecebido = $_GET[$prefixo . '_tipo'] ?? ['todos'];
     $tiposRecebidos = is_array($tipoRecebido) ? $tipoRecebido : [$tipoRecebido];
-    $tiposValidos = array_values(array_intersect(['todos', 'curativos', 'infantarios', 'salvamentos'], $tiposRecebidos));
-    $tiposSelecionados = in_array('todos', $tiposValidos, true) || !$tiposValidos ? ['todos'] : $tiposValidos;
+    $tiposValidos = array_values(array_unique(array_intersect(['todos', 'curativos', 'infantarios', 'salvamentos'], $tiposRecebidos)));
+    $tiposIndividuais = ['curativos', 'infantarios', 'salvamentos'];
+    $todosOsTiposSelecionados = count(array_intersect($tiposIndividuais, $tiposValidos)) === count($tiposIndividuais);
+    $tiposSelecionados = in_array('todos', $tiposValidos, true) || !$tiposValidos || $todosOsTiposSelecionados
+        ? ['todos']
+        : $tiposValidos;
     $ano = preg_match('/^\d{4}$/', (string)($_GET[$prefixo . '_ano'] ?? '')) ? (int)$_GET[$prefixo . '_ano'] : '';
     $dataInicioRecebida = (string)($_GET[$prefixo . '_data_inicio'] ?? '');
     $dataFimRecebida = (string)($_GET[$prefixo . '_data_fim'] ?? '');
@@ -689,6 +693,18 @@ function valorFiltro(array $filtro, string $chave): string {
     const letrasOpcoes = 'abcdefgh';
     let tentativaEnvio = false;
 
+    comparacaoForm.addEventListener('toggle', (event) => {
+        const menuAberto = event.target;
+        if (!(menuAberto instanceof HTMLDetailsElement) || !menuAberto.open) return;
+
+        const cartao = menuAberto.closest('.comparacao-filtro-card');
+        if (!cartao) return;
+
+        cartao.querySelectorAll('.comparacao-praias-menu[open], .comparacao-utilizadores-menu[open], .comparacao-materiais-menu[open]').forEach((menu) => {
+            if (menu !== menuAberto) menu.open = false;
+        });
+    }, true);
+
     function atualizarControlosExpansao() {
         const ecrãPequeno = window.matchMedia('(max-width: 760px)').matches;
         comparacaoForm.querySelectorAll('.comparacao-filtro-card').forEach((cartao) => {
@@ -763,6 +779,9 @@ function valorFiltro(array $filtro, string $chave): string {
         if (!todos) return;
 
         if (todos.checked) {
+            individuais.forEach((tipo) => { tipo.checked = false; });
+        } else if (individuais.length > 0 && individuais.every((tipo) => tipo.checked)) {
+            todos.checked = true;
             individuais.forEach((tipo) => { tipo.checked = false; });
         }
     }
@@ -945,6 +964,7 @@ function valorFiltro(array $filtro, string $chave): string {
         }
         if (event.target.matches('input[name$="_utilizador"]')) {
             atualizarResumoUtilizadores(event.target.closest('.comparacao-filtro-card'));
+            event.target.closest('.comparacao-utilizadores-menu').open = false;
         }
         if (event.target.matches('input[name$="_material[]"]')) {
             atualizarResumoMateriais(event.target.closest('.comparacao-filtro-card'));
