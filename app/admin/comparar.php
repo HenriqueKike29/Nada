@@ -14,7 +14,7 @@ $tipos = [
 
 $praias = [];
 $nomesPraiasPorId = [];
-$praiasResult = $conn->query("SELECT PraiaID, Nome FROM Praias ORDER BY Nome");
+$praiasResult = $conn->query("SELECT PraiaID, Nome FROM praias ORDER BY Nome");
 if ($praiasResult) {
     while ($row = $praiasResult->fetch_assoc()) {
         $praiaId = (int)$row['PraiaID'];

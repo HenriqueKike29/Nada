@@ -9,7 +9,7 @@
         }
 
         function updateExportLabel() {
-            exportLabel.textContent = formatSelect.value === 'csv' ? 'Exportar CSV' : 'Exportar Excel (XLS)';
+            exportLabel.textContent = formatSelect.value === 'csv' ? 'Exportar CSV' : 'Exportar Excel (XLSX)';
         }
 
         formatSelect.addEventListener('change', updateExportLabel);

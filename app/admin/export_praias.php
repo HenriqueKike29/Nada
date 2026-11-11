@@ -1,4 +1,3 @@
-
 <?php
 include "../include/session.php";
 verificar_tipo(3);
@@ -30,7 +29,7 @@ function executarConsulta($conn, $sql, $params = [], $types = '') {
 }
 
 
-$praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
+$praiasResult = $conn->query("SELECT Nome FROM praias ORDER BY Nome");
 $listaPraias = [];
 if ($praiasResult) {
     while ($row = $praiasResult->fetch_assoc()) {

@@ -7,13 +7,13 @@ require '../include/db_connect.php';
 
 if (isset($_GET['export']) && $_GET['export'] === 'excel') {
     $parametrosExport = filtrar_parametros_url($_GET);
-    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'xls') === 'csv' ? 'csv' : 'xls';
+    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'xlsx') === 'csv' ? 'csv' : 'xlsx';
     header('Location: export_infantarios.php?' . http_build_query($parametrosExport));
     exit;
 }
 
 
-$praiasResult = $conn->query("SELECT PraiaID, Nome FROM Praias ORDER BY Nome");
+$praiasResult = $conn->query("SELECT PraiaID, Nome FROM praias ORDER BY Nome");
 $listaPraias = [];
 if ($praiasResult) {
     while ($row = $praiasResult->fetch_assoc()) {
@@ -212,10 +212,10 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
                         <button class="btn-filtro" type="submit">Pesquisar</button>
                         <a class="btn-filtro btn-filtro-limpar" href="pesquisa_infantarios.php">Limpar</a>
                         <button class="btn-filtro btn-exportar" type="submit" name="export" value="excel">
-                            <i class="fa-solid fa-download me-2"></i><span class="texto-exportacao">Exportar Excel (XLS)</span>
+                            <i class="fa-solid fa-download me-2"></i><span class="texto-exportacao">Exportar Excel (XLSX)</span>
                         </button>
                         <select class="btn-filtro formato-exportacao" name="formato_exportacao" aria-label="Formato da exportação">
-                            <option value="xls" selected>Excel (XLS)</option>
+                            <option value="xlsx" selected>Excel (XLSX)</option>
                             <option value="csv">CSV</option>
                         </select>
                     </div>
@@ -265,6 +265,6 @@ $infantariosTotalFiltrados = $infantarios ? $infantarios->num_rows : 0;
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="../../js/script.js"></script>
     <script src="../../js/mobile-nav.js?v=20261001-9"></script>
-    <script src="../../js/export-format-label.js?v=20261029-2"></script>
+    <script src="../../js/export-format-label.js?v=20261111-1"></script>
 </body>
 </html>

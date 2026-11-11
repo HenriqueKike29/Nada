@@ -91,8 +91,8 @@ $result = $stmt->get_result();
 
 $grupoLabel = [
     'crianca' => 'Criança (0-12)',
-    'jovem' => 'Jovem (13-17)',
-    'adulto' => 'Adulto (18-64)',
+    'jovem' => 'Jovem (13-19)',
+    'adulto' => 'Adulto (20-64)',
     'idoso' => 'Idoso (65+)'
 ];
 $horaLabel = [

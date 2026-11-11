@@ -1,38 +1,101 @@
 <?php
 
 function iniciarExportacaoExcel($filename, $titulo, $filtros, $colunas, $totalRegistos = null) {
-    $formato = ($_GET['formato_exportacao'] ?? 'xls') === 'csv' ? 'csv' : 'xls';
-    $filename = $formato === 'xls'
-        ? preg_replace('/\.csv$/i', '.xls', $filename)
-        : $filename;
+    $formato = ($_GET['formato_exportacao'] ?? 'xlsx') === 'csv' ? 'csv' : 'xlsx';
+    $filename = preg_replace('/\.(?:csv|xls|xlsx)$/i', $formato === 'xlsx' ? '.xlsx' : '.csv', $filename);
 
-    header($formato === 'xls'
-        ? 'Content-Type: application/vnd.ms-excel; charset=UTF-8'
-        : 'Content-Type: text/csv; charset=Windows-1252');
+    if ($formato === 'xlsx') {
+        $autoload = dirname(__DIR__, 2) . '/vendor/autoload.php';
+        if (!is_file($autoload)) {
+            $autoload = dirname(__DIR__, 3) . '/vendor/autoload.php';
+        }
+        if (!is_file($autoload)) {
+            falharExportacaoDados('A exportação XLSX não está configurada. Execute "composer install" na pasta principal do projeto.');
+        }
+        require_once $autoload;
+        if (!class_exists(\PhpOffice\PhpSpreadsheet\Spreadsheet::class)) {
+            falharExportacaoDados('A biblioteca PhpSpreadsheet não está disponível. Execute "composer install" na pasta principal do projeto.');
+        }
+
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $folha = $spreadsheet->getActiveSheet();
+        $folha->setTitle('Dados');
+        $ultimaColuna = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(max(2, count($colunas)));
+        $folha->mergeCells("A1:{$ultimaColuna}1");
+        escreverValorExportacaoXlsx($folha, 'A1', $titulo);
+        escreverValorExportacaoXlsx($folha, 'A2', 'Data de exportação');
+        escreverValorExportacaoXlsx($folha, 'B2', date('d/m/Y H:i:s'));
+        $folha->mergeCells('A4:B4');
+        escreverValorExportacaoXlsx($folha, 'A4', 'Filtros aplicados');
+        escreverValorExportacaoXlsx($folha, 'A5', 'Filtro');
+        escreverValorExportacaoXlsx($folha, 'B5', 'Valor');
+
+        $linha = 6;
+        foreach ($filtros as $nome => $valor) {
+            escreverValorExportacaoXlsx($folha, "A{$linha}", $nome);
+            escreverValorExportacaoXlsx($folha, "B{$linha}", $valor);
+            $linha++;
+        }
+        if ($totalRegistos !== null) {
+            escreverValorExportacaoXlsx($folha, "A{$linha}", 'Registos exportados');
+            escreverValorExportacaoXlsx($folha, "B{$linha}", (int)$totalRegistos);
+            $linha++;
+        }
+
+        $GLOBALS['linha_exportacao_xlsx'] = $linha + 2;
+        $GLOBALS['linha_cabecalho_exportacao_xlsx'] = $GLOBALS['linha_exportacao_xlsx'];
+        $GLOBALS['colunas_exportacao_xlsx'] = $colunas;
+        $GLOBALS['folha_exportacao_xlsx'] = $folha;
+        $GLOBALS['spreadsheet_exportacao_xlsx'] = $spreadsheet;
+        $linhaCabecalho = $GLOBALS['linha_exportacao_xlsx'];
+        foreach ($colunas as $indice => $coluna) {
+            $letra = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($indice + 1);
+            escreverValorExportacaoXlsx($folha, $letra . $linhaCabecalho, $coluna);
+        }
+        $GLOBALS['linha_exportacao_xlsx']++;
+        $folha->getStyle("A1:{$ultimaColuna}1")->applyFromArray([
+            'font' => ['bold' => true, 'size' => 16, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F4E78']]
+        ]);
+        $folha->getStyle('A4:B4')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '287C95']]
+        ]);
+        $folha->getStyle("A5:B{$linha}")->applyFromArray([
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'D0D0D0']]]
+        ]);
+        $folha->getStyle("A{$linhaCabecalho}:{$ultimaColuna}{$linhaCabecalho}")->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '287C95']],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => '1F667A']]]
+        ]);
+        $folha->getStyle("A{$linhaCabecalho}:{$ultimaColuna}{$linhaCabecalho}")->getAlignment()->setWrapText(true);
+        $folha->getStyle("A{$linhaCabecalho}:{$ultimaColuna}{$linhaCabecalho}")->getAlignment()
+            ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+        for ($indice = 1; $indice <= max(2, count($colunas)); $indice++) {
+            $letra = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($indice);
+            $folha->getColumnDimension($letra)->setWidth($indice === 1 ? 28 : 24);
+        }
+        $folha->getColumnDimension('B')->setWidth(32);
+        $folha->freezePane("A" . ($linhaCabecalho + 1));
+        $folha->setAutoFilter("A{$linhaCabecalho}:{$ultimaColuna}{$linhaCabecalho}");
+
+        while (ob_get_level() > 0) {
+            if (!ob_end_clean()) {
+                throw new RuntimeException('Não foi possível limpar o buffer de saída antes da exportação XLSX.');
+            }
+        }
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    } else {
+        header('Content-Type: text/csv; charset=Windows-1252');
+    }
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     header('Cache-Control: no-cache, no-store, must-revalidate');
     header('Pragma: no-cache');
     header('Expires: 0');
 
     $GLOBALS['formato_exportacao'] = $formato;
-
-    if ($formato === 'xls') {
-        $GLOBALS['output'] = fopen('php://output', 'w');
-        fwrite($GLOBALS['output'], "\xEF\xBB\xBF");
-        fwrite($GLOBALS['output'], '<!DOCTYPE html><html lang="pt-PT"><head><meta charset="UTF-8"><style>');
-        fwrite($GLOBALS['output'], 'body{font-family:Arial,sans-serif;color:#243447}.folha{width:100%}.filtros-titulo{background:#dcecf7;color:#123b5d;font-size:13px;font-weight:bold;padding:9px}.filtros{border-collapse:collapse;margin-bottom:18px}.filtros th,.filtros td{border:1px solid #b9cbd8;padding:7px 10px}.filtros th{background:#eef5f9;text-align:left}.dados{border-collapse:collapse;width:100%}.dados th{background:#287c95;color:#fff;font-weight:bold;padding:9px;border:1px solid #1f667a}.dados td{padding:7px 9px;border:1px solid #cbd5dc}.dados tr:nth-child(even) td{background:#f4f8fa}.total td{background:#dcecf7;font-weight:bold}');
-        fwrite($GLOBALS['output'], '</style></head><body><div class="folha"><div class="filtros-titulo">Filtros aplicados</div><table class="filtros"><tr><th>Filtro</th><th>Valor</th></tr>');
-        foreach ($filtros as $nome => $valor) {
-            fwrite($GLOBALS['output'], '<tr><td>' . htmlspecialchars($nome, ENT_QUOTES, 'UTF-8') . '</td><td>' . htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8') . '</td></tr>');
-        }
-        if ($totalRegistos !== null) {
-            fwrite($GLOBALS['output'], '<tr><td>Registos exportados</td><td>' . (int)$totalRegistos . '</td></tr>');
-        }
-        fwrite($GLOBALS['output'], '</table><table class="dados"><tr>');
-        foreach ($colunas as $coluna) {
-            fwrite($GLOBALS['output'], '<th>' . htmlspecialchars($coluna, ENT_QUOTES, 'UTF-8') . '</th>');
-        }
-        fwrite($GLOBALS['output'], '</tr>');
+    if ($formato === 'xlsx') {
         return;
     }
 
@@ -51,6 +114,33 @@ function iniciarExportacaoExcel($filename, $titulo, $filtros, $colunas, $totalRe
     linhaCsvExcel($output, $colunas);
 }
 
+function escreverValorExportacaoXlsx(
+    \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $folha,
+    string $celula,
+    $valor
+): void {
+    if (is_int($valor) || is_float($valor)) {
+        $folha->setCellValue($celula, $valor);
+        return;
+    }
+    if (is_string($valor) && preg_match('/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/D', $valor)) {
+        $folha->setCellValue($celula, (float)$valor);
+        return;
+    }
+    $folha->setCellValueExplicit(
+        $celula,
+        (string)$valor,
+        \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+    );
+}
+
+function falharExportacaoDados(string $mensagem): void
+{
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=UTF-8');
+    exit($mensagem);
+}
+
 function linhaCsvExcel($output, array $valores) {
     $temporario = fopen('php://temp', 'r+');
     fputcsv($temporario, $valores, ';');
@@ -61,12 +151,14 @@ function linhaCsvExcel($output, array $valores) {
 }
 
 function linhaExportacaoExcel($valores, $classe = '') {
-    if (($GLOBALS['formato_exportacao'] ?? 'csv') === 'xls') {
-        fwrite($GLOBALS['output'], '<tr' . ($classe ? ' class="' . htmlspecialchars($classe, ENT_QUOTES, 'UTF-8') . '"' : '') . '>');
-        foreach ($valores as $valor) {
-            fwrite($GLOBALS['output'], '<td>' . htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8') . '</td>');
+    if (($GLOBALS['formato_exportacao'] ?? 'csv') === 'xlsx') {
+        $folha = $GLOBALS['folha_exportacao_xlsx'];
+        $linha = $GLOBALS['linha_exportacao_xlsx'];
+        foreach (array_values($valores) as $indice => $valor) {
+            $coluna = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($indice + 1);
+            escreverValorExportacaoXlsx($folha, $coluna . $linha, $valor);
         }
-        fwrite($GLOBALS['output'], '</tr>');
+        $GLOBALS['linha_exportacao_xlsx']++;
         return;
     }
 
@@ -74,8 +166,23 @@ function linhaExportacaoExcel($valores, $classe = '') {
 }
 
 function finalizarExportacaoExcel() {
-    if (($GLOBALS['formato_exportacao'] ?? 'csv') === 'xls') {
-        fwrite($GLOBALS['output'], '</table></div></body></html>');
+    if (($GLOBALS['formato_exportacao'] ?? 'csv') === 'xlsx') {
+        $spreadsheet = $GLOBALS['spreadsheet_exportacao_xlsx'];
+        $folha = $GLOBALS['folha_exportacao_xlsx'];
+        $linhaCabecalho = $GLOBALS['linha_exportacao_xlsx'] - 1;
+        if ($linhaCabecalho > $GLOBALS['linha_cabecalho_exportacao_xlsx']) {
+            $ultimaColuna = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(
+                count($GLOBALS['colunas_exportacao_xlsx'])
+            );
+            $folha->getStyle(
+                "A" . ($GLOBALS['linha_cabecalho_exportacao_xlsx'] + 1) . ":{$ultimaColuna}{$linhaCabecalho}"
+            )->getAlignment()->setVertical(
+                \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP
+            );
+        }
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save('php://output');
+        $spreadsheet->disconnectWorksheets();
+        exit;
     }
     fclose($GLOBALS['output']);
     exit;

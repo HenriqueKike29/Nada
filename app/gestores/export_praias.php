@@ -1,4 +1,3 @@
-
 <?php
 include "../include/session.php";
 verificar_tipo(2);
@@ -30,7 +29,7 @@ function executarConsulta($conn, $sql, $params = [], $types = '') {
 }
 
 
-$praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
+$praiasResult = $conn->query("SELECT Nome FROM praias ORDER BY Nome");
 $listaPraias = [];
 if ($praiasResult) {
     while ($row = $praiasResult->fetch_assoc()) {
@@ -151,8 +150,8 @@ if ($salvamentos) {
 
 $grupoLabel = [
     'crianca' => 'Criança (0-12)',
-    'jovem' => 'Jovem (13-17)',
-    'adulto' => 'Adulto (18-64)',
+    'jovem' => 'Jovem (13-19)',
+    'adulto' => 'Adulto (20-64)',
     'idoso' => 'Idoso (65+)'
 ];
 $filtros = [
