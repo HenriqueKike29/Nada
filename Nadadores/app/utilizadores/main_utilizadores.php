@@ -43,14 +43,15 @@ while ($row = $res_genero->fetch_assoc()) {
 }
 
 $stmt = $conn->prepare("
-    SELECT Praia, COUNT(*) as contagem FROM (
-        SELECT Praia FROM tb_curativos WHERE UtilizadorID = ?
+    SELECT praias.Nome AS Praia, COUNT(*) as contagem FROM (
+        SELECT PraiaID FROM tb_curativos WHERE UtilizadorID = ?
         UNION ALL
-        SELECT Praia FROM tb_salvamentos WHERE UtilizadorID = ?
+        SELECT PraiaID FROM tb_salvamentos WHERE UtilizadorID = ?
         UNION ALL
-        SELECT Praia FROM tb_infantarios WHERE UtilizadorID = ?
+        SELECT PraiaID FROM tb_infantarios WHERE UtilizadorID = ?
     ) as todas_praias 
-    GROUP BY Praia 
+    JOIN praias ON praias.PraiaID = todas_praias.PraiaID
+    GROUP BY praias.PraiaID, praias.Nome
     ORDER BY contagem DESC 
     LIMIT 1
 ");

@@ -15,7 +15,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $cisSelecionados = array_values(array_filter(array_map(static function ($tipo) {
             return in_array($tipo, ['Curativo', 'Infantario', 'Salvamento'], true) ? $tipo : null;
         }, $cisSelecionados), static fn($tipo) => $tipo !== null));
-        $praia = trim((string)($_POST['praia'] ?? ''));
+        $praiaRecebida = (string)($_POST['praia'] ?? '');
+        $praia = ctype_digit($praiaRecebida) && (int)$praiaRecebida > 0 ? (int)$praiaRecebida : '';
         $apenasInfantarioSelecionado = count($cisSelecionados) === 1 && in_array('Infantario', $cisSelecionados, true);
         $genero = $apenasInfantarioSelecionado
             ? ''
@@ -31,7 +32,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $_SESSION['dia'] = $dia;
         $_SESSION['ut'] = $ut;
         $_SESSION['cis'] = $cisSelecionados;
-        $_SESSION['praia'] = $praia !== '' ? $praia : '';
+        $_SESSION['praia'] = $praia;
         $_SESSION['genero'] = $genero;
         $_SESSION['ano'] = $ano;
         $_SESSION['mes'] = $mes;

@@ -6,7 +6,7 @@ $flash = obter_flash();
 ?>
 
 <!DOCTYPE html>
-<html lang="PT-pt">
+<html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,7 +17,7 @@ $flash = obter_flash();
     <main class="login-container">
         <section class="login-card">
             <h1>Login</h1>
-            <p>Iniciar sessao</p>
+            <p>Iniciar sessão</p>
 
             <form method="POST" action="verifica.php" class="login-form">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">

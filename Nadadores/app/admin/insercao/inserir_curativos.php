@@ -3,9 +3,14 @@ require '../../include/db_connect.php';
 include "../../include/session.php";
 verificar_tipo_dentro(3);
 $nada = $_SESSION['user']['nome'];
-$praias = $conn->query ("SELECT * from praias");
+$praias = $conn->query ("SELECT PraiaID, Nome from praias WHERE Activa = 1 ORDER BY Nome");
 $materiais = $conn->query ("SELECT * from materiais");
 $mat = $conn->query ("SELECT * from tb_material");
+$dadosFormulario = obter_formulario_antigo('registrar_curativos');
+$materiaisSelecionados = json_decode($dadosFormulario['lista_materiais_json'] ?? '[]', true);
+$quantidadesMateriais = json_decode($dadosFormulario['lista_quantidades_json'] ?? '[]', true);
+$materiaisSelecionados = is_array($materiaisSelecionados) ? $materiaisSelecionados : [];
+$quantidadesMateriais = is_array($quantidadesMateriais) ? $quantidadesMateriais : [];
 
 ?>
 
@@ -16,7 +21,7 @@ $mat = $conn->query ("SELECT * from tb_material");
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registar curativos</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../../../css/styleadmin.css?v=20261001-12">
+    <link rel="stylesheet" href="../../../css/styleadmin.css?v=20261029-1">
 </head>
 <body>
 <nav class="admin-topbar">
@@ -32,7 +37,6 @@ $mat = $conn->query ("SELECT * from tb_material");
         <a class="admin-sidebar-link active" href="inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
         <a class="admin-sidebar-link" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
         <a class="admin-sidebar-link" href="inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
-        <a class="admin-sidebar-link" href="../lista_ut.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
         <a class="admin-sidebar-link" href="../lista_praia.php"><i class="fa-solid fa-umbrella-beach me-2"></i><span>Praias</span></a>
         <a class="admin-sidebar-link" href="../lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
         <a class="admin-sidebar-link" href="../historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
@@ -43,17 +47,18 @@ $mat = $conn->query ("SELECT * from tb_material");
 
     <main class="admin-content">
         <div id="reg1">
-        <form method="POST" action="guarda.php">
+        <form method="POST" action="guarda.php" data-submit-feedback>
             <input type="hidden" name="acao" value="registrar_curativos">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
             <p class="titulo-registo">Registar curativos</p>
             <div id="curativos_selecionados" class="formulario-registo">
 
                 <div class="campo-registo">
-                    <label for="genero-curativo">Praia</label>
-                    <select name = praia id="genero-curativo" required>
+                    <label for="praia-curativo">Praia</label>
+                    <select name="praia" id="praia-curativo" required>
+                        <option value="" disabled<?= ($dadosFormulario['praia'] ?? '') === '' ? ' selected' : '' ?>>Selecione uma praia</option>
                         <?php while($row = $praias->fetch_assoc()) { ?>
-                            <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                            <option value="<?= (int)$row["PraiaID"] ?>"<?= opcao_formulario_selecionada($dadosFormulario, 'praia', $row["PraiaID"]) ?>><?= htmlspecialchars($row["Nome"]) ?></option>
                         <?php } ?>
                     </select>
                 </div>
@@ -61,28 +66,28 @@ $mat = $conn->query ("SELECT * from tb_material");
                 <div class="campo-registo">
                     <label for="genero-curativo">Género</label>
                     <select name = genero id="genero-curativo" required>
-                        <option value="M">M</option>
-                        <option value="F">F</option>
+                        <option value="M"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'M') ?>>M</option>
+                        <option value="F"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'F') ?>>F</option>
                     </select>
                 </div>
 
                 <div class="campo-registo">
                     <label for="idade-curativo">Idade</label>
-                    <input name = idade id="idade-curativo" type="number" min="0" max="123" required>
+                    <input name = idade id="idade-curativo" type="number" min="0" max="123" value="<?= valor_formulario($dadosFormulario, 'idade') ?>" required>
                 </div>
 
                 <div class="campo-registo">
-                    <label for="hora-salvamento">Hora</label>
-                    <input name = hora id="hora-curativo" type="time" required>
+                    <label for="hora-curativo">Hora</label>
+                    <input name = hora id="hora-curativo" type="time" value="<?= valor_formulario($dadosFormulario, 'hora') ?>" required>
                 </div>
 
                 <div class="campo-registo campo-completo">
                     <label for="resumo-curativo">Resumo do incidente</label>
-                    <input name = resumo id="resumo-curativo" type="text" required>
+                    <textarea name="resumo" id="resumo-curativo" rows="1" maxlength="225" data-auto-resize required><?= valor_formulario($dadosFormulario, 'resumo') ?></textarea>
                 </div>
 
-                <input type="hidden" name="lista_materiais_json" id="lista_materiais_json" value="[]">
-                <input type="hidden" name="lista_quantidades_json" id="lista_quantidades_json" value="[]">
+                <input type="hidden" name="lista_materiais_json" id="lista_materiais_json" value="<?= valor_formulario($dadosFormulario, 'lista_materiais_json') ?: '[]' ?>">
+                <input type="hidden" name="lista_quantidades_json" id="lista_quantidades_json" value="<?= valor_formulario($dadosFormulario, 'lista_quantidades_json') ?: '[]' ?>">
 
                 <div class="admin-card admin-card-materiais">
                     <div class="admin-card-header-simples">
@@ -94,16 +99,18 @@ $mat = $conn->query ("SELECT * from tb_material");
                         $materiais->data_seek(0);
                         while($row = $materiais->fetch_assoc()) { 
                             $mat_id = preg_replace('/[^a-z0-9]/i', '_', $row["Nome"]);
+                            $materialIndex = array_search($row["Nome"], $materiaisSelecionados, true);
+                            $quantidadeMaterial = $materialIndex === false ? 1 : min(1000, max(1, (int)($quantidadesMateriais[$materialIndex] ?? 1)));
                         ?>
                         <div class="material-item-box">
                             <div class="material-checkbox-wrapper">
-                                <input type="checkbox" id="mat_<?= $mat_id ?>" class="material-checkbox" data-material="<?= htmlspecialchars($row["Nome"]) ?>" onchange="toggleQuantidade(this)">
+                                <input type="checkbox" id="mat_<?= $mat_id ?>" class="material-checkbox" data-material="<?= htmlspecialchars($row["Nome"]) ?>" onchange="toggleQuantidade(this)"<?= $materialIndex !== false ? ' checked' : '' ?>>
                                 <label for="mat_<?= $mat_id ?>"><?= htmlspecialchars($row["Nome"]) ?></label>
                             </div>
                             
                             <div class="quantidade-box-material" id="qty_<?= $mat_id ?>">
                                 <button type="button" class="btn-qty" onclick="decrementarMat('<?= $mat_id ?>')">−</button>
-                                <input type="number" class="input-qty-material" id="input_<?= $mat_id ?>" value="1" min="1" max="1000" readonly>
+                                <input type="number" class="input-qty-material" id="input_<?= $mat_id ?>" value="<?= $quantidadeMaterial ?>" min="1" max="1000" readonly>
                                 <button type="button" class="btn-qty" onclick="incrementarMat('<?= $mat_id ?>')">+</button>
                             </div>
                         </div>
@@ -115,8 +122,8 @@ $mat = $conn->query ("SELECT * from tb_material");
                             <thead>
                                 <tr>
                                     <th>Material</th>
-                                    <th>Quantidade</th>
-                                    <th></th>
+                                    <th class="material-quantidade-cell">Quantidade</th>
+                                    <th class="material-remover-cell"></th>
                                 </tr>
                             </thead>
                             <tbody id="lista_materiais_corpo">
@@ -127,7 +134,7 @@ $mat = $conn->query ("SELECT * from tb_material");
                 <input type="hidden" name="total_contador" id="total_contador" value="0">
                 <button class="btn-registo" type="submit">Guardar</button>
                 <?php $flash = obter_flash(); if ($flash): ?>
-                    <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>" role="<?= $flash['tipo'] === 'success' ? 'status' : 'alert' ?>" aria-live="<?= $flash['tipo'] === 'success' ? 'polite' : 'assertive' ?>"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
             </div>
         </form>
@@ -135,14 +142,15 @@ $mat = $conn->query ("SELECT * from tb_material");
     </main>
 </div>
 
-<script src="../../../js/script.js"></script>
+<script src="../../../js/script.js?v=20261016-1"></script>
 <script src="../../../js/mobile-nav.js?v=20261001-9"></script>
+<script src="../../../js/validacao-formulario.js?v=20261029-1"></script>
 
 <style>
 
     .materiais-lista-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
         gap: 12px;
         margin-bottom: 20px;
     }
@@ -158,6 +166,7 @@ $mat = $conn->query ("SELECT * from tb_material");
         align-items: center;
         gap: 6px;
         box-sizing: border-box;
+        min-width: 0;
     }
 
     .material-checkbox-wrapper {
@@ -181,9 +190,8 @@ $mat = $conn->query ("SELECT * from tb_material");
         font-weight: 500;
         color: #333;
         user-select: none;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .quantidade-box-material {
@@ -198,8 +206,9 @@ $mat = $conn->query ("SELECT * from tb_material");
     }
 
     .btn-qty {
-        width: 24px;
-        height: 24px;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
         border: 1px solid #ddd;
         background-color: #22577a;
         color: white;
@@ -216,8 +225,10 @@ $mat = $conn->query ("SELECT * from tb_material");
     }
 
     .input-qty-material {
-        width: 55px;
-        padding: 4px;
+        width: 56px;
+        min-height: 40px;
+        padding: 4px 6px;
+        box-sizing: border-box;
         text-align: center;
         border: 1px solid #ddd;
         border-radius: 4px;
@@ -236,18 +247,76 @@ $mat = $conn->query ("SELECT * from tb_material");
         -moz-appearance: textfield;
     }
 
-    @media (max-width: 768px) {
+    .admin-card-materiais .admin-table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-card-materiais .admin-table {
+        table-layout: fixed;
+    }
+
+    .admin-card-materiais .admin-table th:first-child,
+    .admin-card-materiais .admin-table td:first-child {
+        width: 58%;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-card-materiais .admin-table th:nth-child(2),
+    .admin-card-materiais .admin-table td:nth-child(2) {
+        width: 22%;
+    }
+
+    @media (max-width: 520px) {
+        .admin-card-materiais {
+            padding: 12px;
+        }
+
+        .admin-card-materiais .admin-table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .admin-card-materiais .admin-table {
+            width: 100% !important;
+            max-width: 100%;
+            min-width: 0 !important;
+            table-layout: fixed !important;
+        }
+
         .materiais-lista-grid {
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
         }
 
         .material-item-box {
-            flex-direction: column;
-            align-items: flex-start;
+            padding: 8px;
+            gap: 8px;
         }
 
-        .quantidade-box-material {
-            margin-left: 26px;
+        .admin-card-materiais .admin-table th,
+        .admin-card-materiais .admin-table td {
+            padding: 8px 6px;
+        }
+
+        .admin-card-materiais .admin-table th:first-child,
+        .admin-card-materiais .admin-table td:first-child {
+            width: 50% !important;
+            max-width: 50%;
+        }
+
+        .admin-card-materiais .admin-table .material-quantidade-cell {
+            display: table-cell !important;
+            width: 50% !important;
+            max-width: 50%;
+        }
+
+        .admin-card-materiais .admin-table .material-remover-cell {
+            display: none;
+            width: 0 !important;
+            padding: 0 !important;
         }
     }
 </style>
@@ -281,6 +350,9 @@ $mat = $conn->query ("SELECT * from tb_material");
         const input = document.getElementById('input_' + mat_id);
         if (parseInt(input.value) > 1) {
             input.value = parseInt(input.value) - 1;
+        } else {
+            removerMaterial(mat_id);
+            return;
         }
         atualizarTabelaMateriais();
     }
@@ -304,8 +376,8 @@ $mat = $conn->query ("SELECT * from tb_material");
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>${materialNome}</td>
-                <td>${quantidade}</td>
-                <td>
+                <td class="material-quantidade-cell">${quantidade}</td>
+                <td class="material-remover-cell">
                     <button type="button" class="btn-remover" onclick="removerMaterial('${mat_id}')">
                         <i class="fa-solid fa-trash"></i>
                     </button>

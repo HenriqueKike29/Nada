@@ -6,12 +6,12 @@ require '../include/db_connect.php';
 
 if (isset($_GET['export']) && $_GET['export'] === 'excel') {
     $parametrosExport = filtrar_parametros_url($_GET);
-    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'csv') === 'xls' ? 'xls' : 'csv';
+    $parametrosExport['formato_exportacao'] = ($_GET['formato_exportacao'] ?? 'xlsx') === 'csv' ? 'csv' : 'xlsx';
     header('Location: export_praias.php?' . http_build_query($parametrosExport));
     exit;
 }
 
-$praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
+$praiasResult = $conn->query("SELECT Nome FROM praias ORDER BY Nome");
 $listaPraias = [];
 if ($praiasResult) {
     while ($row = $praiasResult->fetch_assoc()) {
@@ -128,7 +128,7 @@ if ($genero = limparFiltro($_GET['genero'] ?? null)) {
 $whereCurativos = $curativoWhere ? "WHERE " . implode(" AND ", $curativoWhere) : "";
 $curativos = executarConsulta(
     $conn,
-    "SELECT Praia, COUNT(*) as total FROM tb_curativos {$whereCurativos} GROUP BY Praia",
+    "SELECT p.Nome AS Praia, COUNT(*) as total FROM tb_curativos JOIN praias p ON p.PraiaID = tb_curativos.PraiaID {$whereCurativos} GROUP BY p.PraiaID, p.Nome",
     $curativoParams,
     $curativoTypes
 );
@@ -136,7 +136,7 @@ $curativos = executarConsulta(
 $whereInfantarios = $infantarioWhere ? "WHERE " . implode(" AND ", $infantarioWhere) : "";
 $infantarios = executarConsulta(
     $conn,
-    "SELECT Praia, COUNT(*) as total FROM tb_infantarios {$whereInfantarios} GROUP BY Praia",
+    "SELECT p.Nome AS Praia, COUNT(*) as total FROM tb_infantarios JOIN praias p ON p.PraiaID = tb_infantarios.PraiaID {$whereInfantarios} GROUP BY p.PraiaID, p.Nome",
     $infantarioParams,
     $infantarioTypes
 );
@@ -144,7 +144,7 @@ $infantarios = executarConsulta(
 $whereSalvamentos = $salvamentoWhere ? "WHERE " . implode(" AND ", $salvamentoWhere) : "";
 $salvamentos = executarConsulta(
     $conn,
-    "SELECT Praia, COUNT(*) as total FROM tb_salvamentos {$whereSalvamentos} GROUP BY Praia",
+    "SELECT p.Nome AS Praia, COUNT(*) as total FROM tb_salvamentos JOIN praias p ON p.PraiaID = tb_salvamentos.PraiaID {$whereSalvamentos} GROUP BY p.PraiaID, p.Nome",
     $salvamentoParams,
     $salvamentoTypes
 );
@@ -178,7 +178,7 @@ if ($salvamentos) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pesquisa por Praias</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../../css/stylegestores.css?v=20261001-12">
+    <link rel="stylesheet" href="../../css/stylegestores.css?v=20261105-2">
 </head>
 <body>
     <nav class="navbar navbar-gestores">
@@ -192,11 +192,10 @@ if ($salvamentos) {
     <div class="layout-gestores">
         <aside class="sidebar-gestores">
             <a class="sidebar-link" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
-            <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
+            <a class="sidebar-link" href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+            <a class="sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
+            <a class="sidebar-link" href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
             <a class="sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
-            <a class="sidebar-link" href="gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
             <a class="sidebar-link active" href="painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
             <a class="sidebar-link" href="../admin/comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
         <a class="sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
@@ -204,22 +203,35 @@ if ($salvamentos) {
         <main class="conteudo-gestores painel-dados-page">
             <div class="painel-dados-content">
                 <p class="texto-gestores">Praias</p>
+                <p class="painel-dados-subtitulo">Consulte registos por tipo ou explore a informação das praias.</p>
                 <div class="painel-dados-grid">
                     <a class="painel-link-card" href="pesquisa_curativos.php">
                         <i class="fa-solid fa-kit-medical painel-link-icone"></i>
-                        <span>Curativos</span>
+                        <span class="painel-link-card-texto">
+                            <span>Curativos</span>
+                            <span class="painel-link-card-descricao">Consultar e filtrar registos de assistência.</span>
+                        </span>
                     </a>
                     <a class="painel-link-card" href="pesquisa_infantarios.php">
                         <i class="fa-solid fa-children painel-link-icone"></i>
-                          <span>Infantários</span>
+                        <span class="painel-link-card-texto">
+                            <span>Infantários</span>
+                            <span class="painel-link-card-descricao">Consultar registos e atividades dos infantários.</span>
+                        </span>
                     </a>
                     <a class="painel-link-card" href="pesquisa_salvamentos.php">
                         <i class="fa-solid fa-life-ring painel-link-icone"></i>
-                        <span>Salvamentos</span>
+                        <span class="painel-link-card-texto">
+                            <span>Salvamentos</span>
+                            <span class="painel-link-card-descricao">Consultar e filtrar ocorrências de salvamento.</span>
+                        </span>
                     </a>
                     <a class="painel-link-card active" href="pesquisa_praias.php">
                         <i class="fa-solid fa-umbrella-beach painel-link-icone"></i>
-                        <span>Praias</span>
+                        <span class="painel-link-card-texto">
+                            <span>Praias</span>
+                            <span class="painel-link-card-descricao">Consultar informação e registos por praia.</span>
+                        </span>
                     </a>
                 </div>
 
@@ -271,11 +283,11 @@ if ($salvamentos) {
                                 <button class="btn-filtro" type="submit">Pesquisar</button>
                                 <a class="btn-filtro btn-filtro-limpar" href="pesquisa_praias.php">Limpar</a>
                                 <button class="btn-filtro btn-exportar" type="submit" name="export" value="excel">
-                                    <i class="fa-solid fa-download me-2"></i>Exportar Excel
+                                    <i class="fa-solid fa-download me-2"></i><span class="texto-exportacao">Exportar Excel (XLSX)</span>
                                 </button>                                
                                 <select class="btn-filtro formato-exportacao" name="formato_exportacao" aria-label="Formato da exportação">
+                                    <option value="xlsx" selected>Excel (XLSX)</option>
                                     <option value="csv">CSV</option>
-                                    <option value="xls">XLS</option>
                                 </select>
                             </div>
                         </form>
@@ -356,5 +368,6 @@ if ($salvamentos) {
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="../../js/script.js"></script>
     <script src="../../js/mobile-nav.js?v=20261001-9"></script>
+    <script src="../../js/export-format-label.js?v=20261111-1"></script>
 </body>
 </html>

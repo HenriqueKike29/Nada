@@ -25,9 +25,9 @@ function limparFiltro($valor) {
 
 
 if ($praia = limparFiltro($_GET['i_praia'] ?? null)) {
-    $infantarioWhere[] = "Praia = ?";
-    $infantarioParams[] = $praia;
-    $infantarioTypes .= "s";
+    $infantarioWhere[] = "tb_infantarios.PraiaID = ?";
+    $infantarioParams[] = (int)$praia;
+    $infantarioTypes .= "i";
 }
 
 
@@ -58,14 +58,15 @@ $whereInfantarios = $infantarioWhere
 
 $sql = "
     SELECT 
-        Praia,
-        Nome,
+        p.Nome AS Praia,
+        tb_infantarios.Nome,
         Numero_kids,
         Numero_educadores,
         Frequência,
         Periodo,
         DataCriacao
     FROM tb_infantarios
+    JOIN praias p ON p.PraiaID = tb_infantarios.PraiaID
     {$whereInfantarios}
     ORDER BY DataCriacao DESC, InfatarioID DESC
 ";

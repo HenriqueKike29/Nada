@@ -1,6 +1,8 @@
 <?php
 require '../../include/db_connect.php';
 require '../../include/session.php';
+require_once __DIR__ . '/../../include/testemunhas_salvamentos.php';
+require_once __DIR__ . '/../../include/praias.php';
 verificar_sessao();
 $utilizadorID = $_SESSION['user']['id'];
 
@@ -11,7 +13,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     $acao = limpar_texto($_POST['acao'] ?? '');
-    $praia = limpar_texto($_POST['praia'] ?? '');
+    $praiaRecebida = $_POST['praia'] ?? '';
+    $praiaId = is_string($praiaRecebida) && ctype_digit($praiaRecebida) ? (int)$praiaRecebida : 0;
+    $paginasRegisto = [
+        'registrar_curativos' => 'inserir_curativos.php',
+        'registrar_infantarios' => 'inserir_infantarios.php',
+        'registrar_salvamentos' => 'inserir_salvamentos.php'
+    ];
+    if (isset($paginasRegisto[$acao]) && $praiaId > 0 && !praiaEstaAtiva($conn, $praiaId)) {
+        definir_flash('error', 'A praia escolhida está inativa. Selecione uma praia ativa.');
+        header('Location: ' . $paginasRegisto[$acao]);
+        exit;
+    }
 
     if ($acao == "registrar_curativos") {
         $genero = validar_genero($_POST['genero'] ?? '');
@@ -19,16 +32,20 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $idade = validar_idade($_POST['idade'] ?? null, 0, 123);
         $resumo = limpar_texto($_POST['resumo'] ?? '');
 
-        if ($praia === '' || $genero === '' || $hora === '' || $idade === null || $resumo === '') {
-            definir_flash('error', 'Dados inválidos para registar o curativo. Verifica os campos antes de guardar.');
+        if ($praiaId <= 0 || $genero === '' || $hora === '' || $idade === null || $resumo === '' || !texto_dentro_limite($resumo, 225)) {
+            definir_flash('error', 'Dados inválidos para registar o curativo. O resumo deve ter no máximo 225 caracteres.');
             header("location:inserir_curativos.php");
             exit;
         }
 
-        $conn->begin_transaction();
+        if (!$conn->begin_transaction()) {
+            definir_flash('error', 'Não foi possível iniciar o registo do salvamento.');
+            header("location:inserir_salvamentos.php");
+            exit;
+        }
 
         $stmt = $conn->prepare(
-        "INSERT INTO tb_curativos (Praia, Genero, Idade, Resumo_incidente, UtilizadorID, Hora)
+        "INSERT INTO tb_curativos (PraiaID, Genero, Idade, Resumo_incidente, UtilizadorID, Hora)
          VALUES (?, ?, ?, ?, ?, ?)"
         );
         if (!$stmt) {
@@ -37,7 +54,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             header("location:inserir_curativos.php");
             exit;
         }
-        $stmt->bind_param("ssisis", $praia, $genero, $idade, $resumo, $utilizadorID, $hora);
+        $stmt->bind_param("isisis", $praiaId, $genero, $idade, $resumo, $utilizadorID, $hora);
         if (!$stmt->execute()) {
             $conn->rollback();
             definir_flash('error', 'Não foi possível guardar o curativo. Tenta novamente.');
@@ -77,7 +94,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 exit;
             }
         }
-        $conn->commit();
+        if (!$conn->commit()) {
+            $conn->rollback();
+            definir_flash('error', 'Não foi possível concluir o registo do salvamento.');
+            header("location:inserir_salvamentos.php");
+            exit;
+        }
         definir_flash('success', 'Curativo registado com sucesso.');
         header("location:inserir_curativos.php");
         exit;
@@ -90,14 +112,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $frequencia = limpar_texto($_POST['frequencia'] ?? '');
         $periodo = limpar_texto($_POST['periodo'] ?? '');
 
-        if ($praia === '' || $nome === '' || $criancas === null || $educadores === null || $frequencia === '' || $periodo === '') {
+        if ($praiaId <= 0 || $nome === '' || $criancas === null || $educadores === null || $frequencia === '' || $periodo === '') {
             definir_flash('error', 'Dados inválidos para registar o infantário. Confirma todos os campos.');
             header("location:inserir_infantarios.php");
             exit;
         }
 
         $stmt = $conn->prepare(
-        "INSERT INTO tb_infantarios (Praia, Nome, Numero_kids, Numero_educadores, Frequência, Periodo, UtilizadorID) 
+        "INSERT INTO tb_infantarios (PraiaID, Nome, Numero_kids, Numero_educadores, Frequência, Periodo, UtilizadorID) 
          VALUES (?, ?, ?, ?, ?, ?, ?)"
         );
         if (!$stmt) {
@@ -105,7 +127,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             header("location:inserir_infantarios.php");
             exit;
         }
-        $stmt->bind_param("ssiissi", $praia, $nome, $criancas, $educadores, $frequencia, $periodo, $utilizadorID);
+        $stmt->bind_param("isiissi", $praiaId, $nome, $criancas, $educadores, $frequencia, $periodo, $utilizadorID);
         if (!$stmt->execute()) {
             definir_flash('error', 'Não foi possível guardar o infantário. Tenta novamente.');
             header("location:inserir_infantarios.php");
@@ -121,28 +143,42 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $idade = validar_idade($_POST['idade'] ?? null, 0, 123);
         $hora = limpar_texto($_POST['hora'] ?? '');
         $descricao = limpar_texto($_POST['descricao'] ?? '');
+        $testemunhas = lerTestemunhasSalvamento($_POST, $erroTestemunhas);
 
-        if ($praia === '' || $genero === '' || $idade === null || $hora === '' || $descricao === '') {
-            definir_flash('error', 'Dados inválidos para registar o salvamento. Verifica a informação antes de guardar.');
+        if ($testemunhas === null || $praiaId <= 0 || $genero === '' || $idade === null || $hora === '' || $descricao === '' || !texto_dentro_limite($descricao, 225)) {
+            definir_flash('error', $erroTestemunhas ?? 'Dados inválidos para registar o salvamento. A descrição deve ter no máximo 225 caracteres.');
             header("location:inserir_salvamentos.php");
             exit;
         }
 
+        $conn->begin_transaction();
         $stmt = $conn->prepare(
-        "INSERT INTO tb_salvamentos (Praia, Genero, Idade, Hora, Breve_descricao, UtilizadorID)
+        "INSERT INTO tb_salvamentos (PraiaID, Genero, Idade, Hora, Breve_descricao, UtilizadorID)
          VALUES (?, ?, ?, ?, ?, ?)"
         );
         if (!$stmt) {
+            $conn->rollback();
             definir_flash('error', 'Não foi possível preparar o registo do salvamento.');
             header("location:inserir_salvamentos.php");
             exit;
         }
-        $stmt->bind_param("ssissi", $praia, $genero, $idade, $hora, $descricao, $utilizadorID);
+        $stmt->bind_param("isissi", $praiaId, $genero, $idade, $hora, $descricao, $utilizadorID);
         if (!$stmt->execute()) {
+            $stmt->close();
+            $conn->rollback();
             definir_flash('error', 'Não foi possível guardar o salvamento. Tenta novamente.');
             header("location:inserir_salvamentos.php");
             exit;
         }
+        $salvamentoID = $conn->insert_id;
+        $stmt->close();
+        if (!guardarTestemunhasSalvamento($conn, $salvamentoID, $testemunhas)) {
+            $conn->rollback();
+            definir_flash('error', 'Não foi possível guardar as testemunhas do salvamento. Tenta novamente.');
+            header("location:inserir_salvamentos.php");
+            exit;
+        }
+        $conn->commit();
         definir_flash('success', 'Salvamento registado com sucesso.');
         header("location:inserir_salvamentos.php");
         exit;

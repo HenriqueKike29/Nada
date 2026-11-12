@@ -13,14 +13,15 @@ $percentagemCurativos = $totalEventos ? round(($totalCurativos / $totalEventos) 
 $percentagemInfantarios = $totalEventos ? round(($totalInfantarios / $totalEventos) * 100) : 0;
 $percentagemSalvamentos = $totalEventos ? round(($totalSalvamentos / $totalEventos) * 100) : 0;
 
-$sqlPraias = "SELECT Praia, SUM(total) as total_eventos FROM (
-    SELECT Praia, COUNT(*) as total FROM tb_curativos GROUP BY Praia
+$sqlPraias = "SELECT praias.Nome AS Praia, SUM(total) as total_eventos FROM (
+    SELECT PraiaID, COUNT(*) as total FROM tb_curativos GROUP BY PraiaID
     UNION ALL
-    SELECT Praia, COUNT(*) as total FROM tb_infantarios GROUP BY Praia
+    SELECT PraiaID, COUNT(*) as total FROM tb_infantarios GROUP BY PraiaID
     UNION ALL
-    SELECT Praia, COUNT(*) as total FROM tb_salvamentos GROUP BY Praia
+    SELECT PraiaID, COUNT(*) as total FROM tb_salvamentos GROUP BY PraiaID
 ) as uniao
-GROUP BY Praia
+JOIN praias ON praias.PraiaID = uniao.PraiaID
+GROUP BY praias.PraiaID, praias.Nome
 ORDER BY total_eventos DESC
 LIMIT 5";
 
@@ -84,14 +85,68 @@ $nadadorCurativos   = contarPorNadador($conn, 'tb_curativos');
 $nadadorInfantarios = contarPorNadador($conn, 'tb_infantarios');
 $nadadorSalvamentos = contarPorNadador($conn, 'tb_salvamentos');
 
-$labelsNadadores = array_keys($nadadorCurativos);
-$dadosCurativosNadador = array_values($nadadorCurativos);
+$totaisNadadores = [];
+foreach ($nadadorCurativos as $nome => $totalCurativos) {
+    $totaisNadadores[$nome] = $totalCurativos
+        + ($nadadorInfantarios[$nome] ?? 0)
+        + ($nadadorSalvamentos[$nome] ?? 0);
+}
+arsort($totaisNadadores);
+$labelsNadadores = array_slice(array_keys($totaisNadadores), 0, 5);
+$dadosCurativosNadador = [];
 $dadosInfantariosNadador = [];
 $dadosSalvamentosNadador = [];
 foreach ($labelsNadadores as $nome) {
+    $dadosCurativosNadador[] = $nadadorCurativos[$nome] ?? 0;
     $dadosInfantariosNadador[] = $nadadorInfantarios[$nome] ?? 0;
     $dadosSalvamentosNadador[] = $nadadorSalvamentos[$nome] ?? 0;
 }
+
+$linhasDias = [];
+$totaisPorDia = [];
+foreach ($labelsDias as $indice => $dia) {
+    $totalDia = $dadosCurativosDias[$indice] + $dadosInfantariosDias[$indice] + $dadosSalvamentosDias[$indice];
+    $totaisPorDia[] = $totalDia;
+    $linhasDias[] = [
+        $dia,
+        $dadosCurativosDias[$indice],
+        $dadosInfantariosDias[$indice],
+        $dadosSalvamentosDias[$indice],
+        $totalDia
+    ];
+}
+$totalEventosPeriodo = array_sum($totaisPorDia);
+$indiceDiaMaisMovimentado = $totaisPorDia ? array_search(max($totaisPorDia), $totaisPorDia, true) : false;
+$resumoTempo = $totalEventosPeriodo === 0
+    ? 'Não foram registadas ocorrências nos últimos 30 dias.'
+    : 'Nos últimos 30 dias foram registadas ' . $totalEventosPeriodo . ' ocorrências. O dia com mais atividade foi ' . $labelsDias[$indiceDiaMaisMovimentado] . ', com ' . $totaisPorDia[$indiceDiaMaisMovimentado] . '.';
+
+$linhasNadadores = [];
+foreach ($labelsNadadores as $indice => $nome) {
+    $linhasNadadores[] = [
+        $nome,
+        $dadosCurativosNadador[$indice],
+        $dadosInfantariosNadador[$indice],
+        $dadosSalvamentosNadador[$indice],
+        $dadosCurativosNadador[$indice] + $dadosInfantariosNadador[$indice] + $dadosSalvamentosNadador[$indice]
+    ];
+}
+$totalTopoNadadores = $linhasNadadores ? $linhasNadadores[0][4] : 0;
+$resumoNadadores = !$linhasNadadores
+    ? 'Não existem dados de atividade por nadador para apresentar.'
+    : ($totalTopoNadadores === 0
+        ? 'Os nadadores apresentados ainda não têm ocorrências registadas.'
+        : 'Entre os cinco nadadores apresentados, ' . $linhasNadadores[0][0] . ' tem o maior total, com ' . $totalTopoNadadores . ' ocorrências.');
+
+$linhasPraias = [];
+foreach ($labelsPraias as $indice => $praia) {
+    $linhasPraias[] = [$praia, $dadosPraias[$indice]];
+}
+$resumoPraias = !$linhasPraias
+    ? 'Não existem ocorrências registadas nas praias.'
+    : 'A praia com mais atividade é ' . $linhasPraias[0][0] . ', com ' . $linhasPraias[0][1] . ' ocorrências. A tabela apresenta até cinco praias.';
+
+require_once '../include/dashboard_acessibilidade.php';
 ?>
 
 <!DOCTYPE html>
@@ -102,7 +157,7 @@ foreach ($labelsNadadores as $nome) {
     <title>Gestores</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../css/stylegestores.css?v=20261002-14">
-    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261001-12">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261029-1">
 </head>
 <body>
 <nav class="navbar navbar-gestores">
@@ -120,11 +175,10 @@ foreach ($labelsNadadores as $nome) {
             <summary class="mobile-nav-summary"><i class="fa-solid fa-bars" aria-hidden="true"></i><span>Menu</span><i class="fa-solid fa-chevron-down mobile-nav-chevron" aria-hidden="true"></i></summary>
             <div class="mobile-nav-links">
                 <a class="sidebar-link active" href="main_gestores.php"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></a>
-                <a class="sidebar-link" href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
-                <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
-                <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
+                <a class="sidebar-link" href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
+                <a class="sidebar-link" href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
+                <a class="sidebar-link" href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
                 <a class="sidebar-link" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
-                <a class="sidebar-link" href="gestao_utilizadores.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
                 <a class="sidebar-link" href="painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
                 <a class="sidebar-link" href="../admin/comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
             </div>
@@ -178,31 +232,37 @@ foreach ($labelsNadadores as $nome) {
     <section class="dashboard-quick-actions">
         <div><p>Acesso rápido</p><h2>Registar uma nova ocorrência</h2></div>
         <nav>
-            <a href="Insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical"></i> Curativo</a>
-            <a href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children"></i> Infantário</a>
-            <a href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring"></i> Salvamento</a>
+            <a href="insercao/inserir_curativos.php"><i class="fa-solid fa-kit-medical"></i> Curativo</a>
+            <a href="insercao/inserir_infantarios.php"><i class="fa-solid fa-children"></i> Infantário</a>
+            <a href="insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring"></i> Salvamento</a>
         </nav>
     </section>
 
     <div class="grafico-wrapper grafico-tempo">
         <h3>Evolução nos últimos 30 dias</h3>
+        <p class="grafico-resumo" id="resumo-grafico-tempo"><?= htmlspecialchars($resumoTempo, ENT_QUOTES, 'UTF-8') ?></p>
         <div class="grafico-canvas-container">
-            <canvas id="graficoTempo"></canvas>
+            <canvas id="graficoTempo" role="img" aria-label="Gráfico da evolução das ocorrências nos últimos 30 dias" aria-describedby="resumo-grafico-tempo">Consulte também os dados em tabela nesta secção.</canvas>
         </div>
+        <?php renderizarTabelaAlternativaGrafico('Ocorrências por dia nos últimos 30 dias', ['Data', 'Curativos', 'Infantários', 'Salvamentos', 'Total'], $linhasDias); ?>
     </div>
 
     <div class="grafico-wrapper grafico-nadadores">
-        <h3>Eventos por nadador</h3>
+        <h3>Eventos por nadador (Top 5)</h3>
+        <p class="grafico-resumo" id="resumo-grafico-nadadores"><?= htmlspecialchars($resumoNadadores, ENT_QUOTES, 'UTF-8') ?></p>
         <div class="grafico-canvas-container">
-            <canvas id="graficoNadador"></canvas>
+            <canvas id="graficoNadador" role="img" aria-label="Gráfico do total de eventos por nadador, entre os cinco com mais atividade" aria-describedby="resumo-grafico-nadadores">Consulte também os dados em tabela nesta secção.</canvas>
         </div>
+        <?php renderizarTabelaAlternativaGrafico('Eventos por nadador e tipo de ocorrência', ['Nadador', 'Curativos', 'Infantários', 'Salvamentos', 'Total'], $linhasNadadores); ?>
     </div>
 
     <div class="grafico-wrapper grafico-praias">
         <h3>Top 5 praias com mais atividade</h3>
+        <p class="grafico-resumo" id="resumo-grafico-praias"><?= htmlspecialchars($resumoPraias, ENT_QUOTES, 'UTF-8') ?></p>
         <div class="grafico-canvas-container">
-            <canvas id="graficoPraias"></canvas>
+            <canvas id="graficoPraias" role="img" aria-label="Gráfico das cinco praias com mais ocorrências" aria-describedby="resumo-grafico-praias">Consulte também os dados em tabela nesta secção.</canvas>
         </div>
+        <?php renderizarTabelaAlternativaGrafico('Ocorrências nas praias com mais atividade', ['Praia', 'Ocorrências'], $linhasPraias); ?>
     </div>
     </main>
 </div>
@@ -259,7 +319,7 @@ foreach ($labelsNadadores as $nome) {
                     fill: true
                 },
                 {
-                    label: 'Infantarios',
+                    label: 'Infantários',
                     data: dadosInfantariosDias,
                     borderColor: '#457b9d',
                     backgroundColor: 'rgba(69,123,157,0.08)',
@@ -319,7 +379,7 @@ foreach ($labelsNadadores as $nome) {
                     maxBarThickness: 32
                 },
                 {
-                    label: 'Infantarios',
+                    label: 'Infantários',
                     data: dadosInfantariosNadador,
                     backgroundColor: '#457b9d',
                     maxBarThickness: 32

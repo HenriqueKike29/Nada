@@ -3,7 +3,11 @@ require '../../include/db_connect.php';
 include "../../include/session.php";
 verificar_tipo_dentro(3);
 $nada = $_SESSION['user']['nome'];
-$praias = $conn->query ("SELECT * from praias");
+$praias = $conn->query ("SELECT PraiaID, Nome from praias WHERE Activa = 1 ORDER BY Nome");
+$dadosFormulario = obter_formulario_antigo('registrar_salvamentos');
+$nomesTestemunhas = $dadosFormulario['testemunha_nome'] ?? [];
+$contactosTestemunhas = $dadosFormulario['testemunha_contacto'] ?? [];
+$totalTestemunhas = max(count($nomesTestemunhas), count($contactosTestemunhas), 1);
 ?>
 
 <!DOCTYPE html>
@@ -13,7 +17,8 @@ $praias = $conn->query ("SELECT * from praias");
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registar salvamentos</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../../../css/styleadmin.css?v=20261001-12">
+    <link rel="stylesheet" href="../../../css/styleadmin.css?v=20261029-1">
+    <link rel="stylesheet" href="../../../css/testemunhas.css">
 </head>
 <body>
 <nav class="admin-topbar">
@@ -29,7 +34,6 @@ $praias = $conn->query ("SELECT * from praias");
         <a class="admin-sidebar-link" href="inserir_curativos.php"><i class="fa-solid fa-kit-medical me-2"></i><span>Curativos</span></a>
         <a class="admin-sidebar-link" href="inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
         <a class="admin-sidebar-link active" href="inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a>
-        <a class="admin-sidebar-link" href="../lista_ut.php"><i class="fa-solid fa-users me-2"></i><span>Utilizadores</span></a>
         <a class="admin-sidebar-link" href="../lista_praia.php"><i class="fa-solid fa-umbrella-beach me-2"></i><span>Praias</span></a>
         <a class="admin-sidebar-link" href="../lista_mat.php"><i class="fa-solid fa-screwdriver-wrench me-2"></i><span>Materiais</span></a>
         <a class="admin-sidebar-link" href="../historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
@@ -40,45 +44,67 @@ $praias = $conn->query ("SELECT * from praias");
 
     <main class="admin-content">
         <div id="reg3">
-        <?php $praias = $conn->query ("SELECT * from praias"); ?>
-        <form method="POST" action="guarda.php">
+        <?php $praias = $conn->query ("SELECT PraiaID, Nome from praias WHERE Activa = 1 ORDER BY Nome"); ?>
+        <form method="POST" action="guarda.php" data-testemunhas data-submit-feedback>
             <input type="hidden" name="acao" value="registrar_salvamentos">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
             <p class="titulo-registo">Registar salvamentos</p>
             <div id="salvamentos_selecionados" class="formulario-registo">
                 <div class="campo-registo">
-                    <label for="genero-curativo">Praia</label>
-                    <select name = praia id="genero-curativo" required>
+                    <label for="praia-salvamento">Praia</label>
+                    <select name="praia" id="praia-salvamento" required>
+                        <option value="" disabled<?= ($dadosFormulario['praia'] ?? '') === '' ? ' selected' : '' ?>>Selecione uma praia</option>
                         <?php while($row = $praias->fetch_assoc()) { ?>
-                            <option value="<?= htmlspecialchars($row["Nome"]) ?>"><?= htmlspecialchars($row["Nome"]) ?></option>
+                            <option value="<?= (int)$row["PraiaID"] ?>"<?= opcao_formulario_selecionada($dadosFormulario, 'praia', $row["PraiaID"]) ?>><?= htmlspecialchars($row["Nome"]) ?></option>
                         <?php } ?>
                     </select>
                 </div>                    
                 <div class="campo-registo">
                     <label for="genero-salvamento">Género</label>
                     <select name = genero id="genero-salvamento" required>
-                        <option value="M">M</option>
-                        <option value="F">F</option>
+                        <option value="M"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'M') ?>>M</option>
+                        <option value="F"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'F') ?>>F</option>
                     </select>
                 </div>
 
                 <div class="campo-registo">
                     <label for="idade-salvamento">Idade</label>
-                    <input name = idade id="idade-salvamento" type="number" min="0" max="123" required>
+                    <input name = idade id="idade-salvamento" type="number" min="0" max="123" value="<?= valor_formulario($dadosFormulario, 'idade') ?>" required>
                 </div>
 
                 <div class="campo-registo">
                     <label for="hora-salvamento">Hora</label>
-                    <input name = hora id="hora-salvamento" type="time" required>
+                    <input name = hora id="hora-salvamento" type="time" value="<?= valor_formulario($dadosFormulario, 'hora') ?>" required>
                 </div>
 
                 <div class="campo-registo campo-completo">
                     <label for="descricao-salvamento">Breve descrição da ocorrência</label>
-                    <input name = descricao id="descricao-salvamento" type="text" required>
+                    <textarea name="descricao" id="descricao-salvamento" rows="1" maxlength="225" data-auto-resize required><?= valor_formulario($dadosFormulario, 'descricao') ?></textarea>
                 </div>
+
+                <section class="campo-registo campo-completo testemunhas-bloco" aria-labelledby="testemunhas-titulo">
+                    <div class="testemunhas-cabecalho">
+                        <div>
+                            <h2 id="testemunhas-titulo">Testemunhas</h2>
+                            <p>Adicione o nome e o contacto de quem presenciou a ocorrência.</p>
+                        </div>
+                        <span class="testemunhas-opcional">Opcional</span>
+                    </div>
+                    <div class="testemunhas-lista" data-testemunhas-lista>
+                        <?php for ($i = 0; $i < $totalTestemunhas; $i++): ?>
+                            <div class="testemunha-linha">
+                                <label class="testemunha-campo">Nome<input type="text" name="testemunha_nome[]" maxlength="255" value="<?= htmlspecialchars((string)($nomesTestemunhas[$i] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
+                                <label class="testemunha-campo">Contacto<input type="text" name="testemunha_contacto[]" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" title="O contacto deve conter exatamente 9 algarismos." autocomplete="tel" value="<?= htmlspecialchars((string)($contactosTestemunhas[$i] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
+                                <button class="btn-remover-testemunha" type="button" aria-label="Remover testemunha">Remover</button>
+                            </div>
+                        <?php endfor; ?>
+                    </div>
+                    <button class="btn-adicionar-testemunha" type="button" data-adicionar-testemunha><span aria-hidden="true">+</span> Adicionar testemunha</button>
+                </section>
 
                 <button class="btn-registo" type="submit">Guardar</button>
                 <?php $flash = obter_flash(); if ($flash): ?>
-                    <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>" role="<?= $flash['tipo'] === 'success' ? 'status' : 'alert' ?>" aria-live="<?= $flash['tipo'] === 'success' ? 'polite' : 'assertive' ?>"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
             </div>
         </form>
@@ -86,9 +112,9 @@ $praias = $conn->query ("SELECT * from praias");
     </main>
 </div>
 
-<script src="../../../js/script.js"></script>
+<script src="../../../js/script.js?v=20261016-1"></script>
 <script src="../../../js/mobile-nav.js?v=20261001-9"></script>
+<script src="../../../js/testemunhas-salvamento.js?v=20261016-1"></script>
+<script src="../../../js/validacao-formulario.js?v=20261029-1"></script>
 </body>
 </html>
-
-

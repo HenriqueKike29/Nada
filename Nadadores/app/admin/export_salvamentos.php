@@ -21,9 +21,9 @@ $salvamentoTypes = '';
 $salvamentoWhere = [];
 
 if ($praia = limparFiltro($_GET['s_praia'] ?? null)) {
-    $salvamentoWhere[] = "Praia = ?";
-    $salvamentoParams[] = $praia;
-    $salvamentoTypes .= "s";
+    $salvamentoWhere[] = "tb_salvamentos.PraiaID = ?";
+    $salvamentoParams[] = (int)$praia;
+    $salvamentoTypes .= "i";
 }
 if ($genero = limparFiltro($_GET['s_genero'] ?? null)) {
     $salvamentoWhere[] = "Genero = ?";
@@ -63,13 +63,14 @@ $whereSalvamentos = $salvamentoWhere ? "WHERE " . implode(" AND ", $salvamentoWh
 
 $sql = "
     SELECT 
-        Praia,
+        p.Nome AS Praia,
         Genero,
         Idade,
         Hora,
         Breve_descricao,
         DataCriacao
     FROM tb_salvamentos
+    JOIN praias p ON p.PraiaID = tb_salvamentos.PraiaID
     {$whereSalvamentos}
     ORDER BY DataCriacao DESC, SalvamentoID DESC
 ";

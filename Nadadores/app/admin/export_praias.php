@@ -1,4 +1,3 @@
-
 <?php
 include "../include/session.php";
 verificar_tipo(3);
@@ -30,7 +29,7 @@ function executarConsulta($conn, $sql, $params = [], $types = '') {
 }
 
 
-$praiasResult = $conn->query("SELECT Nome FROM Praias ORDER BY Nome");
+$praiasResult = $conn->query("SELECT Nome FROM praias ORDER BY Nome");
 $listaPraias = [];
 if ($praiasResult) {
     while ($row = $praiasResult->fetch_assoc()) {
@@ -105,7 +104,7 @@ if ($genero = limparFiltro($_GET['genero'] ?? null)) {
 $whereCurativos = $curativoWhere ? "WHERE " . implode(" AND ", $curativoWhere) : "";
 $curativos = executarConsulta(
     $conn,
-    "SELECT Praia, COUNT(*) as total FROM tb_curativos {$whereCurativos} GROUP BY Praia",
+    "SELECT p.Nome AS Praia, COUNT(*) as total FROM tb_curativos JOIN praias p ON p.PraiaID = tb_curativos.PraiaID {$whereCurativos} GROUP BY p.PraiaID, p.Nome",
     $curativoParams,
     $curativoTypes
 );
@@ -113,7 +112,7 @@ $curativos = executarConsulta(
 $whereInfantarios = $infantarioWhere ? "WHERE " . implode(" AND ", $infantarioWhere) : "";
 $infantarios = executarConsulta(
     $conn,
-    "SELECT Praia, COUNT(*) as total FROM tb_infantarios {$whereInfantarios} GROUP BY Praia",
+    "SELECT p.Nome AS Praia, COUNT(*) as total FROM tb_infantarios JOIN praias p ON p.PraiaID = tb_infantarios.PraiaID {$whereInfantarios} GROUP BY p.PraiaID, p.Nome",
     $infantarioParams,
     $infantarioTypes
 );
@@ -121,7 +120,7 @@ $infantarios = executarConsulta(
 $whereSalvamentos = $salvamentoWhere ? "WHERE " . implode(" AND ", $salvamentoWhere) : "";
 $salvamentos = executarConsulta(
     $conn,
-    "SELECT Praia, COUNT(*) as total FROM tb_salvamentos {$whereSalvamentos} GROUP BY Praia",
+    "SELECT p.Nome AS Praia, COUNT(*) as total FROM tb_salvamentos JOIN praias p ON p.PraiaID = tb_salvamentos.PraiaID {$whereSalvamentos} GROUP BY p.PraiaID, p.Nome",
     $salvamentoParams,
     $salvamentoTypes
 );

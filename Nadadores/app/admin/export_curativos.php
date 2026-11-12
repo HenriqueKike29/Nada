@@ -21,9 +21,9 @@ $curativoTypes = '';
 $curativoWhere = [];
 
 if ($praia = limparFiltro($_GET['c_praia'] ?? null)) {
-    $curativoWhere[] = "Praia = ?";
-    $curativoParams[] = $praia;
-    $curativoTypes .= "s";
+    $curativoWhere[] = "tb_curativos.PraiaID = ?";
+    $curativoParams[] = (int)$praia;
+    $curativoTypes .= "i";
 }
 if ($genero = limparFiltro($_GET['c_genero'] ?? null)) {
     $curativoWhere[] = "Genero = ?";
@@ -63,13 +63,14 @@ $whereCurativos = $curativoWhere ? "WHERE " . implode(" AND ", $curativoWhere) :
 
 $sql = "
     SELECT 
-        Praia,
+        p.Nome AS Praia,
         Genero,
         Idade,
         Hora,
         Resumo_incidente,
         DataCriacao
     FROM tb_curativos
+    JOIN praias p ON p.PraiaID = tb_curativos.PraiaID
     {$whereCurativos}
     ORDER BY DataCriacao DESC, tb_curativosID DESC
 ";
