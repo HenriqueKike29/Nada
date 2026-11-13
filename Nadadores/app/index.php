@@ -23,8 +23,8 @@ $flash = obter_flash();
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="campo-login">
-                    <label for="login-name">Nome</label>
-                    <input id="login-name" name="name" type="text" required>
+                    <label for="login-email">Email</label>
+                    <input id="login-email" name="email" type="text" autocomplete="username" required>
                 </div>
 
                 <div class="campo-login">

@@ -1,16 +1,5 @@
 <?php
-require 'include/db_connect.php';
 require 'include/session.php';
-
-function validar_palavra_passe($palavraPasse, $valorGuardado) {
-    $informacaoHash = password_get_info($valorGuardado);
-
-    if ($informacaoHash['algo'] !== null) {
-        return password_verify($palavraPasse, $valorGuardado);
-    }
-
-    return hash_equals($valorGuardado, $palavraPasse);
-}
 
 inicializar_sessao_segura();
 
@@ -21,59 +10,119 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit();
     }
 
-    $name = trim((string)($_POST['name'] ?? ''));
+    $identificador = trim((string)($_POST['email'] ?? ''));
     $password = (string)($_POST['password'] ?? '');
 
-    if ($name === '' || $password === '') {
+    if ($identificador === '' || $password === '') {
+        definir_flash('error', 'Email ou palavra-passe incorretos.');
         header('Location: index.php');
         exit();
     }
 
-    $adminStmt = $conn->prepare("SELECT Nome, Pass FROM adminteste WHERE Nome = ? LIMIT 1");
-    $adminStmt->bind_param("s", $name);
-    $adminStmt->execute();
-    $adminResult = $adminStmt->get_result();
-    $adminUser = $adminResult->fetch_assoc();
+    $servidorLocal = strtolower((string)($_SERVER['SERVER_NAME'] ?? ''));
+    $contasTeste = [
+        'gestor' => ['nome' => 'Gestor de teste', 'role' => 2, 'destino' => 'gestores/main_gestores.php'],
+        'utilizador' => ['nome' => 'Utilizador de teste', 'role' => 1, 'destino' => 'utilizadores/main_utilizadores.php']
+    ];
 
-    if ($adminUser && $name === $adminUser['Nome'] && validar_palavra_passe($password, $adminUser['Pass'])) {
-        $id = 0;
-        $nome = $adminUser['Nome'];
-        $tipo = 3;
-        $estilo = 0;
-        $data_procura = 0;
-        $ut = "";
-        $cis = "";
-        iniciar_sessao($id, $nome, $tipo, $estilo, $data_procura, $ut, $cis);
-        header("Location: admin/dashboard.php");
+    if (in_array($servidorLocal, ['localhost', '127.0.0.1', '::1'], true)
+        && isset($contasTeste[$identificador])) {
+        if (hash_equals('123', $password)) {
+            $contaTeste = $contasTeste[$identificador];
+            iniciar_sessao(0, $contaTeste['nome'], $contaTeste['role']);
+            header('Location: ' . $contaTeste['destino']);
+            exit();
+        }
+
+        definir_flash('error', 'Email ou palavra-passe incorretos.');
+        header('Location: index.php');
         exit();
     }
 
-    $userStmt = $conn->prepare("SELECT Pass, Cargo, Nome, UtilizadorID FROM gestores_utilizadores WHERE Nome = ? LIMIT 1");
-    $userStmt->bind_param("s", $name);
-    $userStmt->execute();
-    $userResult = $userStmt->get_result();
-    $row = $userResult->fetch_assoc();
+    if ($identificador === 'admin') {
+        require 'include/db_connect.php';
 
-    if ($row && validar_palavra_passe($password, $row['Pass'])) {
-        $id = (int)$row['UtilizadorID'];
-        $nome = $row['Nome'];
-
-        if ((int)$row['Cargo'] === 1) {
-            $tipo = 1;
-            iniciar_sessao($id, $nome, $tipo);
-            header("Location: utilizadores/main_utilizadores.php");
+        try {
+            $adminStmt = $conn->prepare("SELECT Nome, Pass FROM adminteste WHERE Nome = ? LIMIT 1");
+            $adminStmt->bind_param("s", $identificador);
+            $adminStmt->execute();
+            $adminUser = $adminStmt->get_result()->fetch_assoc();
+        } catch (mysqli_sql_exception $e) {
+            error_log('Erro ao consultar a conta de administrador local: ' . $e->getMessage());
+            definir_flash('error', 'Não foi possível iniciar sessão neste momento.');
+            header('Location: index.php');
             exit();
         }
 
-        if ((int)$row['Cargo'] === 2) {
-            $tipo = 2;
-            iniciar_sessao($id, $nome, $tipo);
-            header("Location: gestores/main_gestores.php");
-            exit();
+        if ($adminUser) {
+            $passwordInfo = password_get_info($adminUser['Pass']);
+            $passwordIsValid = $passwordInfo['algo'] !== null
+                ? password_verify($password, $adminUser['Pass'])
+                : hash_equals($adminUser['Pass'], $password);
+
+            if ($passwordIsValid) {
+                iniciar_sessao(0, $adminUser['Nome'], 3);
+                header('Location: admin/dashboard.php');
+                exit();
+            }
         }
+
+        definir_flash('error', 'Email ou palavra-passe incorretos.');
+        header('Location: index.php');
+        exit();
     }
 
-    definir_flash('error', 'Nome ou palavra-passe incorretos.');
+    if (!filter_var($identificador, FILTER_VALIDATE_EMAIL)) {
+        definir_flash('error', 'Email ou palavra-passe incorretos.');
+        header('Location: index.php');
+        exit();
+    }
+
+    require 'include/ligacao_users.php';
+
+    try {
+        $userStmt = $bd_users->prepare(
+            "SELECT u.id, u.nome, u.email, u.password, u.role_id,
+                    GROUP_CONCAT(pr.permission_id ORDER BY pr.permission_id) AS permissoes
+             FROM users u
+             LEFT JOIN permission_role pr ON pr.role_id = u.role_id
+             WHERE u.email = ? AND u.isActive = 1 AND u.deleted_at IS NULL
+             GROUP BY u.id, u.nome, u.email, u.password, u.role_id"
+        );
+        $userStmt->bind_param("s", $identificador);
+        $userStmt->execute();
+        $user = $userStmt->get_result()->fetch_assoc();
+    } catch (mysqli_sql_exception $e) {
+        error_log('Erro na consulta de utilizadores remotos: ' . $e->getMessage());
+        definir_flash('error', 'Não foi possível iniciar sessão neste momento.');
+        header('Location: index.php');
+        exit();
+    }
+
+    if ($user && password_verify($password, $user['password'])) {
+        $role = (int)$user['role_id'];
+        $destinos = [
+            1 => 'utilizadores/main_utilizadores.php',
+            2 => 'gestores/main_gestores.php'
+        ];
+
+        if (!isset($destinos[$role])) {
+            error_log('Login remoto recusado: role_id sem destino configurado.');
+            definir_flash('error', 'A conta não tem um perfil de acesso válido.');
+            header('Location: index.php');
+            exit();
+        }
+
+        iniciar_sessao((int)$user['id'], $user['nome'], $role);
+        $_SESSION['email'] = $user['email'];
+        $_SESSION['permissoes'] = $user['permissoes']
+            ? explode(',', $user['permissoes'])
+            : [];
+        header('Location: ' . $destinos[$role]);
+        exit();
+    }
+
+    definir_flash('error', 'Email ou palavra-passe incorretos.');
     header("Location: index.php");
     exit();
 }

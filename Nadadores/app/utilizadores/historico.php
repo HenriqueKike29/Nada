@@ -6,32 +6,13 @@ require_once __DIR__ . '/../include/testemunhas_salvamentos.php';
 $id = $_SESSION['user']['id'];
 $nomeUtilizador = $_SESSION['user']['nome'];
 
-function validarDataHistorico(string $data): bool {
-    $dataConvertida = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
-    $erros = DateTimeImmutable::getLastErrors();
-    return $dataConvertida !== false
-        && ($erros === false || ($erros['warning_count'] === 0 && $erros['error_count'] === 0))
-        && $dataConvertida->format('Y-m-d') === $data;
-}
-
-function consultarHistoricoFiltrado(mysqli $conn, string $sql, string $colunaUtilizador, int $utilizadorId, ?string $dataInicio, ?string $dataFim, bool $filtrosValidos): mysqli_result {
+function consultarHistoricoFiltrado(mysqli $conn, string $sql, string $colunaUtilizador, int $utilizadorId, bool $filtroValido): mysqli_result {
     $sql .= " WHERE {$colunaUtilizador} = ?";
     $parametros = [$utilizadorId];
     $tipos = 'i';
 
-    if (!$filtrosValidos) {
+    if (!$filtroValido) {
         $sql .= " AND 1 = 0";
-    } else {
-        if ($dataInicio !== null) {
-            $sql .= " AND DataCriacao >= ?";
-            $parametros[] = $dataInicio;
-            $tipos .= 's';
-        }
-        if ($dataFim !== null) {
-            $sql .= " AND DataCriacao < ?";
-            $parametros[] = (new DateTimeImmutable($dataFim))->modify('+1 day')->format('Y-m-d');
-            $tipos .= 's';
-        }
     }
 
     $stmt = $conn->prepare($sql);
@@ -54,56 +35,28 @@ function consultarHistoricoFiltrado(mysqli $conn, string $sql, string $colunaUti
 $tipoFiltro = is_string($_GET['tipo'] ?? null) ? $_GET['tipo'] : 'todos';
 $tiposValidos = ['todos', 'curativo', 'infantario', 'salvamento'];
 $filtroValido = in_array($tipoFiltro, $tiposValidos, true);
-$dataInicioFiltro = is_string($_GET['data_inicio'] ?? null) ? trim($_GET['data_inicio']) : '';
-$dataFimFiltro = is_string($_GET['data_fim'] ?? null) ? trim($_GET['data_fim']) : '';
-$filtrosValidos = $filtroValido;
-$erroFiltro = '';
-
-if (!$filtroValido) {
-    $erroFiltro = 'O tipo de registo selecionado não é válido.';
-}
-if (($dataInicioFiltro !== '' && !validarDataHistorico($dataInicioFiltro))
-    || ($dataFimFiltro !== '' && !validarDataHistorico($dataFimFiltro))) {
-    $filtrosValidos = false;
-    $erroFiltro = 'Indique datas válidas para filtrar o histórico.';
-}
-if ($dataInicioFiltro !== '' && $dataFimFiltro !== ''
-    && validarDataHistorico($dataInicioFiltro)
-    && validarDataHistorico($dataFimFiltro)
-    && $dataInicioFiltro > $dataFimFiltro) {
-    $filtrosValidos = false;
-    $erroFiltro = 'A data inicial não pode ser posterior à data final.';
-}
-
-$dataInicioConsulta = $dataInicioFiltro !== '' && validarDataHistorico($dataInicioFiltro) ? $dataInicioFiltro : null;
-$dataFimConsulta = $dataFimFiltro !== '' && validarDataHistorico($dataFimFiltro) ? $dataFimFiltro : null;
+$erroFiltro = $filtroValido ? '' : 'O tipo de registo selecionado não é válido.';
 $data = new DateTime();
 $cur = consultarHistoricoFiltrado(
     $conn,
     "SELECT tb_curativos.*, tb_curativos.PraiaID AS Praia FROM tb_curativos",
     'tb_curativos.UtilizadorID',
     (int)$id,
-    $dataInicioConsulta,
-    $dataFimConsulta,
-    $filtrosValidos && in_array($tipoFiltro, ['todos', 'curativo'], true)
+    $filtroValido && in_array($tipoFiltro, ['todos', 'curativo'], true)
 );
 $inf = consultarHistoricoFiltrado(
     $conn,
     "SELECT tb_infantarios.*, tb_infantarios.PraiaID AS Praia FROM tb_infantarios",
     'tb_infantarios.UtilizadorID',
     (int)$id,
-    $dataInicioConsulta,
-    $dataFimConsulta,
-    $filtrosValidos && in_array($tipoFiltro, ['todos', 'infantario'], true)
+    $filtroValido && in_array($tipoFiltro, ['todos', 'infantario'], true)
 );
 $sal = consultarHistoricoFiltrado(
     $conn,
     "SELECT tb_salvamentos.*, tb_salvamentos.PraiaID AS Praia, testemunhas.Testemunhas FROM tb_salvamentos LEFT JOIN (SELECT SalvamentoID, GROUP_CONCAT(CONCAT(Nome, ' (', Contacto, ')') SEPARATOR ', ') AS Testemunhas FROM tb_salvamento_testemunhas GROUP BY SalvamentoID) AS testemunhas ON testemunhas.SalvamentoID = tb_salvamentos.SalvamentoID",
     'tb_salvamentos.UtilizadorID',
     (int)$id,
-    $dataInicioConsulta,
-    $dataFimConsulta,
-    $filtrosValidos && in_array($tipoFiltro, ['todos', 'salvamento'], true)
+    $filtroValido && in_array($tipoFiltro, ['todos', 'salvamento'], true)
 );
 $eventosHistorico = [];
 foreach ([
@@ -195,7 +148,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Utilizadores</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../../css/styleutilizadores.css?v=20261029-1">
+    <link rel="stylesheet" href="../../css/styleutilizadores.css?v=20261112-4">
     <link rel="stylesheet" href="../../css/testemunhas.css?v=20261016-1">
     <style>
         .materiais-edicao-lista {
@@ -264,7 +217,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         }
     </style>
 </head>
-<body>
+<body class="historico-utilizador">
     <nav class="navbar navbar-utilizadores">
         <div class="container-fluid">
             <div class="identidade-painel">
@@ -281,34 +234,34 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             <a class="sidebar-link" href="Insercao/inserir_infantarios.php"><i class="fa-solid fa-children me-2"></i><span>Infantários</span></a>
             <a class="sidebar-link" href="Insercao/inserir_salvamentos.php"><i class="fa-solid fa-life-ring me-2"></i><span>Salvamentos</span></a> 
             <a class="sidebar-link active" href="historico.php"><i class="fa-solid fa-clock-rotate-left me-2"></i><span>Histórico</span></a>
+            <a class="sidebar-link" href="perfil.php"><i class="fa-solid fa-user me-2"></i><span>Perfil</span></a>
         <a class="sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
         </aside>
 
         <main class="conteudo-utilizadores historico-conteudo">
-            <p class="texto-historico">Histórico</p>
+            <header class="utilizadores-historico-cabecalho">
+                <div>
+                    <p class="utilizadores-historico-kicker">A sua atividade</p>
+                    <h1>Histórico</h1>
+                    <p>Consulte e gira os seus registos recentes.</p>
+                </div>
+                <a class="btn-vista utilizadores-historico-eliminados" href="eliminados.php">
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                    Ver registos eliminados
+                </a>
+            </header>
             <?php $flash = obter_flash(); if ($flash): ?>
                 <div class="alerta-<?= htmlspecialchars(classe_flash($flash['tipo']), ENT_QUOTES, 'UTF-8') ?>" role="alert"><?= htmlspecialchars($flash['mensagem'], ENT_QUOTES, 'UTF-8') ?></div>
             <?php endif; ?>
-            <p><a class="btn-vista" href="eliminados.php"><i class="fa-solid fa-trash-can me-1" aria-hidden="true"></i> Ver registos eliminados</a></p>
             <form class="historico-filtros" method="get" action="historico.php">
-                <div class="historico-filtros-campos">
-                    <div class="historico-filtro-campo">
-                        <label for="historico-tipo">Tipo de registo</label>
-                        <select id="historico-tipo" name="tipo">
-                            <option value="todos" <?= $tipoFiltro === 'todos' ? 'selected' : '' ?>>Todos os tipos</option>
-                            <option value="curativo" <?= $tipoFiltro === 'curativo' ? 'selected' : '' ?>>Curativos</option>
-                            <option value="infantario" <?= $tipoFiltro === 'infantario' ? 'selected' : '' ?>>Infantários</option>
-                            <option value="salvamento" <?= $tipoFiltro === 'salvamento' ? 'selected' : '' ?>>Salvamentos</option>
-                        </select>
-                    </div>
-                    <div class="historico-filtro-campo">
-                        <label for="historico-data-inicio">Data inicial</label>
-                        <input id="historico-data-inicio" type="date" name="data_inicio" value="<?= htmlspecialchars($dataInicioFiltro, ENT_QUOTES, 'UTF-8') ?>">
-                    </div>
-                    <div class="historico-filtro-campo">
-                        <label for="historico-data-fim">Data final</label>
-                        <input id="historico-data-fim" type="date" name="data_fim" value="<?= htmlspecialchars($dataFimFiltro, ENT_QUOTES, 'UTF-8') ?>">
-                    </div>
+                <div class="historico-filtro-campo">
+                    <label for="historico-tipo">Tipo de registo</label>
+                    <select id="historico-tipo" name="tipo">
+                        <option value="todos" <?= $tipoFiltro === 'todos' ? 'selected' : '' ?>>Todos os tipos</option>
+                        <option value="curativo" <?= $tipoFiltro === 'curativo' ? 'selected' : '' ?>>Curativos</option>
+                        <option value="infantario" <?= $tipoFiltro === 'infantario' ? 'selected' : '' ?>>Infantários</option>
+                        <option value="salvamento" <?= $tipoFiltro === 'salvamento' ? 'selected' : '' ?>>Salvamentos</option>
+                    </select>
                 </div>
                 <div class="historico-filtros-acoes">
                     <button class="btn-vista" type="submit">Filtrar</button>
@@ -320,6 +273,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 <div class="historico-filtro-erro" role="alert"><?= htmlspecialchars($erroFiltro, ENT_QUOTES, 'UTF-8') ?></div>
             <?php endif; ?>
             <?php
+            echo '<section class="historico-lista" aria-label="Registos do histórico">';
             foreach ($eventosHistorico as $row) {
                 $dataCriacao = new DateTime($row['DataCriacao']);
                 $dataCriacao->modify('+1 day');
@@ -330,27 +284,129 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 $temEventos = true;
                 $diferenca = $data->diff($dataCriacao);
                 $horasRestantes = $diferenca->h + 1;
+                $tipo = $row['_tipo'];
+                $idRegisto = '';
+                $tipoRegisto = '';
+                $descricaoRotulo = '';
+                $descricao = '';
+                $acao = '';
+                $confirmacao = '';
+                $funcaoEditar = '';
+                $argumentosEditar = [];
+                $icone = '';
+
                 if ($row['_tipo'] === 'curativo') {
                     $matRes = $conn->query("SELECT material, Quantidade FROM tb_material WHERE tb_curativosID = " . (int)$row['tb_curativosID']);
                     $materiaisCurativo = [];
                     while ($m = $matRes->fetch_assoc()) {
                         $materiaisCurativo[] = ['material' => $m['material'], 'quantidade' => $m['Quantidade']];
                     }
-                    $materiaisJson = json_encode($materiaisCurativo);
-                    $txt = $row['Resumo_incidente'];
-                    echo "<div class='item-historico'><strong>Curativo</strong> - Resumo: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' class='historico-acoes-form' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este curativo? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['tb_curativosID'], ENT_QUOTES) . "'><input type='hidden' name='acao' value='eliminar_curativo'><button type='submit' class='btn-eliminar'>Eliminar</button></form><span class='historico-botoes-registo'>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa1('".htmlspecialchars($row['tb_curativosID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Resumo_incidente'], ENT_QUOTES)."','".htmlspecialchars($materiaisJson, ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."')\">Editar</button></span></div>";
+                    $materiaisJson = json_encode($materiaisCurativo, JSON_INVALID_UTF8_SUBSTITUTE);
+                    if ($materiaisJson === false) {
+                        throw new RuntimeException('Não foi possível preparar os materiais do curativo.');
+                    }
+                    $idRegisto = (string) $row['tb_curativosID'];
+                    $tipoRegisto = 'Curativo';
+                    $descricaoRotulo = 'Resumo';
+                    $descricao = (string) $row['Resumo_incidente'];
+                    $acao = 'eliminar_curativo';
+                    $confirmacao = 'Tem a certeza que deseja eliminar este curativo? Pode recuperá-lo durante 3 dias.';
+                    $funcaoEditar = 'selecionacaixa1';
+                    $argumentosEditar = [
+                        $row['tb_curativosID'],
+                        $row['Praia'],
+                        $row['Genero'],
+                        $row['Idade'],
+                        $row['Resumo_incidente'],
+                        $materiaisJson,
+                        $row['Hora']
+                    ];
+                    $icone = 'fa-kit-medical';
                 } elseif ($row['_tipo'] === 'infantario') {
-                    $txt = $row['Nome'];
-                    echo "<div class='item-historico'><strong>Infantário</strong> - Nome: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' class='historico-acoes-form' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este infantário? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['InfatarioID'], ENT_QUOTES) . "'><input type='hidden' name='acao' value='eliminar_infantario'><button type='submit' class='btn-eliminar'>Eliminar</button></form><span class='historico-botoes-registo'>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa2('".htmlspecialchars($row['InfatarioID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Nome'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_kids'], ENT_QUOTES)."','".htmlspecialchars($row['Numero_educadores'], ENT_QUOTES)."','".htmlspecialchars($row['Frequência'], ENT_QUOTES)."','".htmlspecialchars($row['Periodo'], ENT_QUOTES)."')\">Editar</button></span></div>";
+                    $idRegisto = (string) $row['InfatarioID'];
+                    $tipoRegisto = 'Infantário';
+                    $descricaoRotulo = 'Nome';
+                    $descricao = (string) $row['Nome'];
+                    $acao = 'eliminar_infantario';
+                    $confirmacao = 'Tem a certeza que deseja eliminar este infantário? Pode recuperá-lo durante 3 dias.';
+                    $funcaoEditar = 'selecionacaixa2';
+                    $argumentosEditar = [
+                        $row['InfatarioID'],
+                        $row['Praia'],
+                        $row['Nome'],
+                        $row['Numero_kids'],
+                        $row['Numero_educadores'],
+                        $row['Frequência'],
+                        $row['Periodo']
+                    ];
+                    $icone = 'fa-children';
                 } else {
-                    $txt = $row['Breve_descricao'];
-                    echo "<div class='item-historico'><strong>Salvamento</strong> - Descrição: " . htmlspecialchars($txt)  . " <span>{$horasRestantes} horas restantes</span><form action='eliminar.php' method='POST' class='historico-acoes-form' onsubmit=\"return confirm('Tem a certeza que deseja eliminar este salvamento? Pode recuperá-lo durante 3 dias.');\"><input type='hidden' name='csrf_token' value='" . htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') . "'><input type='hidden' name='id' value='" . htmlspecialchars($row['SalvamentoID'], ENT_QUOTES) . "'><input type='hidden' name='acao' value='eliminar_salvamento'><button type='submit' class='btn-eliminar'>Eliminar</button></form><span class='historico-botoes-registo'>".botaoInfoHistorico($row, isset($nome) ? $nome : '')."<button class='btn-alterar' type='button' onclick=\"selecionacaixa3('".htmlspecialchars($row['SalvamentoID'], ENT_QUOTES)."','".htmlspecialchars($row['Praia'], ENT_QUOTES)."','".htmlspecialchars($row['Genero'], ENT_QUOTES)."','".htmlspecialchars($row['Idade'], ENT_QUOTES)."','".htmlspecialchars($row['Hora'], ENT_QUOTES)."','".htmlspecialchars($row['Breve_descricao'], ENT_QUOTES)."')\">Editar</button></span></div>";
+                    $idRegisto = (string) $row['SalvamentoID'];
+                    $tipoRegisto = 'Salvamento';
+                    $descricaoRotulo = 'Descrição';
+                    $descricao = (string) $row['Breve_descricao'];
+                    $acao = 'eliminar_salvamento';
+                    $confirmacao = 'Tem a certeza que deseja eliminar este salvamento? Pode recuperá-lo durante 3 dias.';
+                    $funcaoEditar = 'selecionacaixa3';
+                    $argumentosEditar = [
+                        $row['SalvamentoID'],
+                        $row['Praia'],
+                        $row['Genero'],
+                        $row['Idade'],
+                        $row['Hora'],
+                        $row['Breve_descricao']
+                    ];
+                    $icone = 'fa-life-ring';
                 }
+
+                $argumentosJavascript = implode(',', array_map(
+                    static function ($valor): string {
+                        $json = json_encode(
+                            (string) $valor,
+                            JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP
+                        );
+                        if ($json === false) {
+                            throw new RuntimeException('Não foi possível preparar os dados para edição.');
+                        }
+                        return $json;
+                    },
+                    $argumentosEditar
+                ));
+                $onclickEditar = $funcaoEditar . '(' . $argumentosJavascript . ')';
+                $dataLegivel = (new DateTimeImmutable($row['DataCriacao']))->format('d/m/Y H:i');
+                ?>
+                <article class="item-historico item-historico-cartao item-historico-<?= htmlspecialchars($tipo, ENT_QUOTES, 'UTF-8') ?>">
+                    <div class="item-historico-cartao-conteudo">
+                        <div class="item-historico-cartao-titulo">
+                            <span class="item-historico-icone" aria-hidden="true"><i class="fa-solid <?= htmlspecialchars($icone, ENT_QUOTES, 'UTF-8') ?>"></i></span>
+                            <div>
+                                <div class="item-historico-meta">
+                                    <span class="item-historico-tipo"><?= htmlspecialchars($tipoRegisto, ENT_QUOTES, 'UTF-8') ?></span>
+                                    <time datetime="<?= htmlspecialchars($row['DataCriacao'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dataLegivel, ENT_QUOTES, 'UTF-8') ?></time>
+                                </div>
+                                <p class="item-historico-descricao"><strong><?= htmlspecialchars($descricaoRotulo, ENT_QUOTES, 'UTF-8') ?>:</strong> <?= htmlspecialchars($descricao, ENT_QUOTES, 'UTF-8') ?></p>
+                            </div>
+                        </div>
+                        <span class="item-historico-badge"><?= $horasRestantes ?> <?= $horasRestantes === 1 ? 'hora restante' : 'horas restantes' ?></span>
+                    </div>
+                    <div class="item-historico-acoes">
+                        <?= botaoInfoHistorico($row, $nomeUtilizador) ?>
+                        <button class="btn-alterar" type="button" onclick="<?= htmlspecialchars($onclickEditar, ENT_QUOTES, 'UTF-8') ?>">Editar</button>
+                        <form action="eliminar.php" method="POST" class="historico-acoes-form" onsubmit="return confirm(<?= htmlspecialchars(json_encode($confirmacao, JSON_HEX_APOS | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8') ?>)">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(gerar_token_csrf(), ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="hidden" name="id" value="<?= htmlspecialchars($idRegisto, ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="hidden" name="acao" value="<?= htmlspecialchars($acao, ENT_QUOTES, 'UTF-8') ?>">
+                            <button type="submit" class="btn-eliminar">Eliminar</button>
+                        </form>
+                    </div>
+                </article>
+                <?php
             }
 
             if (!$temEventos) {
-                echo "<div class='item-historico-vazio'>Não foram encontrados registos disponíveis para os filtros selecionados.</div>";
+                echo "<div class='item-historico-vazio'><i class='fa-regular fa-folder-open' aria-hidden='true'></i><p>Não foram encontrados registos disponíveis para os filtros selecionados.</p></div>";
             }
+            echo '</section>';
             ?>
         </main>
     </div>

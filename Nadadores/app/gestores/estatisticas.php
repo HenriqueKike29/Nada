@@ -34,6 +34,7 @@ $gestor = $_SESSION['user']['nome'];
             <a class="sidebar-link admin-sidebar-link" href="painel_dados.php"><i class="fa-solid fa-chart-column me-2"></i><span>Dados</span></a>
             <a class="sidebar-link admin-sidebar-link" href="../admin/comparar.php"><i class="fa-solid fa-scale-balanced me-2"></i><span>Comparar dados</span></a>
             <a class="sidebar-link admin-sidebar-link active" href="estatisticas.php"><i class="fa-solid fa-chart-simple me-2"></i><span>Ficheiros</span></a>
+        <a class="admin-sidebar-link" href="perfil.php"><i class="fa-solid fa-user me-2"></i><span>Perfil</span></a>
         <a class="admin-sidebar-link sidebar-logout" href="../include/logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Terminar sessão</span></a>
         </aside>
 
