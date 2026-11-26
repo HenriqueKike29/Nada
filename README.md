@@ -1,2 +1,3 @@
 # Nada
-dores
+-Imagem de Perfil do Utilizador;
+
