@@ -3,12 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Tempo de geração: 06/11/2026 às 12:26
+-- Tempo de geração: 26/11/2026 às 18:14
 -- Versão do servidor: 10.4.32-MariaDB
 -- Versão do PHP: 8.2.12
-
-CREATE DATABASE IF NOT EXISTS `bd_gestaosummer` DEFAULT CHARACTER SET utf8mb4;
-USE `bd_gestaosummer`;
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -41,40 +38,6 @@ CREATE TABLE `adminteste` (
 
 INSERT INTO `adminteste` (`Nome`, `Pass`) VALUES
 ('admin', '321');
-
--- --------------------------------------------------------
-
---
--- Estrutura para tabela `gestores_utilizadores`
---
-
-CREATE TABLE `gestores_utilizadores` (
-  `UtilizadorID` int(11) NOT NULL,
-  `Nome` varchar(150) NOT NULL,
-  `Pass` varchar(255) NOT NULL,
-  `Cargo` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Despejando dados para a tabela `gestores_utilizadores`
---
-
-INSERT INTO `gestores_utilizadores` (`UtilizadorID`, `Nome`, `Pass`, `Cargo`) VALUES
-(1, 'Ricardo', '123', 2),
-(2, 'Jorge', '123', 2),
-(3, 'Kike', '123', 1),
-(4, 'Paulo', '123', 1);
-
---
--- Acionadores `gestores_utilizadores`
---
-DELIMITER $$
-CREATE TRIGGER `trg_imagem_default_gestor` AFTER INSERT ON `gestores_utilizadores` FOR EACH ROW BEGIN
-    INSERT INTO tb_imagem (UtilizadorID, caminho)
-    VALUES (NEW.UtilizadorID, 'default_avatar.png');
-END
-$$
-DELIMITER ;
 
 -- --------------------------------------------------------
 
@@ -135,7 +98,7 @@ CREATE TABLE `tb_curativos` (
   `Genero` enum('M','F') NOT NULL,
   `Idade` int(11) NOT NULL,
   `Resumo_incidente` varchar(225) NOT NULL,
-  `UtilizadorID` int(11) DEFAULT NULL,
+  `UtilizadorID` int(10) UNSIGNED DEFAULT NULL,
   `DataCriacao` datetime NOT NULL DEFAULT current_timestamp(),
   `Hora` varchar(20) NOT NULL
 ) ;
@@ -179,7 +142,9 @@ INSERT INTO `tb_curativos` (`tb_curativosID`, `PraiaID`, `Genero`, `Idade`, `Res
 (49, 10, 'M', 26, 'xanina', 4, '2026-07-07 16:03:08', '15:15'),
 (50, 10, 'M', 22, 'Caiu de um calhau', 3, '2026-07-08 14:00:46', '23:33'),
 (51, 11, 'F', 14, 'morreu', 2, '2026-11-05 11:10:40', '15:32'),
-(52, 8, 'M', 16, 'jabardou', 3, '2026-07-08 14:52:30', '');
+(52, 8, 'M', 16, 'jabardou', 3, '2026-07-08 14:52:30', ''),
+(53, 11, 'F', 14, 'vaca', 3, '2026-11-12 12:18:49', '11:11'),
+(56, 11, 'F', 14, 'asd', 650, '2026-11-26 16:42:31', '22:22');
 
 -- --------------------------------------------------------
 
@@ -218,7 +183,7 @@ CREATE TABLE `tb_infantarios` (
   `Numero_educadores` varchar(20) DEFAULT NULL,
   `Frequência` varchar(255) NOT NULL,
   `Periodo` varchar(20) NOT NULL,
-  `UtilizadorID` int(11) DEFAULT NULL,
+  `UtilizadorID` int(10) UNSIGNED DEFAULT NULL,
   `DataCriacao` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -248,7 +213,8 @@ INSERT INTO `tb_infantarios` (`InfatarioID`, `PraiaID`, `Nome`, `Numero_kids`, `
 (25, 10, 'Carvalhos', 20, '5', 'A cada 5 dias', 'Manhã', 3, '2026-08-28 10:10:41'),
 (26, 15, 'fa', 154, '14', 'A cada 2 dias', 'Dia todo', 2, '2026-09-02 11:23:49'),
 (27, 15, 'a', 1, '1', 'A cada 3 dias', 'Manhã', 3, '2026-09-15 11:49:30'),
-(29, 9, 'Gaia', 20, '20', 'A cada 5 dias', 'Tarde', 3, '2026-07-08 14:57:12');
+(29, 9, 'Gaia', 20, '20', 'A cada 5 dias', 'Tarde', 3, '2026-07-08 14:57:12'),
+(31, 13, 'TCP GAYA', 25, '14', 'A cada 3 dias', 'Tarde', 650, '2026-11-26 16:45:56');
 
 -- --------------------------------------------------------
 
@@ -302,7 +268,11 @@ INSERT INTO `tb_material` (`MaterialID`, `Quantidade`, `UtilizadorID`, `tb_curat
 (130, 1, 2, 48, 'Spray'),
 (131, 1, NULL, 49, 'Outra Coisa'),
 (132, 1, 2, 50, 'Spray'),
-(133, 3, 2, 51, 'Gelo');
+(133, 3, 2, 51, 'Gelo'),
+(136, 1, 3, 53, 'Pensos'),
+(137, 1, 3, 53, 'Spray'),
+(138, 1, 650, 56, 'Gelo'),
+(139, 1, 650, 56, 'Pensos');
 
 -- --------------------------------------------------------
 
@@ -331,7 +301,7 @@ CREATE TABLE `tb_salvamentos` (
   `Idade` int(11) NOT NULL,
   `Hora` varchar(6) NOT NULL,
   `Breve_descricao` varchar(225) NOT NULL,
-  `UtilizadorID` int(11) DEFAULT NULL,
+  `UtilizadorID` int(10) UNSIGNED DEFAULT NULL,
   `DataCriacao` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -368,7 +338,8 @@ INSERT INTO `tb_salvamentos` (`SalvamentoID`, `PraiaID`, `Genero`, `Idade`, `Hor
 (29, 15, 'M', 12, '12:12', '12', NULL, '2026-10-09 12:00:20'),
 (30, 15, 'M', 15, '13:25', 'aaa', 2, '2026-10-09 12:02:36'),
 (31, 15, 'M', 16, '15:15', 'fd', NULL, '2026-10-15 16:25:27'),
-(32, 9, 'M', 17, '22:45', '13', NULL, '2026-10-16 17:46:22');
+(32, 9, 'M', 17, '22:45', '13', NULL, '2026-10-16 17:46:22'),
+(33, 10, 'M', 25, '14:15', 'ades', 650, '2026-11-26 16:44:05');
 
 -- --------------------------------------------------------
 
@@ -399,12 +370,6 @@ INSERT INTO `tb_salvamento_testemunhas` (`TestemunhaID`, `SalvamentoID`, `Nome`,
 --
 -- Índices para tabelas despejadas
 --
-
---
--- Índices de tabela `gestores_utilizadores`
---
-ALTER TABLE `gestores_utilizadores`
-  ADD PRIMARY KEY (`UtilizadorID`);
 
 --
 -- Índices de tabela `materiais`
@@ -478,12 +443,6 @@ ALTER TABLE `tb_salvamento_testemunhas`
 --
 
 --
--- AUTO_INCREMENT de tabela `gestores_utilizadores`
---
-ALTER TABLE `gestores_utilizadores`
-  MODIFY `UtilizadorID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
-
---
 -- AUTO_INCREMENT de tabela `materiais`
 --
 ALTER TABLE `materiais`
@@ -511,13 +470,13 @@ ALTER TABLE `tb_imagem`
 -- AUTO_INCREMENT de tabela `tb_infantarios`
 --
 ALTER TABLE `tb_infantarios`
-  MODIFY `InfatarioID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=30;
+  MODIFY `InfatarioID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=32;
 
 --
 -- AUTO_INCREMENT de tabela `tb_material`
 --
 ALTER TABLE `tb_material`
-  MODIFY `MaterialID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=134;
+  MODIFY `MaterialID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=140;
 
 --
 -- AUTO_INCREMENT de tabela `tb_registos_eliminados`
@@ -529,7 +488,7 @@ ALTER TABLE `tb_registos_eliminados`
 -- AUTO_INCREMENT de tabela `tb_salvamentos`
 --
 ALTER TABLE `tb_salvamentos`
-  MODIFY `SalvamentoID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=33;
+  MODIFY `SalvamentoID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
 
 --
 -- AUTO_INCREMENT de tabela `tb_salvamento_testemunhas`
@@ -545,20 +504,12 @@ ALTER TABLE `tb_salvamento_testemunhas`
 -- Restrições para tabelas `tb_curativos`
 --
 ALTER TABLE `tb_curativos`
-  ADD CONSTRAINT `fk_curativo` FOREIGN KEY (`UtilizadorID`) REFERENCES `gestores_utilizadores` (`UtilizadorID`) ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_curativo_praia` FOREIGN KEY (`PraiaID`) REFERENCES `praias` (`PraiaID`) ON UPDATE CASCADE;
-
---
--- Restrições para tabelas `tb_imagem`
---
-ALTER TABLE `tb_imagem`
-  ADD CONSTRAINT `tb_imagem_ibfk_1` FOREIGN KEY (`UtilizadorID`) REFERENCES `gestores_utilizadores` (`UtilizadorID`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Restrições para tabelas `tb_infantarios`
 --
 ALTER TABLE `tb_infantarios`
-  ADD CONSTRAINT `fk_infantario` FOREIGN KEY (`UtilizadorID`) REFERENCES `gestores_utilizadores` (`UtilizadorID`) ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_infantario_praia` FOREIGN KEY (`PraiaID`) REFERENCES `praias` (`PraiaID`) ON UPDATE CASCADE;
 
 --
@@ -571,8 +522,7 @@ ALTER TABLE `tb_material`
 -- Restrições para tabelas `tb_salvamentos`
 --
 ALTER TABLE `tb_salvamentos`
-  ADD CONSTRAINT `fk_salvamento_praia` FOREIGN KEY (`PraiaID`) REFERENCES `praias` (`PraiaID`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_salvamentos` FOREIGN KEY (`UtilizadorID`) REFERENCES `gestores_utilizadores` (`UtilizadorID`) ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_salvamento_praia` FOREIGN KEY (`PraiaID`) REFERENCES `praias` (`PraiaID`) ON UPDATE CASCADE;
 
 --
 -- Restrições para tabelas `tb_salvamento_testemunhas`

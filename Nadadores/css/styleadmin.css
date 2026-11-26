@@ -787,7 +787,8 @@ body {
 
 .historico-toolbar .gestores-historico-filtros {
     display: flex;
-    flex-wrap: nowrap;
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     margin: 0 0 18px;
@@ -798,11 +799,158 @@ body {
     box-shadow: 0 8px 24px rgba(34, 87, 122, 0.08);
     flex-basis: 100%;
     width: 100%;
-    overflow-x: auto;
+    justify-content: flex-start;
+    overflow: visible;
 }
 
 .gestores-historico-filtros > * {
+    flex-shrink: 1;
+}
+
+.gestores-historico-filtros .historico-filtros-campos {
+    display: flex;
+    flex: 1 1 800px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    overflow: visible;
+}
+
+.gestores-historico-filtros .historico-filtros-campos > * {
     flex-shrink: 0;
+}
+
+.gestores-historico-filtros .historico-filtro-menu {
+    position: relative;
+    flex: 1 1 150px;
+    min-width: 150px;
+    max-width: 100%;
+}
+
+.gestores-historico-filtros .historico-filtro-utilizador {
+    flex-basis: 220px;
+    min-width: 220px;
+}
+
+.gestores-historico-filtros .historico-filtro-praia {
+    flex-basis: 170px;
+    min-width: 170px;
+}
+
+.historico-filtro-resumo {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    overflow: hidden;
+    color: #17324d;
+    border: 1px solid #cfe8f3;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    list-style: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.historico-filtro-resumo::-webkit-details-marker {
+    display: none;
+}
+
+.historico-filtro-resumo::after {
+    float: right;
+    margin-left: 8px;
+    content: '+';
+    color: #176b90;
+}
+
+.historico-filtro-menu[open] .historico-filtro-resumo::after {
+    content: '-';
+}
+
+.historico-filtro-painel {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    max-height: 280px;
+    padding: 10px;
+    overflow-y: auto;
+    border: 1px solid #cfe8f3;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 12px 24px rgba(23, 50, 77, .14);
+}
+
+.historico-filtro-painel.flutuante {
+    position: fixed;
+    z-index: 1000;
+    inset: auto;
+    margin: 0;
+}
+
+.historico-filtro-pesquisa {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    color: #17324d;
+    border: 1px solid #d3e5ec;
+    border-radius: 8px;
+    background: #f8fcfe;
+    font: inherit;
+}
+
+.historico-filtro-opcao {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    color: #557286;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.historico-filtro-opcao:hover,
+.historico-filtro-opcao:focus-within {
+    background: #eaf7fb;
+}
+
+.historico-filtro-opcao.oculta {
+    display: none;
+}
+
+.historico-filtro-opcao input {
+    flex: 0 0 auto;
+    accent-color: #176b90;
+}
+
+.gestores-historico-filtros select {
+    flex: 1 1 110px;
+    min-width: 110px;
+    max-width: 100%;
+}
+
+.gestores-historico-filtros .tipo-seletor,
+.gestores-historico-filtros .btn-procurar,
+.gestores-historico-filtros .btn-limpar {
+    flex: 0 1 auto;
+}
+
+.gestores-historico-filtros .historico-filtros-acoes {
+    display: flex;
+    flex: 0 0 auto;
+    margin-left: auto;
+    gap: 8px;
+}
+
+.gestores-historico-filtros .historico-filtros-acoes button {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 .gestores-historico-filtros .tipo-seletor {
@@ -866,12 +1014,113 @@ body {
 
     .historico-toolbar .gestores-historico-filtros {
         display: flex;
-        flex-direction: column;
-        align-items: stretch;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        overflow: visible;
+        padding: 10px;
+    }
+
+    .gestores-historico-filtros > * {
+        width: auto;
+        min-width: 0;
+        flex-shrink: 1;
+    }
+
+    .gestores-historico-filtros .historico-filtros-campos {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        width: 100%;
+        min-width: 0;
+        overflow: visible;
+    }
+
+    .gestores-historico-filtros .historico-filtros-campos > * {
+        flex-shrink: 0;
+    }
+
+    .gestores-historico-filtros .historico-filtro-menu,
+    .gestores-historico-filtros select {
+        width: auto;
+        min-width: 110px;
+        max-width: 100%;
+    }
+
+    .gestores-historico-filtros .historico-filtro-praia {
+        min-width: 170px;
+    }
+
+    .gestores-historico-filtros .historico-filtros-acoes {
+        display: flex;
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        margin-left: auto;
+        grid-column: auto;
+        gap: 8px;
+    }
+
+    .gestores-historico-filtros .historico-filtros-acoes button {
+        width: auto;
+        min-width: max-content;
+        padding-inline: 12px;
     }
 
     .gestores-historico-filtros .tipo-seletor {
-        justify-content: center;
+        display: inline-flex;
+        flex-wrap: nowrap;
+        grid-column: auto;
+        width: auto;
+    }
+
+    .gestores-historico-filtros .tipo-seletor label {
+        width: auto;
+        min-width: max-content;
+        min-height: 42px;
+        padding: 6px 12px;
+        color: #557286;
+        border: 1px solid #d7e6ec;
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(34, 87, 122, 0.06);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.15;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .gestores-historico-filtros .tipo-seletor input[type="checkbox"]:checked + label {
+        border-color: transparent;
+        box-shadow: 0 3px 8px rgba(34, 87, 122, 0.16);
+    }
+
+    .gestores-historico-filtros .historico-filtro-resumo,
+    .gestores-historico-filtros select {
+        min-height: 44px;
+        border-radius: 12px;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .gestores-historico-filtros .historico-filtro-resumo:focus-visible,
+    .gestores-historico-filtros select:focus-visible {
+        outline: none;
+        border-color: #8ecae6;
+        box-shadow: 0 0 0 3px rgba(142, 202, 230, 0.28);
+    }
+
+    .gestores-historico-filtros .btn-procurar {
+        min-height: 46px;
+        color: #ffffff;
+        border-color: #176b90;
+        background: #176b90;
+        box-shadow: 0 4px 10px rgba(23, 107, 144, 0.2);
+    }
+
+    .gestores-historico-filtros .btn-procurar:active {
+        box-shadow: none;
+        transform: translateY(1px);
     }
 
     .historico-toolbar {

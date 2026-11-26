@@ -1,7 +1,7 @@
 <?php
 require '../../include/db_connect.php';
 include "../../include/session.php";
-verificar_tipo_dentro(2);
+verificar_tipo_dentro(1);
 $nada = $_SESSION['user']['nome'];
 $praias = $conn->query ("SELECT PraiaID, Nome from praias WHERE Activa = 1 ORDER BY Nome");
 $dadosFormulario = obter_formulario_antigo('registrar_salvamentos');

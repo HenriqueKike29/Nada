@@ -1,7 +1,7 @@
 <?php
 require '../include/db_connect.php';
 require '../include/session.php';
-verificar_tipo(1);
+verificar_tipo(2);
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (!exigir_token_csrf()) {

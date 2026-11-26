@@ -2,7 +2,7 @@
 require '../include/db_connect.php';
 include "../include/session.php";
 
-verificar_tipo(1);
+verificar_tipo(2);
 
 $nomeUtilizador = $_SESSION['user']['nome'];
 $id = (int) $_SESSION['user']['id'];

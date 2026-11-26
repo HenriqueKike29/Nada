@@ -1,6 +1,6 @@
 <?php
 include "../include/session.php";
-verificar_tipo(2);
+verificar_tipo(1);
 $gestor = $_SESSION['user']['nome'];
 ?>
 

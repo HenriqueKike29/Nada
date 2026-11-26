@@ -1,7 +1,7 @@
 <?php
 require '../include/db_connect.php';
 include "../include/session.php";
-verificar_tipo(1);
+verificar_tipo(2);
 require_once __DIR__ . '/../include/testemunhas_salvamentos.php';
 $id = $_SESSION['user']['id'];
 $nomeUtilizador = $_SESSION['user']['nome'];

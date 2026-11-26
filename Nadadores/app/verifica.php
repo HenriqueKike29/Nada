@@ -21,8 +21,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $servidorLocal = strtolower((string)($_SERVER['SERVER_NAME'] ?? ''));
     $contasTeste = [
-        'gestor' => ['nome' => 'Gestor de teste', 'role' => 2, 'destino' => 'gestores/main_gestores.php'],
-        'utilizador' => ['nome' => 'Utilizador de teste', 'role' => 1, 'destino' => 'utilizadores/main_utilizadores.php']
+        'gestor' => ['nome' => 'Gestor de teste', 'role' => 1, 'destino' => 'gestores/main_gestores.php'],
+        'utilizador' => ['nome' => 'Utilizador de teste', 'role' => 2, 'destino' => 'utilizadores/main_utilizadores.php']
     ];
 
     if (in_array($servidorLocal, ['localhost', '127.0.0.1', '::1'], true)
@@ -78,32 +78,41 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit();
     }
 
-    require 'include/ligacao_users.php';
-
     try {
+        require 'include/ligacao_users.php';
         $userStmt = $bd_users->prepare(
-            "SELECT u.id, u.nome, u.email, u.password, u.role_id,
-                    GROUP_CONCAT(pr.permission_id ORDER BY pr.permission_id) AS permissoes
+            "SELECT u.id, u.nome, u.email, u.password, ru.role_id, r.nome AS cargo,
+                    GROUP_CONCAT(DISTINCT pr.permission_id ORDER BY pr.permission_id) AS permissoes
              FROM users u
-             LEFT JOIN permission_role pr ON pr.role_id = u.role_id
+             LEFT JOIN role_user ru ON ru.user_id = u.id
+             LEFT JOIN roles r ON r.id = ru.role_id
+             LEFT JOIN permission_role pr ON pr.role_id = ru.role_id
              WHERE u.email = ? AND u.isActive = 1 AND u.deleted_at IS NULL
-             GROUP BY u.id, u.nome, u.email, u.password, u.role_id"
+             GROUP BY u.id, u.nome, u.email, u.password, ru.role_id, r.nome"
         );
         $userStmt->bind_param("s", $identificador);
         $userStmt->execute();
-        $user = $userStmt->get_result()->fetch_assoc();
-    } catch (mysqli_sql_exception $e) {
-        error_log('Erro na consulta de utilizadores remotos: ' . $e->getMessage());
+        $userRows = $userStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $user = $userRows[0] ?? null;
+    } catch (mysqli_sql_exception | RuntimeException $e) {
+        error_log('Erro ao ligar ou consultar utilizadores externos: ' . $e->getMessage());
         definir_flash('error', 'Não foi possível iniciar sessão neste momento.');
         header('Location: index.php');
         exit();
     }
 
     if ($user && password_verify($password, $user['password'])) {
+        if (count($userRows) !== 1) {
+            error_log('Login remoto recusado: utilizador sem cargo único atribuído.');
+            definir_flash('error', 'A conta não tem um perfil de acesso válido.');
+            header('Location: index.php');
+            exit();
+        }
+
         $role = (int)$user['role_id'];
         $destinos = [
-            1 => 'utilizadores/main_utilizadores.php',
-            2 => 'gestores/main_gestores.php'
+            2 => 'utilizadores/main_utilizadores.php',
+            1 => 'gestores/main_gestores.php'
         ];
 
         if (!isset($destinos[$role])) {
@@ -115,6 +124,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         iniciar_sessao((int)$user['id'], $user['nome'], $role);
         $_SESSION['email'] = $user['email'];
+        $_SESSION['cargo'] = $user['cargo'];
         $_SESSION['permissoes'] = $user['permissoes']
             ? explode(',', $user['permissoes'])
             : [];

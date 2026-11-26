@@ -1,6 +1,6 @@
 <?php
 include "../include/session.php";
-verificar_tipo(2);
+verificar_tipo(1);
 require '../include/db_connect.php';
 
 $nomeUtilizador = $_SESSION['user']['nome'];

@@ -1,7 +1,7 @@
 <?php
 require '../include/db_connect.php';
 require '../include/session.php';
-verificar_tipo(1);
+verificar_tipo(2);
 
 $utilizadorID = (int)$_SESSION['user']['id'];
 $registosEliminados = obterRegistosEliminados($conn, $utilizadorID);

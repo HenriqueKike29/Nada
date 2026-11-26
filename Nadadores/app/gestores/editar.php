@@ -2,7 +2,7 @@
 require '../include/db_connect.php';
 require '../include/session.php';
 require_once __DIR__ . '/../include/testemunhas_salvamentos.php';
-verificar_tipo(2);
+verificar_tipo(1);
 $utilizadorID = $_SESSION['user']['id'];
 
 function redirecionarEdicaoHistorico($tipo, $mensagem) {

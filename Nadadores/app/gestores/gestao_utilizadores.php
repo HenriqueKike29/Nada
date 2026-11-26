@@ -1,9 +1,16 @@
 <?php
 include "../include/session.php";
-verificar_tipo(2);
+verificar_tipo(1);
 $gestor = $_SESSION['user']['nome'];
 require '../include/db_connect.php';
-$ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE Cargo = 1");
+require '../include/ligacao_users.php';
+require_once '../include/utilizadores_externos.php';
+$utilizadores = array_values(array_filter(
+    carregarUtilizadoresExternos($bd_users),
+    static fn(array $utilizador): bool => $utilizador['ativo']
+        && !$utilizador['eliminado']
+        && in_array(2, $utilizador['role_ids'], true)
+));
 ?>
 
 <!DOCTYPE html>
@@ -52,25 +59,25 @@ $ut = $conn->query("SELECT UtilizadorID, Nome FROM gestores_utilizadores WHERE C
                         </tr>
                     </thead>
                     <tbody>
-                        <?php if ($ut && $ut->num_rows > 0) { ?>
-                            <?php while ($row = $ut->fetch_assoc()) { ?>
+                        <?php if ($utilizadores) { ?>
+                            <?php foreach ($utilizadores as $row) { ?>
                                 <tr>
-                                    <td><?= htmlspecialchars($row["Nome"]) ?></td>
+                                    <td><?= htmlspecialchars($row['nome'], ENT_QUOTES, 'UTF-8') ?></td>
                                     <?php
-                                    $utilizadorID = (int)$row['UtilizadorID'];
+                                    $utilizadorID = (int)$row['id'];
                                     $totalCurativos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_curativos where UtilizadorID = $utilizadorID")->fetch_assoc()['total'];
                                     $totalInfantarios = (int)$conn->query("SELECT COUNT(*) as total FROM tb_infantarios where UtilizadorID = $utilizadorID")->fetch_assoc()['total'];
                                     $totalSalvamentos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_salvamentos where UtilizadorID = $utilizadorID")->fetch_assoc()['total'];
                                     $totalEventos = $totalCurativos + $totalInfantarios + $totalSalvamentos;                                        
                                     ?>
                                     <td class="acoes-gestores">
-                                        <button type="button" class="btn btn-sm btn-detalhes" onclick="ver_index('<?= htmlspecialchars($row['UtilizadorID'], ENT_QUOTES) ?>', '<?= htmlspecialchars($row['Nome'], ENT_QUOTES) ?>','<?= htmlspecialchars($totalCurativos, ENT_QUOTES) ?>','<?= htmlspecialchars($totalInfantarios, ENT_QUOTES) ?>','<?= htmlspecialchars($totalSalvamentos, ENT_QUOTES) ?>','<?= htmlspecialchars($totalEventos, ENT_QUOTES) ?>')">Detalhes</button>
+                                        <button type="button" class="btn btn-sm btn-detalhes" onclick="ver_index('<?= htmlspecialchars((string)$row['id'], ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars($row['nome'], ENT_QUOTES, 'UTF-8') ?>','<?= htmlspecialchars((string)$totalCurativos, ENT_QUOTES, 'UTF-8') ?>','<?= htmlspecialchars((string)$totalInfantarios, ENT_QUOTES, 'UTF-8') ?>','<?= htmlspecialchars((string)$totalSalvamentos, ENT_QUOTES, 'UTF-8') ?>','<?= htmlspecialchars((string)$totalEventos, ENT_QUOTES, 'UTF-8') ?>')">Detalhes</button>
                                     </td>
                                 </tr>
                             <?php } ?>
                         <?php } else { ?>
                             <tr>
-                                <td colspan="3">Não existem utilizadores para mostrar.</td>
+                                <td colspan="2">Não existem utilizadores externos para mostrar.</td>
                             </tr>
                         <?php } ?>
                     </tbody>

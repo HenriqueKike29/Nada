@@ -1,7 +1,7 @@
 <?php
 require '../include/db_connect.php';
 require '../include/session.php';
-verificar_tipo(2);
+verificar_tipo(1);
 
 $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

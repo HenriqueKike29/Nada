@@ -1,5 +1,7 @@
 <?php
 require '../include/db_connect.php';
+require '../include/ligacao_users.php';
+require_once '../include/utilizadores_externos.php';
 include "../include/session.php";
 verificar_tipo(3);
 require_once __DIR__ . '/../include/testemunhas_salvamentos.php';
@@ -24,6 +26,22 @@ $praiaPesquisa = ctype_digit($praiaPesquisaRecebida) ? (int)$praiaPesquisaRecebi
 $generoSessao = (string)($_SESSION['genero'] ?? '');
 $generoPesquisa = in_array($generoSessao, ['', 'M', 'F'], true) ? $generoSessao : '';
 $utilizadorPesquisaFormulario = trim((string)($_SESSION['ut'] ?? ''));
+$nomesUtilizadoresPorId = [];
+$idsUtilizadoresPorNome = [];
+foreach (carregarUtilizadoresExternos($bd_users) as $utilizadorExterno) {
+    $utilizadorId = (int)$utilizadorExterno['id'];
+    $nomeUtilizador = trim((string)$utilizadorExterno['nome']);
+    if ($utilizadorId > 0 && $nomeUtilizador !== '') {
+        $nomesUtilizadoresPorId[$utilizadorId] = $nomeUtilizador;
+        $idsUtilizadoresPorNome[$nomeUtilizador][] = $utilizadorId;
+    }
+}
+$listaUtilizadoresHistorico = array_keys($idsUtilizadoresPorNome);
+sort($listaUtilizadoresHistorico, SORT_NATURAL | SORT_FLAG_CASE);
+if ($utilizadorPesquisaFormulario !== '' && !isset($idsUtilizadoresPorNome[$utilizadorPesquisaFormulario])) {
+    unset($_SESSION['ut']);
+    $utilizadorPesquisaFormulario = '';
+}
 $dataPesquisaFormulario = trim((string)($_SESSION['data_procura'] ?? ''));
 $anoPesquisa = preg_match('/^\d{4}$/', (string)($_SESSION['ano'] ?? '')) ? (string)$_SESSION['ano'] : '';
 $mesPesquisa = preg_match('/^(0?[1-9]|1[0-2])$/', (string)($_SESSION['mes'] ?? '')) ? (string)$_SESSION['mes'] : '';
@@ -63,7 +81,8 @@ if ($diaPesquisa !== '') {
     $condicoesHistorico[] = "DAY(DataCriacao) = '" . $conn->real_escape_string((string)(int)$diaPesquisa) . "'";
 }
 if ($utilizadorPesquisaFormulario !== '') {
-    $condicoesHistorico[] = "UtilizadorID IN (SELECT UtilizadorID FROM gestores_utilizadores WHERE Nome = '" . $conn->real_escape_string($utilizadorPesquisaFormulario) . "')";
+    $idsUtilizadoresFiltrados = array_map('intval', $idsUtilizadoresPorNome[$utilizadorPesquisaFormulario]);
+    $condicoesHistorico[] = 'UtilizadorID IN (' . implode(',', $idsUtilizadoresFiltrados) . ')';
 }
 $condicoesCurativos = $condicoesHistorico;
 $condicoesInfantarios = $condicoesHistorico;
@@ -130,14 +149,10 @@ function getNomeUtilizador($conn, $utilizadorID) {
     if (empty($utilizadorID)) {
         return 'Admin';
     }
-    
-    $res = $conn->query("SELECT Nome FROM gestores_utilizadores WHERE UtilizadorID = " . (int)$utilizadorID);
-    if ($res && $res->num_rows > 0) {
-        $row = $res->fetch_assoc();
-        return $row['Nome'];
-    }
-    
-    return 'Admin';
+
+    global $nomesUtilizadoresPorId;
+    $id = (int)$utilizadorID;
+    return $nomesUtilizadoresPorId[$id] ?? 'Utilizador externo #' . $id;
 }
 
 function botaoInfoHistorico(array $evento, string $nome = ''): string {
@@ -201,7 +216,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Histórico</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261016-6">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261126-5">
     <link rel="stylesheet" href="../../css/testemunhas.css?v=20261016-1">
     <style>
         .materiais-lista-grid {
@@ -549,13 +564,26 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 <h3>Todos os Eventos</h3>
                 <a href="historico.php?mudar=1" class="btn-vista">Ver últimas 24H</a>
                 <form action="data.php" method="POST" class="form-procura-data gestores-historico-filtros">
-                    <input name="utilizador" type="text" placeholder="Utilizador:" value="<?= htmlspecialchars($utilizadorPesquisaFormulario, ENT_QUOTES, 'UTF-8') ?>">
-                    <select name="praia" aria-label="Filtrar por praia">
-                        <option value="">Todas as praias</option>
-                        <?php foreach ($listaPraiasHistorico as $praia): ?>
-                            <option value="<?= (int)$praia['id'] ?>" <?= praiaEstaSelecionada((int)$praia['id'], $praiaPesquisa) ? 'selected' : '' ?>><?= htmlspecialchars($praia['nome']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <details class="historico-filtro-menu historico-filtro-utilizador">
+                        <summary class="historico-filtro-resumo"><?= $utilizadorPesquisaFormulario !== '' ? htmlspecialchars($utilizadorPesquisaFormulario, ENT_QUOTES, 'UTF-8') : 'Todos os utilizadores' ?></summary>
+                        <div class="historico-filtro-painel" popover="auto">
+                            <input type="search" class="historico-filtro-pesquisa" placeholder="Procurar utilizador..." aria-label="Procurar utilizador">
+                            <label class="historico-filtro-opcao"><input type="radio" name="utilizador" value="" <?= $utilizadorPesquisaFormulario === '' ? 'checked' : '' ?>><span>Todos os utilizadores</span></label>
+                            <?php foreach ($listaUtilizadoresHistorico as $nomeUtilizador): ?>
+                                <label class="historico-filtro-opcao"><input type="radio" name="utilizador" value="<?= htmlspecialchars($nomeUtilizador, ENT_QUOTES, 'UTF-8') ?>" <?= $utilizadorPesquisaFormulario === $nomeUtilizador ? 'checked' : '' ?>><span><?= htmlspecialchars($nomeUtilizador, ENT_QUOTES, 'UTF-8') ?></span></label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                    <details class="historico-filtro-menu historico-filtro-praia">
+                        <summary class="historico-filtro-resumo"><?= htmlspecialchars($nomesPraiasHistorico[$praiaPesquisa] ?? 'Todas as praias', ENT_QUOTES, 'UTF-8') ?></summary>
+                        <div class="historico-filtro-painel" popover="auto">
+                            <input type="search" class="historico-filtro-pesquisa" placeholder="Procurar praia..." aria-label="Procurar praia">
+                            <label class="historico-filtro-opcao"><input type="radio" name="praia" value="" <?= $praiaPesquisa === 0 ? 'checked' : '' ?>><span>Todas as praias</span></label>
+                            <?php foreach ($listaPraiasHistorico as $praia): ?>
+                                <label class="historico-filtro-opcao"><input type="radio" name="praia" value="<?= (int)$praia['id'] ?>" <?= praiaEstaSelecionada((int)$praia['id'], $praiaPesquisa) ? 'checked' : '' ?>><span><?= htmlspecialchars($praia['nome'], ENT_QUOTES, 'UTF-8') ?></span></label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
                     <select name="genero" aria-label="Filtrar por género" <?= (count($tiposSelecionados) === 1 && in_array('Infantario', $tiposSelecionados, true)) ? 'disabled' : '' ?>>
                         <option value="">Todos os géneros</option>
                         <option value="M" <?= $generoPesquisa === 'M' ? 'selected' : '' ?>>Masculino</option>
@@ -632,13 +660,27 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 <h3>Todos os Eventos</h3>
                 <a href="historico.php?mudar=0" class="btn-vista">Ver tudo</a>
                 <form action="data.php" method="POST" class="form-procura-data gestores-historico-filtros">
-                    <input name="utilizador" type="text" placeholder="Utilizador:" value="<?= htmlspecialchars($utilizadorPesquisaFormulario, ENT_QUOTES, 'UTF-8') ?>">
-                    <select name="praia" aria-label="Filtrar por praia">
-                        <option value="">Todas as praias</option>
-                        <?php foreach ($listaPraiasHistorico as $praia): ?>
-                            <option value="<?= (int)$praia['id'] ?>" <?= praiaEstaSelecionada((int)$praia['id'], $praiaPesquisa) ? 'selected' : '' ?>><?= htmlspecialchars($praia['nome']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <div class="historico-filtros-campos">
+                    <details class="historico-filtro-menu historico-filtro-utilizador">
+                        <summary class="historico-filtro-resumo"><?= $utilizadorPesquisaFormulario !== '' ? htmlspecialchars($utilizadorPesquisaFormulario, ENT_QUOTES, 'UTF-8') : 'Todos os utilizadores' ?></summary>
+                        <div class="historico-filtro-painel" popover="auto">
+                            <input type="search" class="historico-filtro-pesquisa" placeholder="Procurar utilizador..." aria-label="Procurar utilizador">
+                            <label class="historico-filtro-opcao"><input type="radio" name="utilizador" value="" <?= $utilizadorPesquisaFormulario === '' ? 'checked' : '' ?>><span>Todos os utilizadores</span></label>
+                            <?php foreach ($listaUtilizadoresHistorico as $nomeUtilizador): ?>
+                                <label class="historico-filtro-opcao"><input type="radio" name="utilizador" value="<?= htmlspecialchars($nomeUtilizador, ENT_QUOTES, 'UTF-8') ?>" <?= $utilizadorPesquisaFormulario === $nomeUtilizador ? 'checked' : '' ?>><span><?= htmlspecialchars($nomeUtilizador, ENT_QUOTES, 'UTF-8') ?></span></label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                    <details class="historico-filtro-menu historico-filtro-praia">
+                        <summary class="historico-filtro-resumo"><?= htmlspecialchars($nomesPraiasHistorico[$praiaPesquisa] ?? 'Todas as praias', ENT_QUOTES, 'UTF-8') ?></summary>
+                        <div class="historico-filtro-painel" popover="auto">
+                            <input type="search" class="historico-filtro-pesquisa" placeholder="Procurar praia..." aria-label="Procurar praia">
+                            <label class="historico-filtro-opcao"><input type="radio" name="praia" value="" <?= $praiaPesquisa === 0 ? 'checked' : '' ?>><span>Todas as praias</span></label>
+                            <?php foreach ($listaPraiasHistorico as $praia): ?>
+                                <label class="historico-filtro-opcao"><input type="radio" name="praia" value="<?= (int)$praia['id'] ?>" <?= praiaEstaSelecionada((int)$praia['id'], $praiaPesquisa) ? 'checked' : '' ?>><span><?= htmlspecialchars($praia['nome'], ENT_QUOTES, 'UTF-8') ?></span></label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
                     <select name="genero" aria-label="Filtrar por género" <?= (count($tiposSelecionados) === 1 && in_array('Infantario', $tiposSelecionados, true)) ? 'disabled' : '' ?>>
                         <option value="">Todos os géneros</option>
                         <option value="M" <?= $generoPesquisa === 'M' ? 'selected' : '' ?>>Masculino</option>
@@ -670,8 +712,11 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                             <option value="<?= htmlspecialchars($valorDia, ENT_QUOTES, 'UTF-8') ?>" <?= $diaPesquisa === $valorDia ? 'selected' : '' ?>><?= htmlspecialchars($valorDia) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="submit" name="acao" value="procurar" class="btn-procurar">Procurar</button>
-                    <button type="submit" name="acao" value="limpar" class="btn-limpar">Limpar</button>
+                    </div>
+                    <div class="historico-filtros-acoes">
+                        <button type="submit" name="acao" value="procurar" class="btn-procurar">Procurar</button>
+                        <button type="submit" name="acao" value="limpar" class="btn-limpar">Limpar</button>
+                    </div>
                 </form>
             </div>
         <?php
@@ -1265,6 +1310,96 @@ function iniciarPaginacaoHistorico() {
 
     atualizarPagina();
 }
+
+function normalizarTextoFiltroHistorico(texto) {
+    return texto.toLocaleLowerCase('pt-PT').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function posicionarMenuFiltroHistorico(menu) {
+    const painel = menu.querySelector('.historico-filtro-painel');
+    const resumo = menu.querySelector('.historico-filtro-resumo');
+    painel.classList.add('flutuante');
+    painel.showPopover();
+
+    const resumoRect = resumo.getBoundingClientRect();
+    const altura = Math.min(painel.getBoundingClientRect().height, window.innerHeight - 16);
+    const largura = Math.min(resumoRect.width, window.innerWidth - 16);
+    const esquerda = Math.max(8, Math.min(resumoRect.left, window.innerWidth - largura - 8));
+    let topo = resumoRect.bottom + 6;
+
+    if (topo + altura > window.innerHeight - 8 && resumoRect.top > altura + 6) {
+        topo = resumoRect.top - altura - 6;
+    }
+
+    painel.style.left = `${esquerda}px`;
+    painel.style.top = `${Math.max(8, Math.min(topo, window.innerHeight - altura - 8))}px`;
+    painel.style.width = `${largura}px`;
+}
+
+function atualizarPosicaoMenusHistorico() {
+    document.querySelectorAll('.historico-filtro-menu[open]').forEach(posicionarMenuFiltroHistorico);
+}
+
+document.addEventListener('input', function (event) {
+    if (!(event.target instanceof HTMLInputElement) || !event.target.matches('.historico-filtro-pesquisa')) {
+        return;
+    }
+
+    const pesquisa = normalizarTextoFiltroHistorico(event.target.value.trim());
+    const painel = event.target.closest('.historico-filtro-painel');
+    painel.querySelectorAll('.historico-filtro-opcao').forEach(function (opcao) {
+        const textoOpcao = normalizarTextoFiltroHistorico(opcao.textContent);
+        opcao.classList.toggle('oculta', pesquisa !== '' && !textoOpcao.includes(pesquisa));
+    });
+});
+
+document.addEventListener('change', function (event) {
+    if (!(event.target instanceof HTMLInputElement) || !event.target.matches('.historico-filtro-opcao input[type="radio"]')) {
+        return;
+    }
+
+    const menu = event.target.closest('.historico-filtro-menu');
+    const opcao = event.target.closest('.historico-filtro-opcao');
+    menu.querySelector('.historico-filtro-resumo').textContent = opcao.querySelector('span').textContent;
+    menu.open = false;
+});
+
+document.addEventListener('toggle', function (event) {
+    if (!(event.target instanceof HTMLDetailsElement) || !event.target.matches('.historico-filtro-menu')) {
+        return;
+    }
+
+    const painel = event.target.querySelector('.historico-filtro-painel');
+    if (event.target.open) {
+        posicionarMenuFiltroHistorico(event.target);
+        return;
+    }
+
+    const pesquisa = event.target.querySelector('.historico-filtro-pesquisa');
+    pesquisa.value = '';
+    if (painel.matches(':popover-open')) {
+        painel.hidePopover();
+    }
+    painel.classList.remove('flutuante');
+    painel.removeAttribute('style');
+    event.target.querySelectorAll('.historico-filtro-opcao.oculta').forEach(function (opcao) {
+        opcao.classList.remove('oculta');
+    });
+}, true);
+
+document.addEventListener('toggle', function (event) {
+    if (!(event.target instanceof HTMLElement) || !event.target.matches('.historico-filtro-painel[popover]') || event.newState !== 'closed') {
+        return;
+    }
+
+    const menu = event.target.closest('.historico-filtro-menu');
+    if (menu && menu.open) {
+        menu.open = false;
+    }
+}, true);
+
+window.addEventListener('resize', atualizarPosicaoMenusHistorico);
+document.addEventListener('scroll', atualizarPosicaoMenusHistorico, true);
 
 document.querySelectorAll('.form-procura-data').forEach(function (formulario) {
     const genero = formulario.querySelector('select[name="genero"]');

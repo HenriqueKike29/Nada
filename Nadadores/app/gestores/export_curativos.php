@@ -1,6 +1,6 @@
 <?php
 include "../include/session.php";
-verificar_tipo(2);
+verificar_tipo(1);
 require '../include/db_connect.php';
 require '../include/export_excel.php';
 $conn->set_charset("utf8mb4");

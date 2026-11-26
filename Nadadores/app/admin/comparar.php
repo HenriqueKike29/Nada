@@ -1,9 +1,11 @@
 <?php
 include "../include/session.php";
-verificar_tipo([2, 3]);
+verificar_tipo([1, 3]);
 require '../include/db_connect.php';
+require '../include/ligacao_users.php';
+require_once '../include/utilizadores_externos.php';
 
-$ehGestor = (string)($_SESSION['role'] ?? '') === '2';
+$ehGestor = (string)($_SESSION['role'] ?? '') === '1';
 
 $tipos = [
     'todos' => 'Todos os registos',
@@ -43,14 +45,9 @@ if ($materiaisResult) {
 }
 
 $utilizadores = [];
-$utilizadoresResult = $conn->query("SELECT UtilizadorID AS id, Nome AS nome FROM gestores_utilizadores ORDER BY Nome");
-if ($utilizadoresResult) {
-    while ($row = $utilizadoresResult->fetch_assoc()) {
-        $utilizadorId = (int)($row['id'] ?? 0);
-        $nome = trim((string)($row['nome'] ?? ''));
-        if ($utilizadorId > 0 && $nome !== '') {
-            $utilizadores[] = ['id' => $utilizadorId, 'nome' => $nome];
-        }
+foreach (carregarUtilizadoresExternos($bd_users) as $utilizador) {
+    if ($utilizador['id'] > 0 && $utilizador['nome'] !== '') {
+        $utilizadores[] = ['id' => $utilizador['id'], 'nome' => $utilizador['nome']];
     }
 }
 $utilizadoresMapeados = [];
@@ -402,7 +399,7 @@ function rotuloTipos(array $selecionados, array $tipos): string {
     return implode(', ', array_map(static fn(string $tipo): string => $tipos[$tipo], $selecionados));
 }
 
-$quantidadeOpcoes = (int)($_GET['opcoes'] ?? 2);
+$quantidadeOpcoes = (int)($_GET['opcoes'] ?? 1);
 $quantidadeOpcoes = max(2, min(8, $quantidadeOpcoes));
 $prefixos = [];
 $filtrosComparacao = [];

@@ -2,12 +2,9 @@
 require '../include/session.php';
 verificar_tipo(3);
 require '../include/db_connect.php';
-$resultado = $conn->query("SELECT Nome, Cargo FROM gestores_utilizadores ORDER BY Nome");
-if ($resultado === false) {
-    http_response_code(500);
-    exit('Não foi possível carregar os utilizadores.');
-}
-$carg = "";
+require '../include/ligacao_users.php';
+require_once '../include/utilizadores_externos.php';
+$utilizadores = carregarUtilizadoresExternos($bd_users);
 ?>
 <!DOCTYPE html>
 <html lang="pt-PT">
@@ -56,19 +53,17 @@ $carg = "";
                         <thead>
                             <tr>
                                 <th>Nome</th>
+                                <th>Email</th>
                                 <th>Cargo</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php while ($row = $resultado->fetch_assoc()) {
-                                if ((int) $row["Cargo"] === 1) {
-                                    $carg = "Utilizador";
-                                } else {
-                                    $carg = "Gestor";
-                                }?>
+                            <?php foreach ($utilizadores as $row) {
+                                $cargos = $row['cargos'] ? implode(', ', $row['cargos']) : 'Sem cargo'; ?>
                             <tr>
-                                <td><?= htmlspecialchars($row["Nome"]) ?></td>
-                                <td><?= $carg ?></td>
+                                <td><?= htmlspecialchars($row['nome'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><?= htmlspecialchars($row['email'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><?= htmlspecialchars($cargos, ENT_QUOTES, 'UTF-8') ?></td>
                             </tr>
                             <?php } ?>
                         </tbody>

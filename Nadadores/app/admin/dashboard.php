@@ -3,6 +3,13 @@ include "../include/session.php";
 verificar_tipo(3);
 $gestor = $_SESSION['user']['nome'];
 require '../include/db_connect.php';
+require '../include/ligacao_users.php';
+require_once '../include/utilizadores_externos.php';
+
+$nomesUtilizadoresPorId = [];
+foreach (carregarUtilizadoresExternos($bd_users) as $utilizadorExterno) {
+    $nomesUtilizadoresPorId[(int)$utilizadorExterno['id']] = $utilizadorExterno['nome'];
+}
 
 $totalCurativos   = (int)$conn->query("SELECT COUNT(*) as total FROM tb_curativos")->fetch_assoc()['total'];
 $totalInfantarios = (int)$conn->query("SELECT COUNT(*) as total FROM tb_infantarios")->fetch_assoc()['total'];
@@ -68,15 +75,14 @@ while ($cursor <= $fim) {
 }
 
 function contarPorNadador($conn, $tabela) {
-    $sql = "SELECT gu.Nome as nome, COUNT(t.UtilizadorID) as total
-            FROM gestores_utilizadores gu
-            LEFT JOIN $tabela t ON t.UtilizadorID = gu.UtilizadorID
-            GROUP BY gu.UtilizadorID, gu.Nome
-            ORDER BY gu.Nome";
+    $sql = "SELECT UtilizadorID AS id, COUNT(*) AS total
+            FROM $tabela
+            WHERE UtilizadorID IS NOT NULL
+            GROUP BY UtilizadorID";
     $result = $conn->query($sql);
     $dados = [];
     while ($row = $result->fetch_assoc()) {
-        $dados[$row['nome']] = (int)$row['total'];
+        $dados[(int)$row['id']] = (int)$row['total'];
     }
     return $dados;
 }
@@ -86,20 +92,26 @@ $nadadorInfantarios = contarPorNadador($conn, 'tb_infantarios');
 $nadadorSalvamentos = contarPorNadador($conn, 'tb_salvamentos');
 
 $totaisNadadores = [];
-foreach ($nadadorCurativos as $nome => $totalCurativos) {
-    $totaisNadadores[$nome] = $totalCurativos
-        + ($nadadorInfantarios[$nome] ?? 0)
-        + ($nadadorSalvamentos[$nome] ?? 0);
+foreach (array_unique(array_merge(
+    array_keys($nadadorCurativos),
+    array_keys($nadadorInfantarios),
+    array_keys($nadadorSalvamentos)
+)) as $utilizadorId) {
+    $totaisNadadores[$utilizadorId] = ($nadadorCurativos[$utilizadorId] ?? 0)
+        + ($nadadorInfantarios[$utilizadorId] ?? 0)
+        + ($nadadorSalvamentos[$utilizadorId] ?? 0);
 }
 arsort($totaisNadadores);
-$labelsNadadores = array_slice(array_keys($totaisNadadores), 0, 5);
+$idsNadadores = array_slice(array_keys($totaisNadadores), 0, 5);
+$labelsNadadores = [];
 $dadosCurativosNadador = [];
 $dadosInfantariosNadador = [];
 $dadosSalvamentosNadador = [];
-foreach ($labelsNadadores as $nome) {
-    $dadosCurativosNadador[] = $nadadorCurativos[$nome] ?? 0;
-    $dadosInfantariosNadador[] = $nadadorInfantarios[$nome] ?? 0;
-    $dadosSalvamentosNadador[] = $nadadorSalvamentos[$nome] ?? 0;
+foreach ($idsNadadores as $utilizadorId) {
+    $labelsNadadores[] = $nomesUtilizadoresPorId[$utilizadorId] ?? 'Utilizador externo #' . $utilizadorId;
+    $dadosCurativosNadador[] = $nadadorCurativos[$utilizadorId] ?? 0;
+    $dadosInfantariosNadador[] = $nadadorInfantarios[$utilizadorId] ?? 0;
+    $dadosSalvamentosNadador[] = $nadadorSalvamentos[$utilizadorId] ?? 0;
 }
 
 $linhasDias = [];

@@ -2,7 +2,6 @@
 require '../include/session.php';
 verificar_tipo(3);
 require '../include/db_connect.php';
-$resultado = $conn->query("SELECT * FROM gestores_utilizadores");
 $praias = $conn->query ("SELECT * from praias");
 $flash = obter_flash();
 $carg = "";
