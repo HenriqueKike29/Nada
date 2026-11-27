@@ -6,14 +6,54 @@ require '../include/db_connect.php';
 require '../include/ligacao_users.php';
 require_once '../include/utilizadores_externos.php';
 
+$periodoDashboard = $_GET['periodo'] ?? 'total';
+if (!in_array($periodoDashboard, ['total', 'ano', 'mes', 'semana'], true)) {
+    $periodoDashboard = 'total';
+}
+
+$inicioPeriodo = null;
+$fimPeriodo = null;
+$hojePeriodo = new DateTimeImmutable('today');
+switch ($periodoDashboard) {
+    case 'ano':
+        $inicioPeriodo = $hojePeriodo->setDate((int) $hojePeriodo->format('Y'), 1, 1);
+        $fimPeriodo = $inicioPeriodo->modify('+1 year');
+        break;
+    case 'mes':
+        $inicioPeriodo = $hojePeriodo->modify('first day of this month');
+        $fimPeriodo = $inicioPeriodo->modify('+1 month');
+        break;
+    case 'semana':
+        $diasDesdeSegunda = (int) $hojePeriodo->format('N') - 1;
+        $inicioPeriodo = $hojePeriodo->modify('-' . $diasDesdeSegunda . ' days');
+        $fimPeriodo = $inicioPeriodo->modify('+1 week');
+        break;
+}
+
+function contarEventosDashboard($conn, $tabela, $inicioPeriodo, $fimPeriodo) {
+    $sql = "SELECT COUNT(*) AS total FROM $tabela";
+    if ($inicioPeriodo !== null) {
+        $stmt = $conn->prepare($sql . " WHERE DataCriacao >= ? AND DataCriacao < ?");
+        $inicioSql = $inicioPeriodo->format('Y-m-d');
+        $fimSql = $fimPeriodo->format('Y-m-d');
+        $stmt->bind_param("ss", $inicioSql, $fimSql);
+        $stmt->execute();
+        $resultado = $stmt->get_result();
+    } else {
+        $resultado = $conn->query($sql);
+    }
+
+    return (int) $resultado->fetch_assoc()['total'];
+}
+
 $nomesUtilizadoresPorId = [];
 foreach (carregarUtilizadoresExternos($bd_users) as $utilizadorExterno) {
     $nomesUtilizadoresPorId[(int)$utilizadorExterno['id']] = $utilizadorExterno['nome'];
 }
 
-$totalCurativos   = (int)$conn->query("SELECT COUNT(*) as total FROM tb_curativos")->fetch_assoc()['total'];
-$totalInfantarios = (int)$conn->query("SELECT COUNT(*) as total FROM tb_infantarios")->fetch_assoc()['total'];
-$totalSalvamentos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_salvamentos")->fetch_assoc()['total'];
+$totalCurativos   = contarEventosDashboard($conn, 'tb_curativos', $inicioPeriodo, $fimPeriodo);
+$totalInfantarios = contarEventosDashboard($conn, 'tb_infantarios', $inicioPeriodo, $fimPeriodo);
+$totalSalvamentos = contarEventosDashboard($conn, 'tb_salvamentos', $inicioPeriodo, $fimPeriodo);
 $totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
 $dataHoje = (new DateTime())->format('d/m/Y');
 $percentagemCurativos = $totalEventos ? round(($totalCurativos / $totalEventos) * 100) : 0;
@@ -169,7 +209,7 @@ require_once '../include/dashboard_acessibilidade.php';
     <title>Gestores</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../css/stylegestores.css?v=20261002-14">
-    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261029-1">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261127-1">
 </head>
 <body>
 <nav class="navbar navbar-gestores">
@@ -218,6 +258,17 @@ require_once '../include/dashboard_acessibilidade.php';
             <h1>Dashboard</h1>
         </div>
     </section>
+
+    <form method="get" class="dashboard-period-filter">
+        <label for="dashboard-periodo">Período</label>
+        <select id="dashboard-periodo" name="periodo">
+            <option value="total" <?= $periodoDashboard === 'total' ? 'selected' : '' ?>>Total</option>
+            <option value="ano" <?= $periodoDashboard === 'ano' ? 'selected' : '' ?>>Este ano</option>
+            <option value="mes" <?= $periodoDashboard === 'mes' ? 'selected' : '' ?>>Este mês</option>
+            <option value="semana" <?= $periodoDashboard === 'semana' ? 'selected' : '' ?>>Esta semana</option>
+        </select>
+        <button type="submit">Aplicar</button>
+    </form>
 
     <div class="cards-dashboard">
         <div class="card-dashboard card-total">

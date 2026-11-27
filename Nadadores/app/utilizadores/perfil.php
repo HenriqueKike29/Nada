@@ -13,7 +13,8 @@ $totalSalvamentos = (int)$conn->query("SELECT COUNT(*) as total FROM tb_salvamen
 $totalEventos     = $totalCurativos + $totalInfantarios + $totalSalvamentos;
 
 $hoje = new DateTimeImmutable('today');
-$dataInicio = $hoje->modify('-364 days');
+$dataInicio = new DateTimeImmutable($hoje->format('Y') . '-01-01');
+$fimAno = new DateTimeImmutable($hoje->format('Y') . '-12-31');
 $inicioGrelha = $dataInicio->modify('-' . $dataInicio->format('w') . ' days');
 $inicioSql = $dataInicio->format('Y-m-d');
 $fimSql = $hoje->format('Y-m-d');
@@ -53,13 +54,14 @@ $semanas = [];
 $mesesGrelha = [];
 $totalAtividadeAno = 0;
 $cursorSemana = $inicioGrelha;
-while ($cursorSemana <= $hoje) {
+while ($cursorSemana <= $fimAno) {
     $indiceSemana = count($semanas);
     $semanas[$indiceSemana] = [];
     for ($diaSemana = 0; $diaSemana < 7; $diaSemana++) {
         $data = $cursorSemana->modify('+' . $diaSemana . ' days');
         $dataFormatada = $data->format('Y-m-d');
-        $estaNoPeriodo = $data >= $dataInicio && $data <= $hoje;
+        $estaNoAno = $data >= $dataInicio && $data <= $fimAno;
+        $estaNoPeriodo = $estaNoAno && $data <= $hoje;
         $totalDia = $estaNoPeriodo ? ($atividadePorDia[$dataFormatada] ?? 0) : 0;
         $semanas[$indiceSemana][] = [
             'data' => $dataFormatada,
@@ -68,7 +70,7 @@ while ($cursorSemana <= $hoje) {
         ];
         $totalAtividadeAno += $totalDia;
 
-        if ($estaNoPeriodo && !isset($mesesGrelha[$indiceSemana]) && ($data->format('d') === '01' || $indiceSemana === 0)) {
+        if ($estaNoAno && !isset($mesesGrelha[$indiceSemana]) && ($data->format('d') === '01' || $indiceSemana === 0)) {
             $mesesGrelha[$indiceSemana] = $meses[(int) $data->format('n')];
         }
     }
@@ -118,7 +120,6 @@ $rotuloAtividade = $totalAtividadeAno === 1 ? 'atividade' : 'atividades';
             </section>
 
             <section class="perfil-painel-conta">
-                <div class="perfil-painel-avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></div>
                 <div>
                     <p class="perfil-painel-etiqueta">Conta de utilizador</p>
                     <h2><?= htmlspecialchars($nomeUtilizador, ENT_QUOTES, 'UTF-8') ?></h2>
@@ -147,7 +148,7 @@ $rotuloAtividade = $totalAtividadeAno === 1 ? 'atividade' : 'atividades';
             <section class="perfil-atividade">
                 <div class="perfil-atividade-cabecalho">
                     <div>
-                        <p class="perfil-painel-etiqueta">Últimos 12 meses</p>
+                        <p class="perfil-painel-etiqueta">Atividade do ano</p>
                         <h2><?= $totalAtividadeAno ?> <?= $rotuloAtividade ?></h2>
                     </div>
                     <span>Registos criados</span>

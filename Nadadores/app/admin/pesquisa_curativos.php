@@ -228,7 +228,7 @@ $salvamentos = executarConsulta(
                     <i class="fa-solid fa-kit-medical"></i>
                     <span class="pesquisa-card-texto">
                         <span>Curativos</span>
-                        <span class="pesquisa-card-descricao">Consultar e filtrar registos de assistência.</span>
+                        <span class="pesquisa-card-descricao">Consultar e filtrar registos de curativos.</span>
                     </span>
                 </a>
                 <a class="pesquisa-card" href="pesquisa_infantarios.php">

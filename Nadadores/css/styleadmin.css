@@ -1324,18 +1324,6 @@ body {
     box-shadow: 0 12px 30px rgba(34, 87, 122, 0.08);
 }
 
-.perfil-painel-avatar {
-    display: grid;
-    width: 72px;
-    height: 72px;
-    flex: 0 0 72px;
-    place-items: center;
-    color: #22577a;
-    background: #e8f5fb;
-    border-radius: 50%;
-    font-size: 28px;
-}
-
 .perfil-painel-etiqueta,
 .perfil-painel-conta h2 {
     margin: 0;
@@ -1989,6 +1977,12 @@ body {
 .dashboard-hero-meta a { padding: 12px 16px; border-radius: 12px; color: #07506e; background: #fff; text-decoration: none; font-size: 12px; font-weight: 800; transition: transform .2s ease; }
 .dashboard-hero-meta a:hover { transform: translateY(-2px); }
 .dashboard-title { display: none; }
+.dashboard-period-filter { display: flex; align-items: center; justify-content: flex-start; gap: 9px; margin: 0 0 12px 7px; color: #638092; font-size: 12px; }
+.dashboard-period-filter label { font-weight: 800; }
+.dashboard-period-filter select, .dashboard-period-filter button { min-height: 36px; padding: 7px 11px; border: 1px solid #d5e7ee; border-radius: 9px; background: #fff; color: #176b90; font: inherit; }
+.dashboard-period-filter select { cursor: pointer; }
+.dashboard-period-filter button { font-weight: 800; cursor: pointer; }
+.dashboard-period-filter select:focus-visible, .dashboard-period-filter button:focus-visible { outline: 3px solid #79a9d0; outline-offset: 2px; }
 .dashboard-page .cards-dashboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 28px; }
 .dashboard-page .card-dashboard { min-height: 175px; padding: 19px; overflow: hidden; position: relative; border: 1px solid #e4edf2; border-radius: 20px; background: rgba(255,255,255,.9); box-shadow: 0 10px 25px rgba(29, 79, 104, .08); transition: transform .2s ease, box-shadow .2s ease; }
 .dashboard-page .card-dashboard:hover { transform: translateY(-4px); box-shadow: 0 17px 32px rgba(29, 79, 104, .13); }
