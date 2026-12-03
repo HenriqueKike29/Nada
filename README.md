@@ -28,7 +28,7 @@
 - tirar espaço nas praias no top 5 de praias com mais atividades no consultar dados em tabela na ultima caixa do lado direito do dashboard <?>
 - Mudar para "Top 5 eventos por nadador" na ultima caixa da esquerda no dashboard *
 - filtrar o gráfico e a consulta dados em tabela da evolução nos últimos 30 dias no dashboard (mês , semana) * 
-- Colocar textarea no resumo do incidente nos curativos e na breve descrição da ocorrência
+- Colocar textarea no resumo do incidente nos curativos e na breve descrição da ocorrência *
 - colocar dropdown para escolher o indicativo do país nos contactos
 - os registos do historio aparecer do mais recente para o mais antigo
 - corrigir dias ao escolher o mês e calcular os ano bissexto para fevereiro
