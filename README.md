@@ -2,13 +2,13 @@
 -Imagem de Perfil do Utilizador;
 
 ------------------------------------//---------------------------------------
-- colocar mínimo de 5 caracteres na descrição dos salvamentos
-- colocar combobox no material utilizado
-- adicionar a opção "Outro" no género
-- colocar o mínimo de educadores e crianças e idade de 1
+- colocar mínimo de 5 caracteres na descrição dos salvamentos *
+- colocar combobox no material utilizado *
+- adicionar a opção "Outro" no género *
+- colocar o mínimo de educadores e crianças e idade de 1 *
 - mudar na listas para não aceitar caracteres especiais
-- corrigir ficheiro do Excel e csv
-- ver a data do download
+- corrigir ficheiro do Excel e csv <?>
+- ver a data do download 
 - verificar o tipo de letra no admin e no gestor e no login
 - fazer com que ao clicar no logo que vá para o dashboard
 - não deixar comparar e exportar as opções com os registos todos iguais
