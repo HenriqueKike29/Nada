@@ -14,10 +14,10 @@
 - não deixar comparar e exportar as opções com os registos todos iguais *
 - corrigir a frequência dos infantários (na comparação de dados) *
 - colocar dropdown na comparação (como está no mobile) *
-- verificar o calendário da atividade do ano no perfil
-- mudar todas as bolas do layout para a barra de navegação (barra de cima)
-- mudar nome de "Infantários" para "Infantários registados" no website todo
-- ajustar a largura dos retângulos do perfil
+- verificar o calendário da atividade do ano no perfil *
+- mudar todas as bolas do layout para a barra de navegação (barra de cima) *
+- mudar nome de "Infantários" para "Infantários registados" no website todo <?>
+- ajustar a largura dos retângulos do perfil <?>
 - filtrar as atividades do ano por semana, mês e ano no dashboard
 - adicionar uma confirmação ao terminar sessão (página ou mensagem)
 - adicionar página inicial
