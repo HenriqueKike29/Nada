@@ -27,7 +27,7 @@
 - alinhar as caixas de baixo no dashboard *
 - tirar espaço nas praias no top 5 de praias com mais atividades no consultar dados em tabela na ultima caixa do lado direito do dashboard <?>
 - Mudar para "Top 5 eventos por nadador" na ultima caixa da esquerda no dashboard *
-- filtrar o gráfico e a consulta dados em tabela da evolução nos últimos 30 dias no dashboard (mês , semana)
+- filtrar o gráfico e a consulta dados em tabela da evolução nos últimos 30 dias no dashboard (mês , semana) * 
 - Colocar textarea no resumo do incidente nos curativos e na breve descrição da ocorrência
 - colocar dropdown para escolher o indicativo do país nos contactos
 - os registos do historio aparecer do mais recente para o mais antigo
@@ -35,6 +35,8 @@
 - colocar o botão "Fechar" em vez de "fechar" no editar os registos no histórico
 - colocar obrigatório o material nos curativos
 - colocar o cargo na barra lateral em vez de colocar na barra de navegação
+Extra:
+ -Dashboards aviso de sem dados
 
 Ass:
 Ricardo e Pedro
