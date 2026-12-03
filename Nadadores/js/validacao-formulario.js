@@ -15,7 +15,7 @@
         }
         if (validade.patternMismatch) {
             return campo.name === 'testemunha_contacto[]'
-                ? 'O contacto deve conter exatamente 9 algarismos.'
+                ? 'Introduza um contacto válido para o indicativo selecionado.'
                 : 'Use o formato indicado.';
         }
         if (validade.rangeUnderflow) {

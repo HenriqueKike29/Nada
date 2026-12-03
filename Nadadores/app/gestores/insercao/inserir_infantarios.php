@@ -64,12 +64,12 @@ $dadosFormulario = obter_formulario_antigo('registrar_infantarios');
 
                     <div class="campo-registo">
                         <label for="criancas-infantario">N.º de crianças</label>
-                        <input name = criancas id="criancas-infantario" type="number" min="0" value="<?= valor_formulario($dadosFormulario, 'criancas') ?>" required>
+                        <input name = criancas id="criancas-infantario" type="number" min="1" value="<?= valor_formulario($dadosFormulario, 'criancas') ?>" required>
                     </div>
 
                     <div class="campo-registo">
                         <label for="educadores-infantario">N.º de educadores</label>
-                        <input name = educadores id="educadores-infantario" type="number" min="0" value="<?= valor_formulario($dadosFormulario, 'educadores') ?>" required>
+                        <input name = educadores id="educadores-infantario" type="number" min="1" value="<?= valor_formulario($dadosFormulario, 'educadores') ?>" required>
                     </div>
 
                     <div class="campo-registo">

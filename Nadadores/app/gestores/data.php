@@ -6,7 +6,8 @@ $utilizadorID = $_SESSION['user']['id'];
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (($_POST['acao'] ?? '') == 'procurar') {
-        $dia = preg_match('/^(0?[1-9]|[12][0-9]|3[01])$/', (string)($_POST['dia'] ?? '')) ? (string)$_POST['dia'] : '';
+        $diaRecebido = (string)($_POST['dia'] ?? '');
+        $dia = preg_match('/^(0?[1-9]|[12][0-9]|3[01])$/', $diaRecebido) ? str_pad((string)(int)$diaRecebido, 2, '0', STR_PAD_LEFT) : '';
         $ut = $_POST['utilizador'] ?? '';
         $cisSelecionados = $_POST['cis'] ?? [];
         if (!is_array($cisSelecionados)) {
@@ -20,11 +21,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $apenasInfantarioSelecionado = count($cisSelecionados) === 1 && in_array('Infantario', $cisSelecionados, true);
         $genero = $apenasInfantarioSelecionado
             ? ''
-            : (in_array($_POST['genero'] ?? '', ['', 'M', 'F'], true) ? (string)$_POST['genero'] : '');
+            : (in_array($_POST['genero'] ?? '', ['', 'M', 'F', 'O'], true) ? (string)$_POST['genero'] : '');
         $ano = preg_match('/^\d{4}$/', (string)($_POST['ano'] ?? '')) ? (string)$_POST['ano'] : '';
         $mes = preg_match('/^(0?[1-9]|1[0-2])$/', (string)($_POST['mes'] ?? '')) ? (string)$_POST['mes'] : '';
+        if ($dia !== '' && $mes !== '') {
+            $anoParaValidacao = $ano !== '' ? (int)$ano : 2000;
+            if (!checkdate((int)$mes, (int)$dia, $anoParaValidacao)) {
+                $dia = '';
+            }
+        }
         $dataProcura = '';
-        if ($ano !== '' && $mes !== '' && $dia !== '') {
+        if ($ano !== '' && $mes !== '' && $dia !== '' && checkdate((int)$mes, (int)$dia, (int)$ano)) {
             $dataProcura = sprintf('%04d-%02d-%02d', (int)$ano, (int)$mes, (int)$dia);
         }
         $_SESSION['estilo'] = 2;

@@ -125,7 +125,7 @@ function filtroComparacao(string $prefixo): array {
         'frequencia' => in_array($_GET[$prefixo . '_frequencia'] ?? '', ['', 'Diariamente', 'A cada 2 dias', 'A cada 3 dias', 'A cada 5 dias', 'semanal', 'A cada 2 semanas', 'Mensalmente'], true) ? (string)($_GET[$prefixo . '_frequencia'] ?? '') : '',
         'periodo' => in_array($_GET[$prefixo . '_periodo'] ?? '', ['', 'Manhã', 'Tarde', 'Final da tarde', 'Dia inteiro'], true) ? (string)($_GET[$prefixo . '_periodo'] ?? '') : '',
         'hora_periodo' => in_array($_GET[$prefixo . '_hora_periodo'] ?? '', ['', 'manha', 'tarde', 'final_tarde'], true) ? (string)($_GET[$prefixo . '_hora_periodo'] ?? '') : '',
-        'genero' => in_array($_GET[$prefixo . '_genero'] ?? '', ['', 'M', 'F'], true) ? (string)($_GET[$prefixo . '_genero'] ?? '') : '',
+        'genero' => in_array($_GET[$prefixo . '_genero'] ?? '', ['', 'M', 'F', 'O'], true) ? (string)($_GET[$prefixo . '_genero'] ?? '') : '',
         'idade' => in_array($_GET[$prefixo . '_idade'] ?? '', ['', 'crianca', 'jovem', 'adulto', 'idoso'], true) ? (string)($_GET[$prefixo . '_idade'] ?? '') : '',
         'ano' => $ano,
         'data_inicio' => $dataInicio,
@@ -143,7 +143,7 @@ function intervaloIdade(string $grupo): array {
     };
 }
 
-function contarTipo(mysqli $conn, string $tabela, array $filtro): array {
+function condicoesFiltroComparacao(string $tabela, array $filtro): array {
     $where = [];
     $params = [];
     $types = '';
@@ -226,6 +226,11 @@ function contarTipo(mysqli $conn, string $tabela, array $filtro): array {
         $types .= 's';
     }
 
+    return [$where, $params, $types];
+}
+
+function contarTipo(mysqli $conn, string $tabela, array $filtro): array {
+    [$where, $params, $types] = condicoesFiltroComparacao($tabela, $filtro);
     $sql = "SELECT COUNT(*) AS total FROM {$tabela}" . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
     $stmt = $conn->prepare($sql);
     if (!$stmt) {
@@ -268,6 +273,44 @@ function contarTipo(mysqli $conn, string $tabela, array $filtro): array {
         'total' => (int)$resultado['total'],
         'materiais_total' => $materiaisTotal
     ];
+}
+
+function assinaturaRegistosComparacao(mysqli $conn, array $filtro): string {
+    $tabelas = [
+        'curativos' => ['tb_curativos', 'tb_curativosID'],
+        'infantarios' => ['tb_infantarios', 'InfatarioID'],
+        'salvamentos' => ['tb_salvamentos', 'SalvamentoID']
+    ];
+    $registos = [];
+
+    foreach ($tabelas as $tipo => [$tabela, $colunaId]) {
+        if (!in_array('todos', $filtro['tipo'], true) && !in_array($tipo, $filtro['tipo'], true)) {
+            continue;
+        }
+
+        [$where, $params, $types] = condicoesFiltroComparacao($tabela, $filtro);
+        $sql = "SELECT {$colunaId} FROM {$tabela}" . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            throw new RuntimeException('Não foi possível verificar os registos das opções de comparação.');
+        }
+        if ($params) {
+            $stmt->bind_param($types, ...$params);
+        }
+        if (!$stmt->execute()) {
+            $stmt->close();
+            throw new RuntimeException('Não foi possível verificar os registos das opções de comparação.');
+        }
+
+        $resultado = $stmt->get_result();
+        while ($linha = $resultado->fetch_row()) {
+            $registos[] = $tipo . ':' . (int)$linha[0];
+        }
+        $stmt->close();
+    }
+
+    sort($registos, SORT_STRING);
+    return hash('sha256', json_encode($registos, JSON_THROW_ON_ERROR));
 }
 
 function resumoComparacao(mysqli $conn, array $filtro): array {
@@ -401,19 +444,43 @@ function rotuloTipos(array $selecionados, array $tipos): string {
 
 $quantidadeOpcoes = (int)($_GET['opcoes'] ?? 1);
 $quantidadeOpcoes = max(2, min(8, $quantidadeOpcoes));
+$comparacaoSolicitada = ($_GET['comparar'] ?? '') === '1';
+$exportacaoSolicitada = in_array($_GET['export'] ?? '', ['csv', 'excel'], true);
+$validarComparacao = $comparacaoSolicitada || $exportacaoSolicitada;
 $prefixos = [];
 $filtrosComparacao = [];
 $resumosComparacao = [];
+$assinaturasRegistos = [];
 for ($indice = 0; $indice < $quantidadeOpcoes; $indice++) {
     $prefixo = chr(97 + $indice);
     $prefixos[] = $prefixo;
     $filtrosComparacao[$prefixo] = filtroComparacao($prefixo);
     $resumosComparacao[$prefixo] = resumoComparacao($conn, $filtrosComparacao[$prefixo]);
+    if ($validarComparacao) {
+        $assinaturasRegistos[$prefixo] = assinaturaRegistosComparacao($conn, $filtrosComparacao[$prefixo]);
+    }
+}
+$opcoesComRegistosIguais = [];
+if ($validarComparacao) {
+    for ($indice = 0; $indice < count($prefixos); $indice++) {
+        for ($indiceSeguinte = $indice + 1; $indiceSeguinte < count($prefixos); $indiceSeguinte++) {
+            $prefixo = $prefixos[$indice];
+            $prefixoSeguinte = $prefixos[$indiceSeguinte];
+            if ($assinaturasRegistos[$prefixo] === $assinaturasRegistos[$prefixoSeguinte]) {
+                $opcoesComRegistosIguais[] = strtoupper($prefixo) . ' e ' . strtoupper($prefixoSeguinte);
+            }
+        }
+    }
 }
 $totaisComparacao = array_column($resumosComparacao, 'total');
 $diferenca = max($totaisComparacao) - min($totaisComparacao);
 
-if (in_array($_GET['export'] ?? '', ['csv', 'excel'], true)) {
+if ($exportacaoSolicitada) {
+    if ($opcoesComRegistosIguais) {
+        http_response_code(400);
+        header('Content-Type: text/plain; charset=UTF-8');
+        exit('Exportação cancelada: ' . implode(', ', $opcoesComRegistosIguais) . ' contêm os mesmos registos.');
+    }
     require '../include/export_excel.php';
     $filtrosExportacao = [];
     $resumosExportacao = [];
@@ -487,9 +554,9 @@ function valorFiltro(array $filtro, string $chave): string {
     <?php if ($ehGestor): ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../css/stylegestores.css?v=20261001-12">
-    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261009-1">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261203-1">
     <?php else: ?>
-    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261009-1">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261203-1">
     <?php endif; ?>
 </head>
 <body>
@@ -543,11 +610,16 @@ function valorFiltro(array $filtro, string $chave): string {
                 <h1>Comparar dados</h1>
                 <p class="admin-header-description">Cria dois cenários e vê a diferença entre eles.</p>
             </div>
-            <div class="comparacao-header-actions"><button type="button" class="comparacao-add" title="Adicionar opção" aria-label="Adicionar opção">+</button><span class="comparacao-add-label">Adicionar opção</span><a class="btn-filtro btn-filtro-limpar" href="comparar.php"><i class="fa-solid fa-rotate-left"></i>&nbsp; Limpar</a><a class="btn-admin btn-admin-export" href="comparar.php?<?= htmlspecialchars(http_build_query(array_merge($_GET, ['export' => 'excel'])), ENT_QUOTES, 'UTF-8') ?>"><i class="fa-solid fa-download"></i>&nbsp; Exportar</a></div>
+            <div class="comparacao-header-actions"><button type="button" class="comparacao-add" title="Adicionar opção" aria-label="Adicionar opção">+</button><span class="comparacao-add-label">Adicionar opção</span><a class="btn-filtro btn-filtro-limpar" href="comparar.php"><i class="fa-solid fa-rotate-left"></i>&nbsp; Limpar</a><?php if (!$comparacaoSolicitada || $opcoesComRegistosIguais): ?><button class="btn-admin btn-admin-export" type="button" disabled title="<?= $opcoesComRegistosIguais ? 'As opções selecionadas têm os mesmos registos' : 'Compare as opções antes de exportar' ?>"><i class="fa-solid fa-download"></i>&nbsp; Exportar</button><?php else: ?><a class="btn-admin btn-admin-export" href="comparar.php?<?= htmlspecialchars(http_build_query(array_merge($_GET, ['comparar' => '1', 'export' => 'excel'])), ENT_QUOTES, 'UTF-8') ?>"><i class="fa-solid fa-download"></i>&nbsp; Exportar</a><?php endif; ?></div>
         </section>
 
         <form class="comparacao-filtros" id="comparacao-form" method="get">
             <input type="hidden" name="opcoes" id="comparacao-opcoes" value="<?= $quantidadeOpcoes ?>">
+            <?php if ($comparacaoSolicitada && $opcoesComRegistosIguais): ?>
+                <div class="alerta-aviso comparacao-aviso-registos-iguais" role="alert">
+                    Não é possível comparar ou exportar opções com os mesmos registos. Opções iguais: <?= htmlspecialchars(implode(', ', $opcoesComRegistosIguais), ENT_QUOTES, 'UTF-8') ?>. Ajuste os filtros e tente novamente.
+                </div>
+            <?php endif; ?>
             <?php foreach ($prefixos as $indice => $prefixo): $filtroAtual = $filtrosComparacao[$prefixo]; $titulo = 'Opção ' . strtoupper($prefixo); ?>
             <section class="comparacao-filtro-card comparacao-filtro-<?= $prefixo ?>" data-prefixo="<?= $prefixo ?>">
                 <div class="comparacao-filtro-title">
@@ -642,7 +714,7 @@ function valorFiltro(array $filtro, string $chave): string {
                 </label>
                 <div class="comparacao-filtro-row">
                     <label>Género
-                        <select name="<?= $prefixo ?>_genero"><option value="">Todos</option><option value="M" <?= $filtroAtual['genero'] === 'M' ? 'selected' : '' ?>>Masculino</option><option value="F" <?= $filtroAtual['genero'] === 'F' ? 'selected' : '' ?>>Feminino</option></select>
+                        <select name="<?= $prefixo ?>_genero"><option value="">Todos</option><option value="M" <?= $filtroAtual['genero'] === 'M' ? 'selected' : '' ?>>Masculino</option><option value="F" <?= $filtroAtual['genero'] === 'F' ? 'selected' : '' ?>>Feminino</option><option value="O" <?= $filtroAtual['genero'] === 'O' ? 'selected' : '' ?>>Outro</option></select>
                     </label>
                     <label>Idade
                         <select name="<?= $prefixo ?>_idade"><option value="">Todas</option><option value="crianca" <?= $filtroAtual['idade'] === 'crianca' ? 'selected' : '' ?>>Criança (0-12)</option><option value="jovem" <?= $filtroAtual['idade'] === 'jovem' ? 'selected' : '' ?>>Jovem (13-19)</option><option value="adulto" <?= $filtroAtual['idade'] === 'adulto' ? 'selected' : '' ?>>Adulto (20-64)</option><option value="idoso" <?= $filtroAtual['idade'] === 'idoso' ? 'selected' : '' ?>>Idoso (65+)</option></select>
@@ -675,15 +747,25 @@ function valorFiltro(array $filtro, string $chave): string {
                 </div>
             </section>
             <?php endforeach; ?>
-            <button class="btn-admin comparacao-submit" type="submit"><i class="fa-solid fa-scale-balanced"></i>&nbsp; Comparar</button>
+            <button class="btn-admin comparacao-submit" type="submit" name="comparar" value="1"><i class="fa-solid fa-scale-balanced"></i>&nbsp; Comparar</button>
         </form>
 
-        <section class="comparacao-resultado">
-            <div class="comparacao-resumo-head"><div><p class="admin-kicker">resultado</p><h2>Visão lado a lado</h2></div><strong class="comparacao-diferenca <?= $diferenca > 0 ? 'positivo' : 'negativo' ?>">Diferença máxima: <?= $diferenca ?> ocorrências</strong></div>
-            <div class="comparacao-colunas">
-                <?php foreach ($prefixos as $prefixo): $resumo = $resumosComparacao[$prefixo]; ?><article class="comparacao-coluna comparacao-coluna-<?= $prefixo ?>"><h3>Opção <?= strtoupper($prefixo) ?></h3><div class="comparacao-total"><?= $resumo['total'] ?><small> ocorrências</small></div><div class="comparacao-linhas"><div><span><i class="fa-solid fa-kit-medical"></i> Curativos</span><strong><?= $resumo['curativos'] ?></strong></div><div><span><i class="fa-solid fa-boxes-stacked"></i> Material utilizado</span><strong><?= $resumo['materiais_total'] ?> <small>unidades</small></strong></div><div><span><i class="fa-solid fa-children"></i> Infantários</span><strong><?= $resumo['infantarios'] ?></strong></div><div><span><i class="fa-solid fa-life-ring"></i> Salvamentos</span><strong><?= $resumo['salvamentos'] ?></strong></div></div></article><?php endforeach; ?>
+        <?php if (!$comparacaoSolicitada): ?>
+            <div class="comparacao-instrucoes" role="status">
+                <span class="comparacao-instrucoes-icone" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+                <div>
+                    <strong>Prepare a sua comparação</strong>
+                    <p>Configure os filtros de cada opção e clique em «Comparar» para ver os resultados lado a lado.</p>
+                </div>
             </div>
-        </section>
+        <?php elseif (!$opcoesComRegistosIguais): ?>
+            <section class="comparacao-resultado">
+                <div class="comparacao-resumo-head"><div><p class="admin-kicker">resultado</p><h2>Visão lado a lado</h2></div><strong class="comparacao-diferenca <?= $diferenca > 0 ? 'positivo' : 'negativo' ?>">Diferença máxima: <?= $diferenca ?> ocorrências</strong></div>
+                <div class="comparacao-colunas">
+                    <?php foreach ($prefixos as $prefixo): $resumo = $resumosComparacao[$prefixo]; ?><article class="comparacao-coluna comparacao-coluna-<?= $prefixo ?>"><h3>Opção <?= strtoupper($prefixo) ?></h3><div class="comparacao-total"><?= $resumo['total'] ?><small> ocorrências</small></div><div class="comparacao-linhas"><div><span><i class="fa-solid fa-kit-medical"></i> Curativos</span><strong><?= $resumo['curativos'] ?></strong></div><div><span><i class="fa-solid fa-boxes-stacked"></i> Material utilizado</span><strong><?= $resumo['materiais_total'] ?> <small>unidades</small></strong></div><div><span><i class="fa-solid fa-children"></i> Infantários</span><strong><?= $resumo['infantarios'] ?></strong></div><div><span><i class="fa-solid fa-life-ring"></i> Salvamentos</span><strong><?= $resumo['salvamentos'] ?></strong></div></div></article><?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
     </main>
 </div>
 <script>
@@ -705,16 +787,10 @@ function valorFiltro(array $filtro, string $chave): string {
     }, true);
 
     function atualizarControlosExpansao() {
-        const ecrãPequeno = window.matchMedia('(max-width: 760px)').matches;
         comparacaoForm.querySelectorAll('.comparacao-filtro-card').forEach((cartao) => {
             const toggle = cartao.querySelector('.comparacao-filtro-toggle');
-            toggle.disabled = !ecrãPequeno;
-            if (ecrãPequeno) {
-                toggle.setAttribute('aria-expanded', cartao.classList.contains('is-expanded') ? 'true' : 'false');
-            } else {
-                cartao.classList.remove('is-expanded');
-                toggle.removeAttribute('aria-expanded');
-            }
+            toggle.disabled = false;
+            toggle.setAttribute('aria-expanded', cartao.classList.contains('is-expanded') ? 'true' : 'false');
         });
     }
 
@@ -799,6 +875,7 @@ function valorFiltro(array $filtro, string $chave): string {
         const idade = cartao.querySelector('select[name$="_idade"]');
         const materiaisSelecionados = materiais.filter((material) => material.checked);
         const quantidadePermitida = materiaisSelecionados.length === 1;
+        const frequenciaDisponivel = todosSelecionado || infantariosSelecionado;
         const apenasInfantarios = infantariosSelecionado && !todosSelecionado && !curativosSelecionado && !tipos.some((tipo) => tipo.value === 'salvamentos' && tipo.checked);
 
         materiais.forEach((material) => {
@@ -807,7 +884,7 @@ function valorFiltro(array $filtro, string $chave): string {
         });
         operadorQuantidade.disabled = (!todosSelecionado && !curativosSelecionado) || !quantidadePermitida;
         quantidadeMaterial.disabled = operadorQuantidade.disabled || operadorQuantidade.value === '';
-        frequencia.disabled = !apenasInfantarios;
+        frequencia.disabled = !frequenciaDisponivel;
         periodo.disabled = !todosSelecionado && !infantariosSelecionado;
         genero.disabled = apenasInfantarios;
         idade.disabled = apenasInfantarios;
@@ -944,7 +1021,7 @@ function valorFiltro(array $filtro, string $chave): string {
             if (cartoes.length <= 2) return;
             remover.closest('.comparacao-filtro-card').remove();
             atualizarOpcoes();
-            comparacaoForm.requestSubmit();
+            comparacaoForm.requestSubmit(comparacaoForm.querySelector('.comparacao-submit'));
         }
     });
 

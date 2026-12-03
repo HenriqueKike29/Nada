@@ -60,6 +60,15 @@ function texto_dentro_limite($valor, $limite) {
     return $resultado !== false && $resultado <= $limite;
 }
 
+function texto_tem_minimo($valor, $minimo) {
+    if (!is_string($valor)) {
+        return false;
+    }
+
+    $resultado = preg_match_all('/./us', $valor, $correspondencias);
+    return $resultado !== false && $resultado >= $minimo;
+}
+
 function definir_flash($tipo, $mensagem) {
     inicializar_sessao_segura();
 
@@ -106,7 +115,7 @@ function guardar_formulario_antigo($acao) {
     }
 
     if ($acao === 'registrar_salvamentos') {
-        foreach (['testemunha_nome', 'testemunha_contacto'] as $campo) {
+        foreach (['testemunha_nome', 'testemunha_indicativo', 'testemunha_contacto'] as $campo) {
             $valores = $_POST[$campo] ?? [];
             if (!is_array($valores)) {
                 continue;
@@ -220,7 +229,7 @@ function filtrar_parametros_url(array $dados): array {
 
 function validar_genero($valor) {
     $genero = strtoupper(limpar_texto($valor));
-    return in_array($genero, ['M', 'F'], true) ? $genero : '';
+    return in_array($genero, ['M', 'F', 'O'], true) ? $genero : '';
 }
 
 function validar_idade($valor, $min = 0, $max = 123) {
@@ -301,3 +310,41 @@ function verificar_tipo_dentro($tipos) {
 }
 
 ?>
+<?php
+$scriptAtual = basename(str_replace('\\', '/', $_SERVER['SCRIPT_FILENAME'] ?? ''));
+if (strpos($scriptAtual, 'export_') !== 0):
+?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const caminho = window.location.pathname;
+    let destino = null;
+
+    if (caminho.includes('/app/admin/')) {
+        destino = caminho.includes('/insercao/') ? '../dashboard.php' : 'dashboard.php';
+    } else if (caminho.includes('/app/gestores/')) {
+        destino = caminho.includes('/insercao/') ? '../main_gestores.php' : 'main_gestores.php';
+    } else if (caminho.includes('/app/utilizadores/')) {
+        destino = caminho.includes('/Insercao/') ? '../main_utilizadores.php' : 'main_utilizadores.php';
+    }
+
+    if (!destino) return;
+
+    document.querySelectorAll('.logo-painel').forEach(function (logo) {
+        logo.style.cursor = 'pointer';
+        logo.setAttribute('role', 'link');
+        logo.setAttribute('tabindex', '0');
+        logo.setAttribute('aria-label', 'Ir para o dashboard');
+
+        logo.addEventListener('click', function () {
+            window.location.href = destino;
+        });
+        logo.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                window.location.href = destino;
+            }
+        });
+    });
+});
+</script>
+<?php endif; ?>

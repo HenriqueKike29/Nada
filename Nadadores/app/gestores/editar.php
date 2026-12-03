@@ -16,14 +16,38 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $praiaId = (int)($_POST['praia'] ?? 0);
 
     if ($acao == "alterar_curativo") {
-        $genero = $_POST['genero'] ?? '';
+        $genero = validar_genero($_POST['genero'] ?? '');
         $hora = $_POST['hora'] ?? '';
         $idade = $_POST['idade'] ?? '';
         $resumo = $_POST['resumo'] ?? '';
         $id = (int)($_POST['id'] ?? 0);
-        if (!texto_dentro_limite($resumo, 225)) {
-            redirecionarEdicaoHistorico('error', 'O resumo do incidente deve ter no máximo 225 caracteres.');
+        if ($genero === '' || !texto_dentro_limite($resumo, 225)) {
+            redirecionarEdicaoHistorico('error', $genero === '' ? 'Selecione um género válido.' : 'O resumo do incidente deve ter no máximo 225 caracteres.');
         }
+
+        $materiais = json_decode($_POST['lista_materiais_json'] ?? '[]', true);
+        $quantidades = json_decode($_POST['lista_quantidades_json'] ?? '[]', true);
+        if (!is_array($materiais)) {
+            $materiais = [];
+        }
+        if (!is_array($quantidades)) {
+            $quantidades = [];
+        }
+        $materiaisValidos = [];
+        foreach ($materiais as $i => $nomeMaterial) {
+            if (!is_scalar($nomeMaterial)) {
+                continue;
+            }
+            $material = trim((string)$nomeMaterial);
+            $quantidade = isset($quantidades[$i]) && is_scalar($quantidades[$i]) ? (int)$quantidades[$i] : 0;
+            if ($material !== '' && $quantidade > 0) {
+                $materiaisValidos[] = ['material' => $material, 'quantidade' => $quantidade];
+            }
+        }
+        if (!$materiaisValidos) {
+            redirecionarEdicaoHistorico('error', 'Selecione pelo menos um material para o curativo.');
+        }
+
         if (!$conn->begin_transaction()) {
             redirecionarEdicaoHistorico('error', 'Não foi possível iniciar a alteração do curativo.');
         }
@@ -58,15 +82,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
         $stmtDel->close();
 
-        $materiais = json_decode($_POST['lista_materiais_json'] ?? '[]', true);
-        $quantidades = json_decode($_POST['lista_quantidades_json'] ?? '[]', true);
-        if (!is_array($materiais)) {
-            $materiais = [];
-        }
-        if (!is_array($quantidades)) {
-            $quantidades = [];
-        }
-
         $stmtMaterial = $conn->prepare(
             "INSERT INTO tb_material (Quantidade, UtilizadorID, tb_curativosID, material)
              VALUES (?, ?, ?, ?)"
@@ -75,14 +90,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $conn->rollback();
             redirecionarEdicaoHistorico('error', 'Não foi possível preparar os materiais do curativo.');
         }
-        $total = min(count($materiais), count($quantidades));
-        for ($i = 0; $i < $total; $i++) {
-            $material = trim((string)$materiais[$i]);
-            $quantidade = (int)$quantidades[$i];
-            if ($material === '' || $quantidade <= 0) {
-                continue;
-            }
-
+        foreach ($materiaisValidos as $itemMaterial) {
+            $material = $itemMaterial['material'];
+            $quantidade = $itemMaterial['quantidade'];
             $stmtMaterial->bind_param("iiis", $quantidade, $utilizadorID, $id, $material);
             if (!$stmtMaterial->execute()) {
                 $stmtMaterial->close();
@@ -124,16 +134,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     if ($acao == "alterar_salvamento") {
-        $genero = $_POST['genero'] ?? '';
+        $genero = validar_genero($_POST['genero'] ?? '');
         $idade = $_POST['idade'] ?? '';
         $hora = $_POST['hora'] ?? '';
-        $descricao = $_POST['descricao'] ?? '';
+        $descricao = limpar_texto($_POST['descricao'] ?? '');
         $id = (int)($_POST['id'] ?? 0);
         $atualizarTestemunhas = ($_POST['testemunhas_enviadas'] ?? '') === '1';
         $erroTestemunhas = null;
         $testemunhas = $atualizarTestemunhas ? lerTestemunhasSalvamento($_POST, $erroTestemunhas) : [];
-        if ($testemunhas === null || $id <= 0 || !texto_dentro_limite($descricao, 225)) {
-            redirecionarEdicaoHistorico('error', $erroTestemunhas ?? 'Dados inválidos para alterar o salvamento.');
+        if ($testemunhas === null || $genero === '' || $id <= 0 || !texto_tem_minimo($descricao, 5) || !texto_dentro_limite($descricao, 225)) {
+            redirecionarEdicaoHistorico('error', $erroTestemunhas ?? ($genero === '' ? 'Selecione um género válido.' : 'Dados inválidos para alterar o salvamento. A descrição deve ter entre 5 e 225 caracteres.'));
         }
         if (!$conn->begin_transaction()) {
             redirecionarEdicaoHistorico('error', 'Não foi possível iniciar a alteração do salvamento.');

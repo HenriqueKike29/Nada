@@ -24,7 +24,7 @@ $inicio24Horas->modify('-24 hours');
 $praiaPesquisaRecebida = (string)($_SESSION['praia'] ?? '');
 $praiaPesquisa = ctype_digit($praiaPesquisaRecebida) ? (int)$praiaPesquisaRecebida : 0;
 $generoSessao = (string)($_SESSION['genero'] ?? '');
-$generoPesquisa = in_array($generoSessao, ['', 'M', 'F'], true) ? $generoSessao : '';
+$generoPesquisa = in_array($generoSessao, ['', 'M', 'F', 'O'], true) ? $generoSessao : '';
 $utilizadorPesquisaFormulario = trim((string)($_SESSION['ut'] ?? ''));
 $nomesUtilizadoresPorId = [];
 $idsUtilizadoresPorNome = [];
@@ -48,6 +48,23 @@ $mesPesquisa = preg_match('/^(0?[1-9]|1[0-2])$/', (string)($_SESSION['mes'] ?? '
 $diaPesquisa = preg_match('/^(0?[1-9]|[12][0-9]|3[01])$/', (string)($_SESSION['dia'] ?? '')) ? (string)$_SESSION['dia'] : '';
 if ($diaPesquisa === '' && preg_match('/^\d{4}-\d{2}-(\d{2})$/', $dataPesquisaFormulario, $matches)) {
     $diaPesquisa = $matches[1];
+}
+if ($diaPesquisa !== '') {
+    $diaPesquisa = str_pad((string)(int)$diaPesquisa, 2, '0', STR_PAD_LEFT);
+}
+$diasPorMes = [1 => 31, 2 => 29, 3 => 31, 4 => 30, 5 => 31, 6 => 30, 7 => 31, 8 => 31, 9 => 30, 10 => 31, 11 => 30, 12 => 31];
+$diasDoMesSelecionado = 31;
+if ($mesPesquisa !== '') {
+    $mesSelecionado = (int)$mesPesquisa;
+    $diasDoMesSelecionado = $diasPorMes[$mesSelecionado];
+    if ($mesSelecionado === 2 && $anoPesquisa !== '') {
+        $anoSelecionado = (int)$anoPesquisa;
+        $anoBissexto = $anoSelecionado % 4 === 0 && ($anoSelecionado % 100 !== 0 || $anoSelecionado % 400 === 0);
+        $diasDoMesSelecionado = $anoBissexto ? 29 : 28;
+    }
+}
+if ($diaPesquisa !== '' && (int)$diaPesquisa > $diasDoMesSelecionado) {
+    $diaPesquisa = '';
 }
 $tiposSessao = $_SESSION['cis'] ?? [];
 if (is_string($tiposSessao)) {
@@ -102,7 +119,7 @@ $whereInfantarios = $condicoesInfantarios ? ' WHERE ' . implode(' AND ', $condic
 $whereSalvamentos = $condicoesSalvamentos ? ' WHERE ' . implode(' AND ', $condicoesSalvamentos) : '';
 $cur = $conn->query("SELECT tb_curativos.*, tb_curativos.PraiaID AS Praia FROM tb_curativos{$whereCurativos}");
 $inf = $conn->query("SELECT tb_infantarios.*, tb_infantarios.PraiaID AS Praia FROM tb_infantarios{$whereInfantarios}");
-$sal = $conn->query("SELECT tb_salvamentos.*, tb_salvamentos.PraiaID AS Praia, testemunhas.Testemunhas FROM tb_salvamentos LEFT JOIN (SELECT SalvamentoID, GROUP_CONCAT(CONCAT(Nome, ' (', Contacto, ')') SEPARATOR ', ') AS Testemunhas FROM tb_salvamento_testemunhas GROUP BY SalvamentoID) AS testemunhas ON testemunhas.SalvamentoID = tb_salvamentos.SalvamentoID{$whereSalvamentos}");
+$sal = $conn->query("SELECT tb_salvamentos.*, tb_salvamentos.PraiaID AS Praia, testemunhas.Testemunhas FROM tb_salvamentos LEFT JOIN (SELECT SalvamentoID, GROUP_CONCAT(CONCAT(Nome, ' (', Indicativo, ' ', Contacto, ')') SEPARATOR ', ') AS Testemunhas FROM tb_salvamento_testemunhas GROUP BY SalvamentoID) AS testemunhas ON testemunhas.SalvamentoID = tb_salvamentos.SalvamentoID{$whereSalvamentos}");
 $testemunhasSalvamentosEdicao = carregarTestemunhasPorSalvamento($conn);
 $temEventos = false;
 $mensagemVaziaExibida = false;
@@ -204,7 +221,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         throw new RuntimeException('Não foi possível preparar os detalhes do evento.');
     }
 
-    return '<button class="btn-info-historico" type="button" data-detalhes="' . htmlspecialchars($json, ENT_QUOTES, 'UTF-8') . '" aria-label="Ver informação do evento" title="Ver informação">i</button>';
+    return '<button class="btn-info-historico" type="button" data-data-criacao="' . htmlspecialchars((string)($evento['DataCriacao'] ?? ''), ENT_QUOTES, 'UTF-8') . '" data-detalhes="' . htmlspecialchars($json, ENT_QUOTES, 'UTF-8') . '" aria-label="Ver informação do evento" title="Ver informação">i</button>';
 }
 ?>
 
@@ -217,7 +234,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../css/stylegestores.css?v=20261126-5">
-    <link rel="stylesheet" href="../../css/testemunhas.css?v=20261016-1">
+    <link rel="stylesheet" href="../../css/testemunhas.css?v=20261203-4">
     <style>
         .materiais-lista-grid {
             display: grid;
@@ -628,6 +645,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                         <option value="">Todos os géneros</option>
                         <option value="M" <?= $generoPesquisa === 'M' ? 'selected' : '' ?>>Masculino</option>
                         <option value="F" <?= $generoPesquisa === 'F' ? 'selected' : '' ?>>Feminino</option>
+                        <option value="O" <?= $generoPesquisa === 'O' ? 'selected' : '' ?>>Outro</option>
                     </select>
                     <div class="tipo-seletor">
                         <input type="checkbox" name="cis[]" id="cis-curativo-a" value="Curativo" <?= in_array('Curativo', $tiposSelecionados, true) ? 'checked' : '' ?>>
@@ -651,7 +669,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                     </select>
                     <select name="dia" aria-label="Filtrar por dia">
                         <option value="">Dia</option>
-                        <?php foreach (range(1, 31) as $diaDoMes): $valorDia = str_pad((string)$diaDoMes, 2, '0', STR_PAD_LEFT); ?>
+                        <?php foreach (range(1, $diasDoMesSelecionado) as $diaDoMes): $valorDia = str_pad((string)$diaDoMes, 2, '0', STR_PAD_LEFT); ?>
                             <option value="<?= htmlspecialchars($valorDia, ENT_QUOTES, 'UTF-8') ?>" <?= $diaPesquisa === $valorDia ? 'selected' : '' ?>><?= htmlspecialchars($valorDia) ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -726,6 +744,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                         <option value="">Todos os géneros</option>
                         <option value="M" <?= $generoPesquisa === 'M' ? 'selected' : '' ?>>Masculino</option>
                         <option value="F" <?= $generoPesquisa === 'F' ? 'selected' : '' ?>>Feminino</option>
+                        <option value="O" <?= $generoPesquisa === 'O' ? 'selected' : '' ?>>Outro</option>
                     </select>
                     <div class="tipo-seletor">
                         <input type="checkbox" name="cis[]" id="cis-curativo-b" value="Curativo" <?= in_array('Curativo', $tiposSelecionados, true) ? 'checked' : '' ?>>
@@ -749,7 +768,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                     </select>
                     <select name="dia" aria-label="Filtrar por dia">
                         <option value="">Dia</option>
-                        <?php foreach (range(1, 31) as $diaDoMes): $valorDia = str_pad((string)$diaDoMes, 2, '0', STR_PAD_LEFT); ?>
+                        <?php foreach (range(1, $diasDoMesSelecionado) as $diaDoMes): $valorDia = str_pad((string)$diaDoMes, 2, '0', STR_PAD_LEFT); ?>
                             <option value="<?= htmlspecialchars($valorDia, ENT_QUOTES, 'UTF-8') ?>" <?= $diaPesquisa === $valorDia ? 'selected' : '' ?>><?= htmlspecialchars($valorDia) ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -874,6 +893,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             <select name="genero" id="curativo-genero" required>
                 <option value="M">M</option>
                 <option value="F">F</option>
+                <option value="O">Outro</option>
             </select>
         </div>
         <div class="campo-registo">
@@ -886,20 +906,24 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         </div>
         <div class="campo-registo">
             <label for="curativo-resumo">Resumo do incidente</label>
-            <input name="resumo" id="curativo-resumo" type="text" maxlength="225" required>
+            <textarea name="resumo" id="curativo-resumo" rows="1" maxlength="225" data-auto-resize required></textarea>
         </div>
         <input type="hidden" name="lista_materiais_json" id="lista_materiais_json_edit" value="[]">
         <input type="hidden" name="lista_quantidades_json" id="lista_quantidades_json_edit" value="[]">
 
         <div class="admin-card admin-card-materiais">
             <p class="admin-subtitle admin-subtitle-sm">Materiais utilizados</p>
+            <details class="comparacao-materiais-menu">
+                <summary class="comparacao-materiais-resumo material-curativo-resumo">Selecionar materiais</summary>
+                <div class="comparacao-materiais-painel materiais-combobox-painel">
+                    <input type="search" class="comparacao-materiais-pesquisa" placeholder="Procurar material..." aria-label="Procurar material">
             <div class="materiais-lista-grid">
                 <?php 
                 $materiais->data_seek(0);
                 while($row = $materiais->fetch_assoc()) { 
                     $mat_id = preg_replace('/[^a-z0-9]/i', '_', $row["Nome"]);
                 ?>
-                <div class="material-item-box">
+                <div class="material-item-box comparacao-material-opcao">
                     <div class="material-checkbox-wrapper">
                         <input type="checkbox" id="mat_edit_<?= $mat_id ?>" class="material-checkbox-edit" data-material="<?= htmlspecialchars($row["Nome"]) ?>" onchange="toggleQuantidadeEdit(this)">
                         <label for="mat_edit_<?= $mat_id ?>"><?= htmlspecialchars($row["Nome"]) ?></label>
@@ -913,6 +937,8 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 </div>
                 <?php } ?>
             </div>
+                </div>
+            </details>
 
             <div class="admin-table-wrap">
                 <table class="admin-table">
@@ -930,7 +956,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         </div>
         <input type="hidden" name="total_contador" id="total_contador_edit" value="0">
         <div class="botoes-caixa">
-            <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+            <button class="btn-voltar" onclick="fecharcaixa()" type="button">Fechar</button>
             <button class="btn-guardar" type="submit">Guardar</button>
         </div>
     </form>
@@ -956,11 +982,11 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         </div>
         <div class="campo-registo">
             <label for="infantario-criancas">N.º de crianças</label>
-            <input name="criancas" id="infantario-criancas" type="number" min="0" required>
+            <input name="criancas" id="infantario-criancas" type="number" min="1" required>
         </div>
         <div class="campo-registo">
             <label for="infantario-educadores">N.º de educadores</label>
-            <input name="educadores" id="infantario-educadores" type="number" min="0" required>
+            <input name="educadores" id="infantario-educadores" type="number" min="1" required>
         </div>
         <div class="campo-registo">
             <label for="frequencia-infantario">Frequência</label>
@@ -984,7 +1010,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             </select>
         </div>
         <div class="botoes-caixa">
-            <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+            <button class="btn-voltar" onclick="fecharcaixa()" type="button">Fechar</button>
             <button class="btn-guardar" type="submit">Guardar</button>
         </div>
     </form>
@@ -1009,6 +1035,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             <select name="genero" id="salvamento-genero" required>
                 <option value="M">M</option>
                 <option value="F">F</option>
+                <option value="O">Outro</option>
             </select>
         </div>
         <div class="campo-registo">
@@ -1021,7 +1048,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         </div>
         <div class="campo-registo">
             <label for="salvamento-descricao">Breve descrição da ocorrência</label>
-            <input name="descricao" id="salvamento-descricao" type="text" maxlength="225" required>
+            <textarea name="descricao" id="salvamento-descricao" rows="1" minlength="5" maxlength="225" data-auto-resize required></textarea>
         </div>
         <section class="campo-registo campo-completo testemunhas-bloco" aria-labelledby="testemunhas-edicao-titulo">
             <div class="testemunhas-cabecalho">
@@ -1032,7 +1059,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             <button class="btn-adicionar-testemunha" type="button" id="adicionar-testemunha-edicao"><span aria-hidden="true">+</span> Adicionar testemunha</button>
         </section>
         <div class="botoes-caixa">
-            <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+            <button class="btn-voltar" onclick="fecharcaixa()" type="button">Fechar</button>
             <button class="btn-guardar" type="submit">Guardar</button>
         </div>
     </form>
@@ -1045,10 +1072,10 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
         <button type="button" class="historico-info-fechar" data-fechar-info>Fechar</button>
     </div>
 </dialog>
-<script>window.testemunhasSalvamentos = <?= json_encode($testemunhasSalvamentosEdicao, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
+<script>window.testemunhasSalvamentos = <?= json_encode($testemunhasSalvamentosEdicao, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>; window.indicativosPaises = <?= json_encode(indicativosPaises(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
 <script src="../../js/historico-info.js"></script>
 <script src="../../js/adminscript.js"></script>
-<script src="../../js/script.js?v=20261016-2"></script>
+<script src="../../js/script.js?v=20261203-5"></script>
 <script src="../../js/mobile-nav.js?v=20261001-9"></script>
 <script>
 function toggleQuantidadeEdit(checkbox) {
@@ -1145,6 +1172,7 @@ function selecionacaixa1(id, praia, genero, idade, resumo, materiaisJson, hora) 
     document.getElementById('curativo-idade').value = idade;
     document.getElementById('curativo-hora').value = hora;
     document.getElementById('curativo-resumo').value = resumo;
+    document.getElementById('curativo-resumo').dispatchEvent(new Event('input'));
 
     if (materiaisJson) {
         const materiais = typeof materiaisJson === 'string' ? JSON.parse(materiaisJson) : materiaisJson;
@@ -1171,10 +1199,7 @@ function iniciarPaginacaoHistorico() {
     }
 
     const paginaTamanho = 10;
-    const eventos = Array.from(areaHistorico.querySelectorAll('.item-historico'))
-        .filter(function (evento) {
-            return evento.querySelector('.item-historico-corpo') !== null;
-        });
+    const eventos = ordenarEventosHistorico(areaHistorico);
 
     if (eventos.length <= paginaTamanho) {
         return;

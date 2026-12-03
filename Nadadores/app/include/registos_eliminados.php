@@ -74,7 +74,7 @@ function eliminarRegistoRecuperavel(mysqli $conn, string $tipo, int $id, ?int $u
         }
         $stmt->close();
     } elseif ($tipo === 'salvamento') {
-        $stmt = $conn->prepare("SELECT Nome, Contacto FROM tb_salvamento_testemunhas WHERE SalvamentoID = ?");
+        $stmt = $conn->prepare("SELECT Nome, Indicativo, Contacto FROM tb_salvamento_testemunhas WHERE SalvamentoID = ?");
         if (!$stmt) {
             $conn->rollback();
             throw new RuntimeException('Não foi possível preparar a cópia das testemunhas do salvamento.');
@@ -246,15 +246,16 @@ function restaurarRegistoEliminado(mysqli $conn, int $id, ?int $utilizadorID = n
     } elseif ($eliminado['Tipo'] === 'salvamento') {
         $testemunhas = is_array($dados['testemunhas'] ?? null) ? $dados['testemunhas'] : [];
         if ($testemunhas) {
-            $stmtTestemunha = $conn->prepare("INSERT INTO tb_salvamento_testemunhas (SalvamentoID, Nome, Contacto) VALUES (?, ?, ?)");
+            $stmtTestemunha = $conn->prepare("INSERT INTO tb_salvamento_testemunhas (SalvamentoID, Nome, Indicativo, Contacto) VALUES (?, ?, ?, ?)");
             if (!$stmtTestemunha) {
                 $conn->rollback();
                 throw new RuntimeException('Não foi possível preparar a recuperação das testemunhas.');
             }
             foreach ($testemunhas as $testemunha) {
                 $nome = (string)($testemunha['Nome'] ?? '');
+                $indicativo = (string)($testemunha['Indicativo'] ?? '+351');
                 $contacto = (string)($testemunha['Contacto'] ?? '');
-                $stmtTestemunha->bind_param('iss', $novoID, $nome, $contacto);
+                $stmtTestemunha->bind_param('isss', $novoID, $nome, $indicativo, $contacto);
                 if (!$stmtTestemunha->execute()) {
                     $stmtTestemunha->close();
                     $conn->rollback();

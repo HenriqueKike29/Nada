@@ -69,6 +69,7 @@ $quantidadesMateriais = is_array($quantidadesMateriais) ? $quantidadesMateriais 
                     <select name = genero id="genero-curativo" required>
                         <option value="M"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'M') ?>>M</option>
                         <option value="F"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'F') ?>>F</option>
+                        <option value="O"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'O') ?>>Outro</option>
                     </select>
                 </div>
 
@@ -95,30 +96,36 @@ $quantidadesMateriais = is_array($quantidadesMateriais) ? $quantidadesMateriais 
                         <p style="display: block; margin-bottom: 15px; font-weight: 600; color: #22577a;">Material utilizado</p>
                     </div>
 
-                    <div class="materiais-lista-grid">
-                        <?php 
-                        $materiais->data_seek(0);
-                        while($row = $materiais->fetch_assoc()) { 
-                            $mat_id = preg_replace('/[^a-z0-9]/i', '_', $row["Nome"]);
-                            $materialIndex = array_search($row["Nome"], $materiaisSelecionados, true);
-                            $quantidadeMaterial = $materialIndex === false ? 1 : min(1000, max(1, (int)($quantidadesMateriais[$materialIndex] ?? 1)));
-                        ?>
-                        <div class="material-item-box">
-                            <div class="material-checkbox-wrapper">
-                                <input type="checkbox" id="mat_<?= $mat_id ?>" class="material-checkbox" data-material="<?= htmlspecialchars($row["Nome"]) ?>" onchange="toggleQuantidade(this)"<?= $materialIndex !== false ? ' checked' : '' ?>>
-                                <label for="mat_<?= $mat_id ?>"><?= htmlspecialchars($row["Nome"]) ?></label>
-                            </div>
-                            
-                            <div class="quantidade-box-material" id="qty_<?= $mat_id ?>">
-                                <button type="button" class="btn-qty" onclick="decrementarMat('<?= $mat_id ?>')">−</button>
-                                <input type="number" class="input-qty-material" id="input_<?= $mat_id ?>" value="<?= $quantidadeMaterial ?>" min="1" max="1000" readonly>
-                                <button type="button" class="btn-qty" onclick="incrementarMat('<?= $mat_id ?>')">+</button>
+                    <details class="comparacao-materiais-menu">
+                        <summary class="comparacao-materiais-resumo material-curativo-resumo">Selecionar materiais</summary>
+                        <div class="comparacao-materiais-painel materiais-combobox-painel">
+                            <input type="search" class="comparacao-materiais-pesquisa" placeholder="Procurar material..." aria-label="Procurar material">
+                            <div class="materiais-lista-grid">
+                                <?php 
+                                $materiais->data_seek(0);
+                                while($row = $materiais->fetch_assoc()) { 
+                                    $mat_id = preg_replace('/[^a-z0-9]/i', '_', $row["Nome"]);
+                                    $materialIndex = array_search($row["Nome"], $materiaisSelecionados, true);
+                                    $quantidadeMaterial = $materialIndex === false ? 1 : min(1000, max(1, (int)($quantidadesMateriais[$materialIndex] ?? 1)));
+                                ?>
+                                <div class="material-item-box comparacao-material-opcao">
+                                    <div class="material-checkbox-wrapper">
+                                        <input type="checkbox" id="mat_<?= $mat_id ?>" class="material-checkbox" data-material="<?= htmlspecialchars($row["Nome"]) ?>" onchange="toggleQuantidade(this)"<?= $materialIndex !== false ? ' checked' : '' ?>>
+                                        <label for="mat_<?= $mat_id ?>"><?= htmlspecialchars($row["Nome"]) ?></label>
+                                    </div>
+                                        
+                                    <div class="quantidade-box-material" id="qty_<?= $mat_id ?>">
+                                        <button type="button" class="btn-qty" onclick="decrementarMat('<?= $mat_id ?>')">−</button>
+                                        <input type="number" class="input-qty-material" id="input_<?= $mat_id ?>" value="<?= $quantidadeMaterial ?>" min="1" max="1000" readonly>
+                                        <button type="button" class="btn-qty" onclick="incrementarMat('<?= $mat_id ?>')">+</button>
+                                    </div>
+                                </div>
+                                <?php } ?>
                             </div>
                         </div>
-                        <?php } ?>
-                    </div>
+                    </details>
 
-                    <div class="admin-table-wrap">
+                    <div class="admin-table-wrap" style="margin-top: 5px;">
                         <table class="admin-table">
                             <thead>
                                 <tr>
@@ -143,7 +150,7 @@ $quantidadesMateriais = is_array($quantidadesMateriais) ? $quantidadesMateriais 
     </main>
 </div>
 
-<script src="../../../js/script.js?v=20261016-1"></script>
+<script src="../../../js/script.js?v=20261203-2"></script>
 <script src="../../../js/mobile-nav.js?v=20261001-9"></script>
 <script src="../../../js/validacao-formulario.js?v=20261029-1"></script>
 

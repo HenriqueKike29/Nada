@@ -53,7 +53,7 @@ $inf = consultarHistoricoFiltrado(
 );
 $sal = consultarHistoricoFiltrado(
     $conn,
-    "SELECT tb_salvamentos.*, tb_salvamentos.PraiaID AS Praia, testemunhas.Testemunhas FROM tb_salvamentos LEFT JOIN (SELECT SalvamentoID, GROUP_CONCAT(CONCAT(Nome, ' (', Contacto, ')') SEPARATOR ', ') AS Testemunhas FROM tb_salvamento_testemunhas GROUP BY SalvamentoID) AS testemunhas ON testemunhas.SalvamentoID = tb_salvamentos.SalvamentoID",
+    "SELECT tb_salvamentos.*, tb_salvamentos.PraiaID AS Praia, testemunhas.Testemunhas FROM tb_salvamentos LEFT JOIN (SELECT SalvamentoID, GROUP_CONCAT(CONCAT(Nome, ' (', Indicativo, ' ', Contacto, ')') SEPARATOR ', ') AS Testemunhas FROM tb_salvamento_testemunhas GROUP BY SalvamentoID) AS testemunhas ON testemunhas.SalvamentoID = tb_salvamentos.SalvamentoID",
     'tb_salvamentos.UtilizadorID',
     (int)$id,
     $filtroValido && in_array($tipoFiltro, ['todos', 'salvamento'], true)
@@ -149,7 +149,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
     <title>Utilizadores</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../css/styleutilizadores.css?v=20261112-4">
-    <link rel="stylesheet" href="../../css/testemunhas.css?v=20261016-1">
+    <link rel="stylesheet" href="../../css/testemunhas.css?v=20261203-4">
     <style>
         .materiais-edicao-lista {
             max-height: 260px;
@@ -433,6 +433,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 <select name="genero" id="curativo-genero" required>
                     <option value="M">M</option>
                     <option value="F">F</option>
+                    <option value="O">Outro</option>
                 </select>
             </div>
             
@@ -448,43 +449,50 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             
             <div class="campo-registo">
                 <label for="curativo-resumo">Resumo do incidente</label>
-                <input name="resumo" id="curativo-resumo" type="text" maxlength="225" required>
+                <textarea name="resumo" id="curativo-resumo" rows="1" maxlength="225" data-auto-resize required></textarea>
             </div>
 
             <div class="campo-registo">
                 <label>Materiais utilizados</label>
-                <div class="materiais-edicao-lista">
-                    <?php 
-                    $materiais->data_seek(0); 
-                    while($m = $materiais->fetch_assoc()): 
-                        $nomeMat = htmlspecialchars($m['Nome']);
-                    ?>
-                        <div class="material-edicao-item">
-                            <div class="material-edicao-identificacao">
-                                <input type="checkbox" 
-                                       name="materiais[]" 
-                                       value="<?= $nomeMat ?>" 
-                                       id="mat_edit_<?= $nomeMat ?>"
-                                       onchange="toggleQuantidadeEdit('<?= $nomeMat ?>')">
-                                <label for="mat_edit_<?= $nomeMat ?>">
-                                    <?= $nomeMat ?>
-                                </label>
-                            </div>
-                            
-                            <input type="number" 
-                                   name="quantidades[<?= $nomeMat ?>]" 
-                                   id="qtd_edit_<?= $nomeMat ?>" 
-                                   placeholder="Qtd" 
-                                   min="1" 
-                                   class="material-edicao-quantidade"
-                                   style="display: none;">
+                <details class="comparacao-materiais-menu">
+                    <summary class="comparacao-materiais-resumo material-curativo-resumo">Selecionar materiais</summary>
+                    <div class="comparacao-materiais-painel materiais-combobox-painel">
+                        <input type="search" class="comparacao-materiais-pesquisa" placeholder="Procurar material..." aria-label="Procurar material">
+                        <div class="materiais-edicao-lista">
+                            <?php 
+                            $materiais->data_seek(0); 
+                            while($m = $materiais->fetch_assoc()):
+                                $nomeMat = htmlspecialchars($m['Nome']);
+                            ?>
+                                <div class="material-edicao-item comparacao-material-opcao">
+                                    <div class="material-edicao-identificacao">
+                                        <input type="checkbox"
+                                               name="materiais[]"
+                                               value="<?= $nomeMat ?>"
+                                               id="mat_edit_<?= $nomeMat ?>"
+                                               data-material-edit="<?= $nomeMat ?>"
+                                               onchange="toggleQuantidadeEdit(this)">
+                                        <label for="mat_edit_<?= $nomeMat ?>">
+                                            <?= $nomeMat ?>
+                                        </label>
+                                    </div>
+
+                                    <input type="number"
+                                           name="quantidades[<?= $nomeMat ?>]"
+                                           id="qtd_edit_<?= $nomeMat ?>"
+                                           placeholder="Qtd"
+                                           min="1"
+                                           class="material-edicao-quantidade"
+                                           style="display: none;">
+                                </div>
+                            <?php endwhile; ?>
                         </div>
-                    <?php endwhile; ?>
-                </div>
+                    </div>
+                </details>
             </div>
 
             <div class="botoes-caixa">
-                <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+                <button class="btn-voltar" onclick="fecharcaixa()" type="button">Fechar</button>
                 <button class="btn-guardar" type="submit">Guardar</button>
             </div>
         </form>
@@ -511,11 +519,11 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             </div>
             <div class="campo-registo">
                 <label for="infantario-criancas">N.º de crianças</label>
-                <input name="criancas" id="infantario-criancas" type="number" min="0" required>
+                <input name="criancas" id="infantario-criancas" type="number" min="1" required>
             </div>
             <div class="campo-registo">
                 <label for="infantario-educadores">N.º de educadores</label>
-                <input name="educadores" id="infantario-educadores" type="number" min="0" required>
+                <input name="educadores" id="infantario-educadores" type="number" min="1" required>
             </div>
             <div class="campo-registo">
                 <label for="frequencia-infantario">Frequência</label>
@@ -539,7 +547,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 </select>
             </div>
             <div class="botoes-caixa">
-                <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+                <button class="btn-voltar" onclick="fecharcaixa()" type="button">Fechar</button>
                 <button class="btn-guardar" type="submit">Guardar</button>
             </div>
         </form>
@@ -565,6 +573,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 <select name="genero" id="salvamento-genero" required>
                     <option value="M">M</option>
                     <option value="F">F</option>
+                    <option value="O">Outro</option>
                 </select>
             </div>
             <div class="campo-registo">
@@ -577,7 +586,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             </div>
             <div class="campo-registo">
                 <label for="salvamento-descricao">Breve descrição da ocorrência</label>
-                <input name="descricao" id="salvamento-descricao" type="text" maxlength="225" required>
+                <textarea name="descricao" id="salvamento-descricao" rows="1" minlength="5" maxlength="225" data-auto-resize required></textarea>
             </div>
             <section class="campo-registo campo-completo testemunhas-bloco" aria-labelledby="testemunhas-edicao-titulo">
                 <div class="testemunhas-cabecalho">
@@ -588,7 +597,7 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
                 <button class="btn-adicionar-testemunha" type="button" id="adicionar-testemunha-edicao"><span aria-hidden="true">+</span> Adicionar testemunha</button>
             </section>
             <div class="botoes-caixa">
-                <button class="btn-voltar" onclick="fecharcaixa()" type="button">fechar</button>
+                <button class="btn-voltar" onclick="fecharcaixa()" type="button">Fechar</button>
                 <button class="btn-guardar" type="submit">Guardar</button>
             </div>
         </form>
@@ -601,9 +610,9 @@ function botaoInfoHistorico(array $evento, string $nome = ''): string {
             <button type="button" class="historico-info-fechar" data-fechar-info>Fechar</button>
         </div>
     </dialog>
-    <script>window.testemunhasSalvamentos = <?= json_encode($testemunhasSalvamentosEdicao, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
+    <script>window.testemunhasSalvamentos = <?= json_encode($testemunhasSalvamentosEdicao, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>; window.indicativosPaises = <?= json_encode(indicativosPaises(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
     <script src="../../js/historico-info.js"></script>
-    <script src="../../js/script.js?v=20261016-2"></script>
+    <script src="../../js/script.js?v=20261203-5"></script>
     <script src="../../js/mobile-nav.js?v=20261001-9"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 </body>

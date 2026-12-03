@@ -95,7 +95,7 @@ INSERT INTO `praias` (`PraiaID`, `Nome`, `Activa`) VALUES
 CREATE TABLE `tb_curativos` (
   `tb_curativosID` int(11) NOT NULL,
   `PraiaID` int(11) NOT NULL,
-  `Genero` enum('M','F') NOT NULL,
+  `Genero` enum('M','F','O') NOT NULL,
   `Idade` int(11) NOT NULL,
   `Resumo_incidente` varchar(225) NOT NULL,
   `UtilizadorID` int(10) UNSIGNED DEFAULT NULL,
@@ -297,7 +297,7 @@ CREATE TABLE `tb_registos_eliminados` (
 CREATE TABLE `tb_salvamentos` (
   `SalvamentoID` int(11) NOT NULL,
   `PraiaID` int(11) NOT NULL,
-  `Genero` enum('M','F') NOT NULL,
+  `Genero` enum('M','F','O') NOT NULL,
   `Idade` int(11) NOT NULL,
   `Hora` varchar(6) NOT NULL,
   `Breve_descricao` varchar(225) NOT NULL,
@@ -351,7 +351,8 @@ CREATE TABLE `tb_salvamento_testemunhas` (
   `TestemunhaID` int(11) NOT NULL,
   `SalvamentoID` int(11) NOT NULL,
   `Nome` varchar(255) NOT NULL,
-  `Contacto` varchar(9) NOT NULL
+  `Indicativo` varchar(5) NOT NULL DEFAULT '+351',
+  `Contacto` varchar(14) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

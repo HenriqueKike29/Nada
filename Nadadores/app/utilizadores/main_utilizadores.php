@@ -6,56 +6,102 @@ verificar_tipo(2);
 
 $utilizadorID = $_SESSION['user']['id'];
 $nomeUtilizador = $_SESSION['user']['nome'];
+$utilizadorID = (int) $utilizadorID;
 
-$stmt = $conn->prepare("SELECT COUNT(*) AS total FROM tb_curativos WHERE UtilizadorID = ?");
-$stmt->bind_param("i", $utilizadorID);
-$stmt->execute();
-$total_curativos = $stmt->get_result()->fetch_assoc()['total'];
+$periodoDashboard = $_GET['periodo'] ?? 'total';
+if (!in_array($periodoDashboard, ['total', 'ano', 'mes', 'dia'], true)) {
+    $periodoDashboard = 'total';
+}
 
-$stmt = $conn->prepare("SELECT COUNT(*) AS total FROM tb_salvamentos WHERE UtilizadorID = ?");
-$stmt->bind_param("i", $utilizadorID);
-$stmt->execute();
-$total_salvamentos = $stmt->get_result()->fetch_assoc()['total'];
+$hojePeriodo = new DateTimeImmutable('today');
+$inicioPeriodo = null;
+$fimPeriodo = null;
+switch ($periodoDashboard) {
+    case 'ano':
+        $inicioPeriodo = $hojePeriodo->setDate((int) $hojePeriodo->format('Y'), 1, 1);
+        $fimPeriodo = $hojePeriodo->modify('+1 day');
+        break;
+    case 'mes':
+        $inicioPeriodo = $hojePeriodo->modify('first day of this month');
+        $fimPeriodo = $hojePeriodo->modify('+1 day');
+        break;
+    case 'dia':
+        $inicioPeriodo = $hojePeriodo;
+        $fimPeriodo = $hojePeriodo->modify('+1 day');
+        break;
+}
 
-$stmt = $conn->prepare("SELECT COUNT(*) AS total FROM tb_infantarios WHERE UtilizadorID = ?");
-$stmt->bind_param("i", $utilizadorID);
-$stmt->execute();
-$total_infantarios = $stmt->get_result()->fetch_assoc()['total'];
+function contarEventosUtilizadorDashboard($conn, $tabela, $utilizadorID, $inicioPeriodo, $fimPeriodo) {
+    $sql = "SELECT COUNT(*) AS total FROM {$tabela} WHERE UtilizadorID = ?";
+    if ($inicioPeriodo !== null) {
+        $sql .= " AND DataCriacao >= ? AND DataCriacao < ?";
+        $stmt = $conn->prepare($sql);
+        $inicioSql = $inicioPeriodo->format('Y-m-d');
+        $fimSql = $fimPeriodo->format('Y-m-d');
+        $stmt->bind_param('iss', $utilizadorID, $inicioSql, $fimSql);
+    } else {
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param('i', $utilizadorID);
+    }
+    $stmt->execute();
+    return (int) $stmt->get_result()->fetch_assoc()['total'];
+}
+
+$total_curativos = contarEventosUtilizadorDashboard($conn, 'tb_curativos', $utilizadorID, $inicioPeriodo, $fimPeriodo);
+$total_salvamentos = contarEventosUtilizadorDashboard($conn, 'tb_salvamentos', $utilizadorID, $inicioPeriodo, $fimPeriodo);
+$total_infantarios = contarEventosUtilizadorDashboard($conn, 'tb_infantarios', $utilizadorID, $inicioPeriodo, $fimPeriodo);
 
 $total_geral = $total_curativos + $total_salvamentos + $total_infantarios;
 
+$filtroDataSql = $inicioPeriodo !== null
+    ? ' AND DataCriacao >= ? AND DataCriacao < ?'
+    : '';
 $stmt = $conn->prepare("
     SELECT Genero, COUNT(*) as qtd FROM (
-        SELECT Genero FROM tb_curativos WHERE UtilizadorID = ?
+        SELECT Genero FROM tb_curativos WHERE UtilizadorID = ?{$filtroDataSql}
         UNION ALL
-        SELECT Genero FROM tb_salvamentos WHERE UtilizadorID = ?
+        SELECT Genero FROM tb_salvamentos WHERE UtilizadorID = ?{$filtroDataSql}
     ) as generos GROUP BY Genero
 ");
-$stmt->bind_param("ii", $utilizadorID, $utilizadorID);
+if ($inicioPeriodo !== null) {
+    $inicioSql = $inicioPeriodo->format('Y-m-d');
+    $fimSql = $fimPeriodo->format('Y-m-d');
+    $stmt->bind_param('ississ', $utilizadorID, $inicioSql, $fimSql, $utilizadorID, $inicioSql, $fimSql);
+} else {
+    $stmt->bind_param('ii', $utilizadorID, $utilizadorID);
+}
 $stmt->execute();
 $res_genero = $stmt->get_result();
 
 $genero_m = 0;
 $genero_f = 0;
+$genero_o = 0;
 while ($row = $res_genero->fetch_assoc()) {
     if ($row['Genero'] === 'M') $genero_m = $row['qtd'];
     if ($row['Genero'] === 'F') $genero_f = $row['qtd'];
+    if ($row['Genero'] === 'O') $genero_o = $row['qtd'];
 }
 
 $stmt = $conn->prepare("
     SELECT praias.Nome AS Praia, COUNT(*) as contagem FROM (
-        SELECT PraiaID FROM tb_curativos WHERE UtilizadorID = ?
+        SELECT PraiaID FROM tb_curativos WHERE UtilizadorID = ?{$filtroDataSql}
         UNION ALL
-        SELECT PraiaID FROM tb_salvamentos WHERE UtilizadorID = ?
+        SELECT PraiaID FROM tb_salvamentos WHERE UtilizadorID = ?{$filtroDataSql}
         UNION ALL
-        SELECT PraiaID FROM tb_infantarios WHERE UtilizadorID = ?
+        SELECT PraiaID FROM tb_infantarios WHERE UtilizadorID = ?{$filtroDataSql}
     ) as todas_praias 
     JOIN praias ON praias.PraiaID = todas_praias.PraiaID
     GROUP BY praias.PraiaID, praias.Nome
     ORDER BY contagem DESC 
     LIMIT 1
 ");
-$stmt->bind_param("iii", $utilizadorID, $utilizadorID, $utilizadorID);
+if ($inicioPeriodo !== null) {
+    $inicioSql = $inicioPeriodo->format('Y-m-d');
+    $fimSql = $fimPeriodo->format('Y-m-d');
+    $stmt->bind_param('issississ', $utilizadorID, $inicioSql, $fimSql, $utilizadorID, $inicioSql, $fimSql, $utilizadorID, $inicioSql, $fimSql);
+} else {
+    $stmt->bind_param('iii', $utilizadorID, $utilizadorID, $utilizadorID);
+}
 $stmt->execute();
 $res_praia = $stmt->get_result()->fetch_assoc();
 $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
@@ -70,7 +116,7 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../../css/styleutilizadores.css?v=20261001-12">
+    <link rel="stylesheet" href="../../css/styleutilizadores.css?v=20261203-1">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -105,6 +151,17 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
                     <span class="fs-5 fw-bold"><i class="fa-solid fa-umbrella-beach me-1"></i> <?php echo htmlspecialchars($praia_frequente); ?></span>
                 </div>
             </div>
+
+            <form method="get" class="dashboard-period-filter">
+                <label for="periodo-dashboard">Período</label>
+                <select id="periodo-dashboard" name="periodo">
+                    <option value="total" <?= $periodoDashboard === 'total' ? 'selected' : '' ?>>Total</option>
+                    <option value="ano" <?= $periodoDashboard === 'ano' ? 'selected' : '' ?>>Este ano</option>
+                    <option value="mes" <?= $periodoDashboard === 'mes' ? 'selected' : '' ?>>Este mês</option>
+                    <option value="dia" <?= $periodoDashboard === 'dia' ? 'selected' : '' ?>>Hoje</option>
+                </select>
+                <button type="submit">Aplicar</button>
+            </form>
 
             <div class="row g-3 mb-3">
                 <div class="col-12 col-sm-6 col-xl-3">
@@ -226,11 +283,11 @@ $praia_frequente = $res_praia['Praia'] ?? 'Nenhum registo';
         new Chart(ctxGenero, {
             type: 'bar',
             data: {
-                labels: ['Masculino (M)', 'Feminino (F)'],
+                labels: ['Masculino (M)', 'Feminino (F)', 'Outro (O)'],
                 datasets: [{
                     label: 'Nº de Pessoas',
-                    data: [<?php echo $genero_m; ?>, <?php echo $genero_f; ?>],
-                    backgroundColor: ['#22577a', '#f72585'],
+                    data: [<?php echo $genero_m; ?>, <?php echo $genero_f; ?>, <?php echo $genero_o; ?>],
+                    backgroundColor: ['#22577a', '#f72585', '#7c3aed'],
                     borderRadius: 6
                 }]
             },

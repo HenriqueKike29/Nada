@@ -1,5 +1,6 @@
 <?php
 require '../../include/db_connect.php';
+require_once '../../include/testemunhas_salvamentos.php';
 include "../../include/session.php";
 verificar_tipo_dentro(3);
 $nada = $_SESSION['user']['nome'];
@@ -7,7 +8,8 @@ $praias = $conn->query ("SELECT PraiaID, Nome from praias WHERE Activa = 1 ORDER
 $dadosFormulario = obter_formulario_antigo('registrar_salvamentos');
 $nomesTestemunhas = $dadosFormulario['testemunha_nome'] ?? [];
 $contactosTestemunhas = $dadosFormulario['testemunha_contacto'] ?? [];
-$totalTestemunhas = max(count($nomesTestemunhas), count($contactosTestemunhas), 1);
+$indicativosTestemunhas = $dadosFormulario['testemunha_indicativo'] ?? [];
+$totalTestemunhas = max(count($nomesTestemunhas), count($contactosTestemunhas), count($indicativosTestemunhas), 1);
 ?>
 
 <!DOCTYPE html>
@@ -18,7 +20,7 @@ $totalTestemunhas = max(count($nomesTestemunhas), count($contactosTestemunhas), 
     <title>Registar salvamentos</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../../css/styleadmin.css?v=20261029-1">
-    <link rel="stylesheet" href="../../../css/testemunhas.css">
+    <link rel="stylesheet" href="../../../css/testemunhas.css?v=20261203-4">
 </head>
 <body>
 <nav class="admin-topbar">
@@ -65,6 +67,7 @@ $totalTestemunhas = max(count($nomesTestemunhas), count($contactosTestemunhas), 
                     <select name = genero id="genero-salvamento" required>
                         <option value="M"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'M') ?>>M</option>
                         <option value="F"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'F') ?>>F</option>
+                        <option value="O"<?= opcao_formulario_selecionada($dadosFormulario, 'genero', 'O') ?>>Outro</option>
                     </select>
                 </div>
 
@@ -80,7 +83,7 @@ $totalTestemunhas = max(count($nomesTestemunhas), count($contactosTestemunhas), 
 
                 <div class="campo-registo campo-completo">
                     <label for="descricao-salvamento">Breve descrição da ocorrência</label>
-                    <textarea name="descricao" id="descricao-salvamento" rows="1" maxlength="225" data-auto-resize required><?= valor_formulario($dadosFormulario, 'descricao') ?></textarea>
+                    <textarea name="descricao" id="descricao-salvamento" rows="1" minlength="5" maxlength="225" data-auto-resize required><?= valor_formulario($dadosFormulario, 'descricao') ?></textarea>
                 </div>
 
                 <section class="campo-registo campo-completo testemunhas-bloco" aria-labelledby="testemunhas-titulo">
@@ -95,7 +98,18 @@ $totalTestemunhas = max(count($nomesTestemunhas), count($contactosTestemunhas), 
                         <?php for ($i = 0; $i < $totalTestemunhas; $i++): ?>
                             <div class="testemunha-linha">
                                 <label class="testemunha-campo">Nome<input type="text" name="testemunha_nome[]" maxlength="255" value="<?= htmlspecialchars((string)($nomesTestemunhas[$i] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
-                                <label class="testemunha-campo">Contacto<input type="text" name="testemunha_contacto[]" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" title="O contacto deve conter exatamente 9 algarismos." autocomplete="tel" value="<?= htmlspecialchars((string)($contactosTestemunhas[$i] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
+                                <div class="testemunha-campo indicativo-campo">
+                                    <span>Indicativo</span>
+                                    <details class="comparacao-materiais-menu indicativo-menu">
+                                        <summary class="comparacao-materiais-resumo" data-indicativo-resumo><?= htmlspecialchars(rotuloIndicativo((string)($indicativosTestemunhas[$i] ?? '+351')), ENT_QUOTES, 'UTF-8') ?></summary>
+                                        <div class="comparacao-materiais-painel indicativo-painel">
+                                            <input type="search" class="comparacao-materiais-pesquisa" data-pesquisa-indicativo placeholder="Pesquisar país ou código..." aria-label="Pesquisar país ou indicativo" autocomplete="off">
+                                            <select name="testemunha_indicativo[]" class="indicativo-opcoes" size="7" autocomplete="tel-country-code" aria-label="Indicativo do país"><?= opcoesIndicativo((string)($indicativosTestemunhas[$i] ?? '+351')) ?></select>
+                                            <p class="indicativo-sem-resultados" data-indicativo-vazio hidden>Nenhum país encontrado.</p>
+                                        </div>
+                                    </details>
+                                </div>
+                                <label class="testemunha-campo">Contacto<input type="text" name="testemunha_contacto[]" inputmode="numeric" pattern="[0-9]{4,14}" minlength="4" maxlength="12" title="Introduza 4 ou mais algarismos; o número completo não pode ultrapassar 15 algarismos." autocomplete="tel-national" value="<?= htmlspecialchars((string)($contactosTestemunhas[$i] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
                                 <button class="btn-remover-testemunha" type="button" aria-label="Remover testemunha">Remover</button>
                             </div>
                         <?php endfor; ?>
@@ -113,9 +127,10 @@ $totalTestemunhas = max(count($nomesTestemunhas), count($contactosTestemunhas), 
     </main>
 </div>
 
-<script src="../../../js/script.js?v=20261016-1"></script>
+<script src="../../../js/script.js?v=20261203-5"></script>
 <script src="../../../js/mobile-nav.js?v=20261001-9"></script>
-<script src="../../../js/testemunhas-salvamento.js?v=20261016-1"></script>
-<script src="../../../js/validacao-formulario.js?v=20261029-1"></script>
+<script>window.indicativosPaises = <?= json_encode(indicativosPaises(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
+<script src="../../../js/testemunhas-salvamento.js?v=20261203-4"></script>
+<script src="../../../js/validacao-formulario.js?v=20261203-1"></script>
 </body>
 </html>

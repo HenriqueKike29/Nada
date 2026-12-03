@@ -9,19 +9,37 @@ document.querySelectorAll('[data-testemunhas]').forEach((formulario) => {
     const criarLinha = () => {
         const linha = document.createElement('div');
         linha.className = 'testemunha-linha';
+        const opcoesIndicativos = Object.entries(window.indicativosPaises).map(([indicativo, pais]) =>
+            `<option value="${indicativo}">${pais}</option>`
+        ).join('');
         linha.innerHTML = `
             <label class="testemunha-campo">
                 Nome
                 <input type="text" name="testemunha_nome[]" maxlength="255" autocomplete="off">
             </label>
+            <div class="testemunha-campo indicativo-campo">
+                <span>Indicativo</span>
+                <details class="comparacao-materiais-menu indicativo-menu">
+                    <summary class="comparacao-materiais-resumo" data-indicativo-resumo>Portugal (+351)</summary>
+                    <div class="comparacao-materiais-painel indicativo-painel">
+                        <input type="search" class="comparacao-materiais-pesquisa" data-pesquisa-indicativo placeholder="Pesquisar país ou código..." aria-label="Pesquisar país ou indicativo" autocomplete="off">
+                        <select name="testemunha_indicativo[]" class="indicativo-opcoes" size="7" autocomplete="tel-country-code" aria-label="Indicativo do país">${opcoesIndicativos}</select>
+                        <p class="indicativo-sem-resultados" data-indicativo-vazio hidden>Nenhum país encontrado.</p>
+                    </div>
+                </details>
+            </div>
             <label class="testemunha-campo">
                 Contacto
-                <input type="text" name="testemunha_contacto[]" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" title="O contacto deve conter exatamente 9 algarismos." autocomplete="tel">
+                <input type="text" name="testemunha_contacto[]" inputmode="numeric" pattern="[0-9]{4,14}" minlength="4" maxlength="12" title="Introduza 4 ou mais algarismos; o número completo não pode ultrapassar 15 algarismos." autocomplete="tel-national">
             </label>
             <button class="btn-remover-testemunha" type="button" aria-label="Remover testemunha">Remover</button>
         `;
         return linha;
     };
+
+    const contactoValido = (indicativo, contacto) =>
+        /^[0-9]{4,14}$/.test(contacto) && indicativo in window.indicativosPaises
+        && indicativo.slice(1).length + contacto.length <= 15;
 
     const atualizarLinhas = () => {
         const linhas = Array.from(lista.querySelectorAll('.testemunha-linha'));
@@ -29,31 +47,35 @@ document.querySelectorAll('[data-testemunhas]').forEach((formulario) => {
 
         linhas.forEach((linha) => {
             const nome = linha.querySelector('[name="testemunha_nome[]"]');
+            const indicativo = linha.querySelector('[name="testemunha_indicativo[]"]');
             const contacto = linha.querySelector('[name="testemunha_contacto[]"]');
             const preenchida = nome.value.trim() !== '' || contacto.value.trim() !== '';
             nome.required = preenchida;
+            indicativo.required = preenchida;
             contacto.required = preenchida;
+            contacto.maxLength = 15 - indicativo.value.slice(1).length;
             contacto.setCustomValidity(
-                contacto.value !== '' && !/^[0-9]{9}$/.test(contacto.value)
-                    ? 'O contacto deve conter exatamente 9 algarismos.'
+                contacto.value !== '' && !contactoValido(indicativo.value, contacto.value.trim())
+                    ? 'Introduza 4 ou mais algarismos; o número completo não pode ultrapassar 15 algarismos.'
                     : ''
             );
 
-            if (nome.value.trim() !== '' && /^[0-9]{9}$/.test(contacto.value.trim())) {
+            if (nome.value.trim() !== '' && contactoValido(indicativo.value, contacto.value.trim())) {
                 const nomeNormalizado = nome.value.trim().replace(/\s+/g, ' ').normalize('NFC').toLocaleLowerCase();
-                const chave = `${nomeNormalizado}\0${contacto.value.trim()}`;
+                const chave = `${nomeNormalizado}\0${indicativo.value}\0${contacto.value.trim()}`;
                 pares.set(chave, (pares.get(chave) || 0) + 1);
             }
         });
 
         linhas.forEach((linha) => {
             const nome = linha.querySelector('[name="testemunha_nome[]"]');
+            const indicativo = linha.querySelector('[name="testemunha_indicativo[]"]');
             const contacto = linha.querySelector('[name="testemunha_contacto[]"]');
-            if (nome.value.trim() === '' || !/^[0-9]{9}$/.test(contacto.value.trim())) {
+            if (nome.value.trim() === '' || !contactoValido(indicativo.value, contacto.value.trim())) {
                 return;
             }
             const nomeNormalizado = nome.value.trim().replace(/\s+/g, ' ').normalize('NFC').toLocaleLowerCase();
-            const chave = `${nomeNormalizado}\0${contacto.value.trim()}`;
+            const chave = `${nomeNormalizado}\0${indicativo.value}\0${contacto.value.trim()}`;
             if (pares.get(chave) > 1) {
                 contacto.setCustomValidity('Esta testemunha já foi adicionada neste salvamento.');
             }
@@ -61,7 +83,9 @@ document.querySelectorAll('[data-testemunhas]').forEach((formulario) => {
     };
 
     adicionar.addEventListener('click', () => {
-        lista.appendChild(criarLinha());
+        const linha = criarLinha();
+        lista.appendChild(linha);
+        configurarPesquisaIndicativos(linha);
         atualizarLinhas();
     });
 
@@ -75,9 +99,10 @@ document.querySelectorAll('[data-testemunhas]').forEach((formulario) => {
     });
 
     lista.querySelectorAll('.testemunha-linha').forEach((linha) => {
-        const campos = linha.querySelectorAll('input');
+        configurarPesquisaIndicativos(linha);
+        const campos = linha.querySelectorAll('[name="testemunha_nome[]"], [name="testemunha_contacto[]"]');
         const preenchida = Array.from(campos).some((campo) => campo.value.trim() !== '');
-        campos.forEach((campo) => {
+        linha.querySelectorAll('[name="testemunha_nome[]"], [name="testemunha_indicativo[]"], [name="testemunha_contacto[]"]').forEach((campo) => {
             campo.required = preenchida;
         });
     });

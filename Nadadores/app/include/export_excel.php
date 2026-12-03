@@ -1,5 +1,7 @@
 <?php
 
+date_default_timezone_set('Europe/Lisbon');
+
 function iniciarExportacaoExcel($filename, $titulo, $filtros, $colunas, $totalRegistos = null) {
     $formato = ($_GET['formato_exportacao'] ?? 'xlsx') === 'csv' ? 'csv' : 'xlsx';
     $filename = preg_replace('/\.(?:csv|xls|xlsx)$/i', $formato === 'xlsx' ? '.xlsx' : '.csv', $filename);

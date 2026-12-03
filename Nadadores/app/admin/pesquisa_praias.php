@@ -286,6 +286,7 @@ if ($salvamentos) {
                         <option value="">Género</option>
                         <option value="M" <?= (($_GET['genero'] ?? '') === 'M') ? 'selected' : '' ?>>M</option>
                         <option value="F" <?= (($_GET['genero'] ?? '') === 'F') ? 'selected' : '' ?>>F</option>
+                        <option value="O" <?= (($_GET['genero'] ?? '') === 'O') ? 'selected' : '' ?>>Outro</option>
                     </select>
 
                     <div class="painel-filtro-acoes">

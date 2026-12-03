@@ -7,28 +7,34 @@ require '../include/ligacao_users.php';
 require_once '../include/utilizadores_externos.php';
 
 $periodoDashboard = $_GET['periodo'] ?? 'total';
-if (!in_array($periodoDashboard, ['total', 'ano', 'mes', 'semana'], true)) {
+if (!in_array($periodoDashboard, ['total', 'ano', 'mes', 'dia'], true)) {
     $periodoDashboard = 'total';
 }
 
 $inicioPeriodo = null;
 $fimPeriodo = null;
 $hojePeriodo = new DateTimeImmutable('today');
+$fimPeriodoAtual = $hojePeriodo->modify('+1 day');
 switch ($periodoDashboard) {
     case 'ano':
         $inicioPeriodo = $hojePeriodo->setDate((int) $hojePeriodo->format('Y'), 1, 1);
-        $fimPeriodo = $inicioPeriodo->modify('+1 year');
+        $fimPeriodo = $fimPeriodoAtual;
         break;
     case 'mes':
         $inicioPeriodo = $hojePeriodo->modify('first day of this month');
-        $fimPeriodo = $inicioPeriodo->modify('+1 month');
+        $fimPeriodo = $fimPeriodoAtual;
         break;
-    case 'semana':
-        $diasDesdeSegunda = (int) $hojePeriodo->format('N') - 1;
-        $inicioPeriodo = $hojePeriodo->modify('-' . $diasDesdeSegunda . ' days');
-        $fimPeriodo = $inicioPeriodo->modify('+1 week');
+    case 'dia':
+        $inicioPeriodo = $hojePeriodo;
+        $fimPeriodo = $fimPeriodoAtual;
         break;
 }
+$rotuloPeriodo = [
+    'total' => 'todo o histórico',
+    'ano' => 'este ano',
+    'mes' => 'este mês',
+    'dia' => 'hoje'
+][$periodoDashboard];
 
 function contarEventosDashboard($conn, $tabela, $inicioPeriodo, $fimPeriodo) {
     $sql = "SELECT COUNT(*) AS total FROM $tabela";
@@ -46,6 +52,39 @@ function contarEventosDashboard($conn, $tabela, $inicioPeriodo, $fimPeriodo) {
     return (int) $resultado->fetch_assoc()['total'];
 }
 
+function contarEventosPorEixoDashboard($conn, $tabela, $periodoDashboard, $inicioPeriodo, $fimPeriodo) {
+    if ($periodoDashboard === 'total') {
+        $expressaoPeriodo = "DATE_FORMAT(DataCriacao, '%Y-%m')";
+    } elseif ($periodoDashboard === 'dia') {
+        $expressaoPeriodo = 'HOUR(DataCriacao)';
+    } else {
+        $expressaoPeriodo = 'DATE(DataCriacao)';
+    }
+
+    $sql = "SELECT {$expressaoPeriodo} AS periodo, COUNT(*) AS total FROM {$tabela}";
+    if ($inicioPeriodo !== null) {
+        $sql .= " WHERE DataCriacao >= ? AND DataCriacao < ?";
+    }
+    $sql .= " GROUP BY periodo ORDER BY periodo";
+
+    if ($inicioPeriodo !== null) {
+        $stmt = $conn->prepare($sql);
+        $inicioSql = $inicioPeriodo->format('Y-m-d');
+        $fimSql = $fimPeriodo->format('Y-m-d');
+        $stmt->bind_param('ss', $inicioSql, $fimSql);
+        $stmt->execute();
+        $resultado = $stmt->get_result();
+    } else {
+        $resultado = $conn->query($sql);
+    }
+
+    $dados = [];
+    while ($row = $resultado->fetch_assoc()) {
+        $dados[$row['periodo']] = (int) $row['total'];
+    }
+    return $dados;
+}
+
 $nomesUtilizadoresPorId = [];
 foreach (carregarUtilizadoresExternos($bd_users) as $utilizadorExterno) {
     $nomesUtilizadoresPorId[(int)$utilizadorExterno['id']] = $utilizadorExterno['nome'];
@@ -60,19 +99,36 @@ $percentagemCurativos = $totalEventos ? round(($totalCurativos / $totalEventos) 
 $percentagemInfantarios = $totalEventos ? round(($totalInfantarios / $totalEventos) * 100) : 0;
 $percentagemSalvamentos = $totalEventos ? round(($totalSalvamentos / $totalEventos) * 100) : 0;
 
-$sqlPraias = "SELECT praias.Nome AS Praia, SUM(total) as total_eventos FROM (
-    SELECT PraiaID, COUNT(*) as total FROM tb_curativos GROUP BY PraiaID
+$filtroPraiasPeriodo = $inicioPeriodo !== null
+    ? ' WHERE DataCriacao >= ? AND DataCriacao < ?'
+    : '';
+$sqlPraias = "SELECT praias.Nome AS Praia, COUNT(*) AS total_eventos FROM (
+    SELECT PraiaID FROM tb_curativos{$filtroPraiasPeriodo}
     UNION ALL
-    SELECT PraiaID, COUNT(*) as total FROM tb_infantarios GROUP BY PraiaID
+    SELECT PraiaID FROM tb_infantarios{$filtroPraiasPeriodo}
     UNION ALL
-    SELECT PraiaID, COUNT(*) as total FROM tb_salvamentos GROUP BY PraiaID
+    SELECT PraiaID FROM tb_salvamentos{$filtroPraiasPeriodo}
 ) as uniao
 JOIN praias ON praias.PraiaID = uniao.PraiaID
 GROUP BY praias.PraiaID, praias.Nome
 ORDER BY total_eventos DESC
 LIMIT 5";
 
-$resultPraias = $conn->query($sqlPraias);
+if ($inicioPeriodo !== null) {
+    $stmtPraias = $conn->prepare($sqlPraias);
+    $inicioSqlPraias = $inicioPeriodo->format('Y-m-d');
+    $fimSqlPraias = $fimPeriodo->format('Y-m-d');
+    $stmtPraias->bind_param(
+        'ssssss',
+        $inicioSqlPraias, $fimSqlPraias,
+        $inicioSqlPraias, $fimSqlPraias,
+        $inicioSqlPraias, $fimSqlPraias
+    );
+    $stmtPraias->execute();
+    $resultPraias = $stmtPraias->get_result();
+} else {
+    $resultPraias = $conn->query($sqlPraias);
+}
 $labelsPraias = [];
 $dadosPraias = [];
 
@@ -81,45 +137,68 @@ while ($row = $resultPraias->fetch_assoc()) {
     $dadosPraias[]   = (int)$row['total_eventos'];
 }
 
-function contarPorDia($conn, $tabela) {
-    $sql = "SELECT DATE(DataCriacao) as dia, COUNT(*) as total 
-            FROM $tabela 
-            WHERE DataCriacao >= DATE_SUB(CURDATE(), INTERVAL 29 DAY) 
-            GROUP BY dia";
-    $result = $conn->query($sql);
-    $dados = [];
-    while ($row = $result->fetch_assoc()) {
-        $dados[$row['dia']] = (int)$row['total'];
-    }
-    return $dados;
-}
-
-$diasCurativos   = contarPorDia($conn, 'tb_curativos');
-$diasInfantarios = contarPorDia($conn, 'tb_infantarios');
-$diasSalvamentos = contarPorDia($conn, 'tb_salvamentos');
-
+$diasCurativos = contarEventosPorEixoDashboard($conn, 'tb_curativos', $periodoDashboard, $inicioPeriodo, $fimPeriodo);
+$diasInfantarios = contarEventosPorEixoDashboard($conn, 'tb_infantarios', $periodoDashboard, $inicioPeriodo, $fimPeriodo);
+$diasSalvamentos = contarEventosPorEixoDashboard($conn, 'tb_salvamentos', $periodoDashboard, $inicioPeriodo, $fimPeriodo);
 $labelsDias = [];
 $dadosCurativosDias = [];
 $dadosInfantariosDias = [];
 $dadosSalvamentosDias = [];
 
-$cursor = new DateTime('-29 days');
-$fim = new DateTime();
-while ($cursor <= $fim) {
-    $chave = $cursor->format('Y-m-d');
-    $labelsDias[] = $cursor->format('d/m');
-    $dadosCurativosDias[]   = $diasCurativos[$chave]   ?? 0;
-    $dadosInfantariosDias[] = $diasInfantarios[$chave] ?? 0;
-    $dadosSalvamentosDias[] = $diasSalvamentos[$chave] ?? 0;
-    $cursor->modify('+1 day');
+if ($periodoDashboard === 'total') {
+    $mesesDisponiveis = array_merge(
+        array_keys($diasCurativos),
+        array_keys($diasInfantarios),
+        array_keys($diasSalvamentos)
+    );
+    if ($mesesDisponiveis) {
+        sort($mesesDisponiveis, SORT_STRING);
+        $cursor = new DateTimeImmutable(reset($mesesDisponiveis) . '-01');
+        $ultimoMes = new DateTimeImmutable(end($mesesDisponiveis) . '-01');
+        while ($cursor <= $ultimoMes) {
+            $chave = $cursor->format('Y-m');
+            $labelsDias[] = $cursor->format('m/Y');
+            $dadosCurativosDias[] = $diasCurativos[$chave] ?? 0;
+            $dadosInfantariosDias[] = $diasInfantarios[$chave] ?? 0;
+            $dadosSalvamentosDias[] = $diasSalvamentos[$chave] ?? 0;
+            $cursor = $cursor->modify('+1 month');
+        }
+    }
+    $rotuloEixoTempo = 'Mês';
+} elseif ($periodoDashboard === 'dia') {
+    for ($hora = 0; $hora < 24; $hora++) {
+        $labelsDias[] = sprintf('%02dh', $hora);
+        $dadosCurativosDias[] = $diasCurativos[$hora] ?? 0;
+        $dadosInfantariosDias[] = $diasInfantarios[$hora] ?? 0;
+        $dadosSalvamentosDias[] = $diasSalvamentos[$hora] ?? 0;
+    }
+    $rotuloEixoTempo = 'Hora';
+} else {
+    for ($cursor = $inicioPeriodo; $cursor <= $hojePeriodo; $cursor = $cursor->modify('+1 day')) {
+        $chave = $cursor->format('Y-m-d');
+        $labelsDias[] = $cursor->format('d/m');
+        $dadosCurativosDias[] = $diasCurativos[$chave] ?? 0;
+        $dadosInfantariosDias[] = $diasInfantarios[$chave] ?? 0;
+        $dadosSalvamentosDias[] = $diasSalvamentos[$chave] ?? 0;
+    }
+    $rotuloEixoTempo = 'Data';
 }
 
-function contarPorNadador($conn, $tabela) {
+function contarPorNadador($conn, $tabela, $inicioPeriodo, $fimPeriodo) {
     $sql = "SELECT UtilizadorID AS id, COUNT(*) AS total
             FROM $tabela
-            WHERE UtilizadorID IS NOT NULL
-            GROUP BY UtilizadorID";
-    $result = $conn->query($sql);
+            WHERE UtilizadorID IS NOT NULL";
+    if ($inicioPeriodo !== null) {
+        $sql .= " AND DataCriacao >= ? AND DataCriacao < ?";
+        $stmt = $conn->prepare($sql . " GROUP BY UtilizadorID");
+        $inicioSql = $inicioPeriodo->format('Y-m-d');
+        $fimSql = $fimPeriodo->format('Y-m-d');
+        $stmt->bind_param('ss', $inicioSql, $fimSql);
+        $stmt->execute();
+        $result = $stmt->get_result();
+    } else {
+        $result = $conn->query($sql . " GROUP BY UtilizadorID");
+    }
     $dados = [];
     while ($row = $result->fetch_assoc()) {
         $dados[(int)$row['id']] = (int)$row['total'];
@@ -127,9 +206,9 @@ function contarPorNadador($conn, $tabela) {
     return $dados;
 }
 
-$nadadorCurativos   = contarPorNadador($conn, 'tb_curativos');
-$nadadorInfantarios = contarPorNadador($conn, 'tb_infantarios');
-$nadadorSalvamentos = contarPorNadador($conn, 'tb_salvamentos');
+$nadadorCurativos = contarPorNadador($conn, 'tb_curativos', $inicioPeriodo, $fimPeriodo);
+$nadadorInfantarios = contarPorNadador($conn, 'tb_infantarios', $inicioPeriodo, $fimPeriodo);
+$nadadorSalvamentos = contarPorNadador($conn, 'tb_salvamentos', $inicioPeriodo, $fimPeriodo);
 
 $totaisNadadores = [];
 foreach (array_unique(array_merge(
@@ -170,8 +249,8 @@ foreach ($labelsDias as $indice => $dia) {
 $totalEventosPeriodo = array_sum($totaisPorDia);
 $indiceDiaMaisMovimentado = $totaisPorDia ? array_search(max($totaisPorDia), $totaisPorDia, true) : false;
 $resumoTempo = $totalEventosPeriodo === 0
-    ? 'Não foram registadas ocorrências nos últimos 30 dias.'
-    : 'Nos últimos 30 dias foram registadas ' . $totalEventosPeriodo . ' ocorrências. O dia com mais atividade foi ' . $labelsDias[$indiceDiaMaisMovimentado] . ', com ' . $totaisPorDia[$indiceDiaMaisMovimentado] . '.';
+    ? 'Não foram registadas ocorrências no período selecionado.'
+    : 'Foram registadas ' . $totalEventosPeriodo . ' ocorrências no período selecionado. O intervalo com mais atividade foi ' . $labelsDias[$indiceDiaMaisMovimentado] . ', com ' . $totaisPorDia[$indiceDiaMaisMovimentado] . '.';
 
 $linhasNadadores = [];
 foreach ($labelsNadadores as $indice => $nome) {
@@ -185,18 +264,18 @@ foreach ($labelsNadadores as $indice => $nome) {
 }
 $totalTopoNadadores = $linhasNadadores ? $linhasNadadores[0][4] : 0;
 $resumoNadadores = !$linhasNadadores
-    ? 'Não existem dados de atividade por nadador para apresentar.'
+    ? 'Não existem dados de atividade por nadador no período selecionado.'
     : ($totalTopoNadadores === 0
-        ? 'Os nadadores apresentados ainda não têm ocorrências registadas.'
-        : 'Entre os cinco nadadores apresentados, ' . $linhasNadadores[0][0] . ' tem o maior total, com ' . $totalTopoNadadores . ' ocorrências.');
+        ? 'Os nadadores apresentados não têm ocorrências registadas no período selecionado.'
+        : 'No período selecionado, ' . $linhasNadadores[0][0] . ' tem o maior total entre os cinco nadadores, com ' . $totalTopoNadadores . ' ocorrências.');
 
 $linhasPraias = [];
 foreach ($labelsPraias as $indice => $praia) {
     $linhasPraias[] = [$praia, $dadosPraias[$indice]];
 }
 $resumoPraias = !$linhasPraias
-    ? 'Não existem ocorrências registadas nas praias.'
-    : 'A praia com mais atividade é ' . $linhasPraias[0][0] . ', com ' . $linhasPraias[0][1] . ' ocorrências. A tabela apresenta até cinco praias.';
+    ? 'Não existem ocorrências registadas nas praias no período selecionado.'
+    : 'No período selecionado, a praia com mais atividade é ' . $linhasPraias[0][0] . ', com ' . $linhasPraias[0][1] . ' ocorrências. A tabela apresenta até cinco praias.';
 
 require_once '../include/dashboard_acessibilidade.php';
 ?>
@@ -207,7 +286,7 @@ require_once '../include/dashboard_acessibilidade.php';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard</title>
-    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261127-1">
+    <link rel="stylesheet" href="../../css/styleadmin.css?v=20261203-2">
 </head>
 <body class="dashboard-page">
 <nav class="admin-topbar">
@@ -235,7 +314,7 @@ require_once '../include/dashboard_acessibilidade.php';
     <main class="admin-content">
     <section class="dashboard-hero">
         <div>
-            <p class="dashboard-eyebrow"><span></span> Centro de controlo</p>
+            <p class="dashboard-eyebrow">Centro de controlo</p>
             <h1>Bom dia, <?= htmlspecialchars($gestor) ?>.</h1>
             <p class="dashboard-intro">Acompanhe a atividade das equipas e intervenha rapidamente quando for preciso.</p>
         </div>
@@ -257,7 +336,7 @@ require_once '../include/dashboard_acessibilidade.php';
             <option value="total" <?= $periodoDashboard === 'total' ? 'selected' : '' ?>>Total</option>
             <option value="ano" <?= $periodoDashboard === 'ano' ? 'selected' : '' ?>>Este ano</option>
             <option value="mes" <?= $periodoDashboard === 'mes' ? 'selected' : '' ?>>Este mês</option>
-            <option value="semana" <?= $periodoDashboard === 'semana' ? 'selected' : '' ?>>Esta semana</option>
+            <option value="dia" <?= $periodoDashboard === 'dia' ? 'selected' : '' ?>>Hoje</option>
         </select>
         <button type="submit">Aplicar</button>
     </form>
@@ -295,36 +374,39 @@ require_once '../include/dashboard_acessibilidade.php';
     </section>
 
     <div class="grafico-wrapper grafico-tempo">
-        <h3>Evolução nos últimos 30 dias</h3>
+        <h3>Evolução de ocorrências — <?= htmlspecialchars($rotuloPeriodo, ENT_QUOTES, 'UTF-8') ?></h3>
         <p class="grafico-resumo" id="resumo-grafico-tempo"><?= htmlspecialchars($resumoTempo, ENT_QUOTES, 'UTF-8') ?></p>
         <div class="grafico-canvas-container">
-            <canvas id="graficoTempo" role="img" aria-label="Gráfico da evolução das ocorrências nos últimos 30 dias" aria-describedby="resumo-grafico-tempo">Consulte também os dados em tabela nesta secção.</canvas>
+            <canvas id="graficoTempo" role="img" aria-label="Gráfico da evolução das ocorrências por <?= htmlspecialchars(strtolower($rotuloEixoTempo), ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars($rotuloPeriodo, ENT_QUOTES, 'UTF-8') ?>" aria-describedby="resumo-grafico-tempo">Consulte também os dados em tabela nesta secção.</canvas>
         </div>
-        <?php renderizarTabelaAlternativaGrafico('Ocorrências por dia nos últimos 30 dias', ['Data', 'Curativos', 'Infantários', 'Salvamentos', 'Total'], $linhasDias); ?>
+        <?php renderizarTabelaAlternativaGrafico('Ocorrências por ' . strtolower($rotuloEixoTempo) . ' em ' . $rotuloPeriodo, [$rotuloEixoTempo, 'Curativos', 'Infantários', 'Salvamentos', 'Total'], $linhasDias); ?>
     </div>
 
-    <div class="grafico-wrapper grafico-nadadores">
-        <h3>Eventos por nadador (Top 5)</h3>
-        <p class="grafico-resumo" id="resumo-grafico-nadadores"><?= htmlspecialchars($resumoNadadores, ENT_QUOTES, 'UTF-8') ?></p>
-        <div class="grafico-canvas-container">
-            <canvas id="graficoNadador" role="img" aria-label="Gráfico do total de eventos por nadador, entre os cinco com mais atividade" aria-describedby="resumo-grafico-nadadores">Consulte também os dados em tabela nesta secção.</canvas>
+    <div class="dashboard-secondary-charts">
+        <div class="grafico-wrapper grafico-nadadores">
+            <h3>Top 5 eventos por nadador</h3>
+            <p class="grafico-resumo" id="resumo-grafico-nadadores"><?= htmlspecialchars($resumoNadadores, ENT_QUOTES, 'UTF-8') ?></p>
+            <div class="grafico-canvas-container">
+                <canvas id="graficoNadador" role="img" aria-label="Gráfico do total de eventos por nadador, entre os cinco com mais atividade" aria-describedby="resumo-grafico-nadadores">Consulte também os dados em tabela nesta secção.</canvas>
+            </div>
+            <?php renderizarTabelaAlternativaGrafico('Eventos por nadador e tipo de ocorrência', ['Nadador', 'Curativos', 'Infantários', 'Salvamentos', 'Total'], $linhasNadadores, true); ?>
         </div>
-        <?php renderizarTabelaAlternativaGrafico('Eventos por nadador e tipo de ocorrência', ['Nadador', 'Curativos', 'Infantários', 'Salvamentos', 'Total'], $linhasNadadores); ?>
-    </div>
 
-    <div class="grafico-wrapper grafico-praias">
-        <h3>Top 5 praias com mais atividade</h3>
-        <p class="grafico-resumo" id="resumo-grafico-praias"><?= htmlspecialchars($resumoPraias, ENT_QUOTES, 'UTF-8') ?></p>
-        <div class="grafico-canvas-container">
-            <canvas id="graficoPraias" role="img" aria-label="Gráfico das cinco praias com mais ocorrências" aria-describedby="resumo-grafico-praias">Consulte também os dados em tabela nesta secção.</canvas>
+        <div class="grafico-wrapper grafico-praias">
+            <h3>Top 5 praias com mais atividade</h3>
+            <p class="grafico-resumo" id="resumo-grafico-praias"><?= htmlspecialchars($resumoPraias, ENT_QUOTES, 'UTF-8') ?></p>
+            <div class="grafico-canvas-container">
+                <canvas id="graficoPraias" role="img" aria-label="Gráfico das cinco praias com mais ocorrências" aria-describedby="resumo-grafico-praias">Consulte também os dados em tabela nesta secção.</canvas>
+            </div>
+            <?php renderizarTabelaAlternativaGrafico('Ocorrências nas praias com mais atividade', ['Praia', 'Ocorrências'], $linhasPraias, true); ?>
         </div>
-        <?php renderizarTabelaAlternativaGrafico('Ocorrências nas praias com mais atividade', ['Praia', 'Ocorrências'], $linhasPraias); ?>
     </div>
     </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="../../js/adminscript.js"></script>
+<script src="../../js/dashboard-tables.js?v=20261203-1"></script>
 <script src="../../js/mobile-nav.js?v=20261001-9"></script>
 <script>
     const labelsDias = <?= json_encode($labelsDias) ?>;

@@ -3,6 +3,16 @@
 
 :root {
     --largura-caixa-perfil: 280px;
+    --fonte-aplicacao: "Manrope", Arial, Helvetica, sans-serif;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+    font-family: var(--fonte-aplicacao);
 }
 
 .navbar-utilizadores {
@@ -34,6 +44,7 @@
 .navbar-utilizadores .logo-painel {
     display: block;
     width: 164px;
+    cursor: pointer;
     height: auto;
     max-height: 54px;
     flex: 0 0 auto;
@@ -1274,6 +1285,40 @@
     box-shadow: none;
 }
 
+.dashboard-period-filter {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 0 0 16px;
+    color: #638092;
+    font-size: 12px;
+}
+
+.dashboard-period-filter label {
+    font-weight: 700;
+}
+
+.dashboard-period-filter select,
+.dashboard-period-filter button {
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid #d5e7ee;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.dashboard-period-filter select {
+    color: #176b90;
+    background: #ffffff;
+}
+
+.dashboard-period-filter button {
+    color: #ffffff;
+    background: #22577a;
+    cursor: pointer;
+}
+
 .card-metric {
     background: #ffffff;
     border: 1px solid #cfe8f3;
@@ -1812,9 +1857,7 @@ body.historico-utilizador {
 }
 
 .navbar-utilizadores::before,
-.navbar-utilizadores::after,
-.sidebar-utilizadores::before,
-.sidebar-utilizadores::after {
+.navbar-utilizadores::after {
     content: "";
     position: absolute;
     z-index: 0;
@@ -1836,22 +1879,6 @@ body.historico-utilizador {
     right: 38%;
     bottom: 12px;
     background: rgba(255, 255, 255, 0.18);
-}
-
-.sidebar-utilizadores::before {
-    width: 38px;
-    height: 38px;
-    top: 130px;
-    right: 22px;
-    background: rgba(255, 255, 255, 0.18);
-}
-
-.sidebar-utilizadores::after {
-    width: 24px;
-    height: 24px;
-    top: 410px;
-    left: 28px;
-    background: rgba(255, 255, 255, 0.16);
 }
 
 .navbar-utilizadores > *,
@@ -2575,4 +2602,61 @@ body.historico-utilizador {
     .item-historico-acoes form {
         grid-column: 1 / -1;
     }
+}
+
+.comparacao-materiais-menu {
+    position: relative;
+    width: 100%;
+}
+
+.comparacao-materiais-resumo {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    color: #17324d;
+    border: 1px solid #cfe8f3;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    list-style: none;
+}
+
+.comparacao-materiais-painel {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    padding: 10px;
+    border: 1px solid #cfe8f3;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 12px 24px rgba(23, 50, 77, .14);
+}
+
+.comparacao-materiais-pesquisa {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    border: 1px solid #d3e5ec;
+    border-radius: 8px;
+    background: #f8fcfe;
+}
+
+.comparacao-materiais-painel.materiais-combobox-painel {
+    width: 100%;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.comparacao-materiais-painel .materiais-edicao-lista,
+.comparacao-materiais-painel .materiais-lista-grid {
+    margin: 0;
+}
+
+.comparacao-material-opcao.oculta {
+    display: none !important;
 }

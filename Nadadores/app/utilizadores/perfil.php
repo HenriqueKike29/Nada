@@ -155,14 +155,14 @@ $rotuloAtividade = $totalAtividadeAno === 1 ? 'atividade' : 'atividades';
                 </div>
 
                 <div class="perfil-atividade-scroll">
-                    <div class="perfil-atividade-grelha" role="img" aria-label="Calendário com a atividade diária de registos nos últimos 12 meses">
+                    <div class="perfil-atividade-grelha" role="img" aria-label="Calendário com a atividade diária de registos em <?= $hoje->format('Y') ?>">
                         <div class="perfil-atividade-meses" style="grid-template-columns: repeat(<?= count($semanas) ?>, 11px)">
                             <?php foreach ($mesesGrelha as $indiceSemana => $mes): ?>
                                 <span style="grid-column: <?= $indiceSemana + 1 ?> / span 1"><?= htmlspecialchars($mes, ENT_QUOTES, 'UTF-8') ?></span>
                             <?php endforeach; ?>
                         </div>
                         <div class="perfil-atividade-dias-semana" aria-hidden="true">
-                            <span>seg</span><span>qua</span><span>sex</span>
+                            <span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span>
                         </div>
                         <div class="perfil-atividade-semanas">
                             <?php foreach ($semanas as $semana): ?>

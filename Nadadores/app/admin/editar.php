@@ -15,13 +15,36 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $praiaId = (int)($_POST['praia'] ?? 0);
 
     if ($acao == "alterar_curativo") {
-        $genero = $_POST['genero'] ?? '';
+        $genero = validar_genero($_POST['genero'] ?? '');
         $idade = $_POST['idade'] ?? '';
         $hora = $_POST['hora'] ?? '';
         $resumo = $_POST['resumo'] ?? '';
         $id = (int)($_POST['id'] ?? 0);
-        if (!texto_dentro_limite($resumo, 225)) {
-            redirecionarEdicaoHistorico('error', 'O resumo do incidente deve ter no máximo 225 caracteres.');
+        if ($genero === '' || !texto_dentro_limite($resumo, 225)) {
+            redirecionarEdicaoHistorico('error', $genero === '' ? 'Selecione um género válido.' : 'O resumo do incidente deve ter no máximo 225 caracteres.');
+        }
+
+        $materiais = json_decode($_POST['lista_materiais_json'] ?? '[]', true);
+        $quantidades = json_decode($_POST['lista_quantidades_json'] ?? '[]', true);
+        if (!is_array($materiais)) {
+            $materiais = [];
+        }
+        if (!is_array($quantidades)) {
+            $quantidades = [];
+        }
+        $materiaisUnicos = [];
+        foreach ($materiais as $i => $nomeMaterial) {
+            if (!is_scalar($nomeMaterial)) {
+                continue;
+            }
+            $nomeMaterial = trim((string)$nomeMaterial);
+            $quantidade = isset($quantidades[$i]) && is_scalar($quantidades[$i]) ? (int)$quantidades[$i] : 0;
+            if ($nomeMaterial !== '' && $quantidade > 0) {
+                $materiaisUnicos[$nomeMaterial] = ($materiaisUnicos[$nomeMaterial] ?? 0) + $quantidade;
+            }
+        }
+        if (!$materiaisUnicos) {
+            redirecionarEdicaoHistorico('error', 'Selecione pelo menos um material para o curativo.');
         }
 
         $ownerStmt = $conn->prepare("SELECT UtilizadorID FROM tb_curativos WHERE tb_curativosID = ?");
@@ -62,15 +85,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
         $stmt->close();
 
-        $materiais = json_decode($_POST['lista_materiais_json'] ?? '[]', true);
-        $quantidades = json_decode($_POST['lista_quantidades_json'] ?? '[]', true);
-        if (!is_array($materiais)) {
-            $materiais = [];
-        }
-        if (!is_array($quantidades)) {
-            $quantidades = [];
-        }
-
         $del = $conn->prepare("DELETE FROM tb_material WHERE tb_curativosID = ?");
         if (!$del) {
             $conn->rollback();
@@ -84,33 +98,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
         $del->close();
 
-        $materiaisUnicos = [];
-        foreach ($materiais as $i => $nomeMaterial) {
-            $nomeMaterial = trim((string)$nomeMaterial);
-            $quantidade = isset($quantidades[$i]) ? (int)$quantidades[$i] : 0;
-            if ($nomeMaterial !== '' && $quantidade > 0) {
-                $materiaisUnicos[$nomeMaterial] = ($materiaisUnicos[$nomeMaterial] ?? 0) + $quantidade;
-            }
+        $insert = $conn->prepare(
+            "INSERT INTO tb_material (tb_curativosID, material, Quantidade, UtilizadorID) VALUES (?, ?, ?, ?)"
+        );
+        if (!$insert) {
+            $conn->rollback();
+            redirecionarEdicaoHistorico('error', 'Não foi possível preparar os materiais do curativo.');
         }
-
-        if ($materiaisUnicos) {
-            $insert = $conn->prepare(
-                "INSERT INTO tb_material (tb_curativosID, material, Quantidade, UtilizadorID) VALUES (?, ?, ?, ?)"
-            );
-            if (!$insert) {
+        foreach ($materiaisUnicos as $nomeMaterial => $quantidade) {
+            $insert->bind_param("isii", $id, $nomeMaterial, $quantidade, $curativoUtilizadorID);
+            if (!$insert->execute()) {
+                $insert->close();
                 $conn->rollback();
-                redirecionarEdicaoHistorico('error', 'Não foi possível preparar os materiais do curativo.');
+                redirecionarEdicaoHistorico('error', 'Não foi possível guardar os materiais do curativo.');
             }
-            foreach ($materiaisUnicos as $nomeMaterial => $quantidade) {
-                $insert->bind_param("isii", $id, $nomeMaterial, $quantidade, $curativoUtilizadorID);
-                if (!$insert->execute()) {
-                    $insert->close();
-                    $conn->rollback();
-                    redirecionarEdicaoHistorico('error', 'Não foi possível guardar os materiais do curativo.');
-                }
-            }
-            $insert->close();
         }
+        $insert->close();
 
         if (!$conn->commit()) {
             $conn->rollback();
@@ -144,16 +147,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     if ($acao == "alterar_salvamento") {
-        $genero = $_POST['genero'] ?? '';
+        $genero = validar_genero($_POST['genero'] ?? '');
         $idade = $_POST['idade'] ?? '';
         $hora = $_POST['hora'] ?? '';
-        $descricao = $_POST['descricao'] ?? '';
+        $descricao = limpar_texto($_POST['descricao'] ?? '');
         $id = (int)($_POST['id'] ?? 0);
         $atualizarTestemunhas = ($_POST['testemunhas_enviadas'] ?? '') === '1';
         $erroTestemunhas = null;
         $testemunhas = $atualizarTestemunhas ? lerTestemunhasSalvamento($_POST, $erroTestemunhas) : [];
-        if ($testemunhas === null || $id <= 0 || !texto_dentro_limite($descricao, 225)) {
-            redirecionarEdicaoHistorico('error', $erroTestemunhas ?? 'Dados inválidos para alterar o salvamento.');
+        if ($testemunhas === null || $genero === '' || $id <= 0 || !texto_tem_minimo($descricao, 5) || !texto_dentro_limite($descricao, 225)) {
+            redirecionarEdicaoHistorico('error', $erroTestemunhas ?? ($genero === '' ? 'Selecione um género válido.' : 'Dados inválidos para alterar o salvamento. A descrição deve ter entre 5 e 225 caracteres.'));
         }
         if (!$conn->begin_transaction()) {
             redirecionarEdicaoHistorico('error', 'Não foi possível iniciar a alteração do salvamento.');

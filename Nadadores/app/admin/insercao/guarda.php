@@ -41,6 +41,26 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             exit;
         }
 
+        $materiais = ler_json_array('lista_materiais_json');
+        $quantidades = ler_json_array('lista_quantidades_json');
+        $materiaisUnicos = [];
+        $total = min(count($materiais), count($quantidades));
+        for ($i = 0; $i < $total; $i++) {
+            if (!is_scalar($materiais[$i]) || !is_scalar($quantidades[$i])) {
+                continue;
+            }
+            $material = trim((string)$materiais[$i]);
+            $quantidade = (int)$quantidades[$i];
+            if ($material !== '' && $quantidade > 0) {
+                $materiaisUnicos[$material] = ($materiaisUnicos[$material] ?? 0) + $quantidade;
+            }
+        }
+        if (!$materiaisUnicos) {
+            definir_flash('error', 'Selecione pelo menos um material para o curativo.');
+            header("location:inserir_curativos.php");
+            exit;
+        }
+
         if (!$conn->begin_transaction()) {
             definir_flash('error', 'Não foi possível iniciar o registo do salvamento.');
             header("location:inserir_salvamentos.php");
@@ -66,9 +86,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
         $curativoID = $conn->insert_id;
 
-        $materiais = ler_json_array('lista_materiais_json');
-        $quantidades = ler_json_array('lista_quantidades_json');
-
         $stmt_material = $conn->prepare(
             "INSERT INTO tb_material (Quantidade, UtilizadorID, tb_curativosID, material)
              VALUES (?, ?, ?, ?)"
@@ -78,16 +95,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             definir_flash('error', 'Não foi possível preparar os materiais do curativo.');
             header("location:inserir_curativos.php");
             exit;
-        }
-
-        $materiaisUnicos = [];
-        $total = min(count($materiais), count($quantidades));
-        for ($i = 0; $i < $total; $i++) {
-            $material = trim((string)$materiais[$i]);
-            $quantidade = (int)$quantidades[$i];
-            if ($material !== '' && $quantidade > 0) {
-                $materiaisUnicos[$material] = ($materiaisUnicos[$material] ?? 0) + $quantidade;
-            }
         }
 
         foreach ($materiaisUnicos as $material => $quantidade) {
@@ -150,8 +157,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $descricao = limpar_texto($_POST['descricao'] ?? '');
         $testemunhas = lerTestemunhasSalvamento($_POST, $erroTestemunhas);
 
-        if ($testemunhas === null || $praiaId <= 0 || $genero === '' || $idade === null || $hora === '' || $descricao === '' || !texto_dentro_limite($descricao, 225)) {
-            definir_flash('error', $erroTestemunhas ?? 'Dados inválidos para registar o salvamento. A descrição deve ter no máximo 225 caracteres.');
+        if ($testemunhas === null || $praiaId <= 0 || $genero === '' || $idade === null || $hora === '' || !texto_tem_minimo($descricao, 5) || !texto_dentro_limite($descricao, 225)) {
+            definir_flash('error', $erroTestemunhas ?? 'Dados inválidos para registar o salvamento. A descrição deve ter entre 5 e 225 caracteres.');
             header("location:inserir_salvamentos.php");
             exit;
         }

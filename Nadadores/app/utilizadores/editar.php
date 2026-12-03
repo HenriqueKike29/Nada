@@ -10,13 +10,35 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $praiaId = (int)($_POST['praia'] ?? 0);
 
     if ($acao == "alterar_curativo") {
-        $genero = $_POST['genero'];
+        $genero = validar_genero($_POST['genero'] ?? '');
         $hora = $_POST['hora'];
         $idade = $_POST['idade'];
         $resumo = $_POST['resumo'];
         $id = $_POST['id'];
-        if (!texto_dentro_limite($resumo, 225)) {
-            definir_flash('error', 'O resumo do incidente deve ter no máximo 225 caracteres.');
+        if ($genero === '' || !texto_dentro_limite($resumo, 225)) {
+            definir_flash('error', $genero === '' ? 'Selecione um género válido.' : 'O resumo do incidente deve ter no máximo 225 caracteres.');
+            header("location:historico.php");
+            exit;
+        }
+
+        $materiais = is_array($_POST['materiais'] ?? null) ? $_POST['materiais'] : [];
+        $quantidades = is_array($_POST['quantidades'] ?? null) ? $_POST['quantidades'] : [];
+        $temMaterialValido = false;
+        foreach ($materiais as $material) {
+            if (!is_scalar($material)) {
+                continue;
+            }
+            $material = trim((string)$material);
+            $quantidade = isset($quantidades[$material]) && is_scalar($quantidades[$material])
+                ? (int)$quantidades[$material]
+                : 1;
+            if ($material !== '' && $quantidade > 0) {
+                $temMaterialValido = true;
+                break;
+            }
+        }
+        if (!$temMaterialValido) {
+            definir_flash('error', 'Selecione pelo menos um material para o curativo.');
             header("location:historico.php");
             exit;
         }
@@ -73,17 +95,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     if ($acao == "alterar_salvamento") {
-        $genero = $_POST['genero'];
+        $genero = validar_genero($_POST['genero'] ?? '');
         $idade = $_POST['idade'];
         $hora = $_POST['hora'];
-        $descricao = $_POST['descricao'];
+        $descricao = limpar_texto($_POST['descricao'] ?? '');
         $id = $_POST['id'];
         $id = (int)$id;
         $atualizarTestemunhas = ($_POST['testemunhas_enviadas'] ?? '') === '1';
         $erroTestemunhas = null;
         $testemunhas = $atualizarTestemunhas ? lerTestemunhasSalvamento($_POST, $erroTestemunhas) : [];
-        if ($testemunhas === null || $id <= 0 || !texto_dentro_limite($descricao, 225)) {
-            definir_flash('error', $erroTestemunhas ?? 'Dados inválidos para alterar o salvamento.');
+        if ($testemunhas === null || $genero === '' || $id <= 0 || !texto_tem_minimo($descricao, 5) || !texto_dentro_limite($descricao, 225)) {
+            definir_flash('error', $erroTestemunhas ?? ($genero === '' ? 'Selecione um género válido.' : 'Dados inválidos para alterar o salvamento. A descrição deve ter entre 5 e 225 caracteres.'));
             header("location:historico.php");
             exit;
         }

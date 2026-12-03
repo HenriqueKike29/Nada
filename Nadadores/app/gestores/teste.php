@@ -17,7 +17,7 @@ $dados = [
     <title>Exportar para CSV</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
+            font-family: "Manrope", Arial, Helvetica, sans-serif;
             max-width: 600px;
             margin: 50px auto;
             padding: 20px;

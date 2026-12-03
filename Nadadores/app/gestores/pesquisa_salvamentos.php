@@ -257,6 +257,7 @@ $salvamentosTotalFiltrados = $salvamentos ? $salvamentos->num_rows : 0;
                             <option value="">Género</option>
                             <option value="M" <?= (($_GET['s_genero'] ?? '') === 'M') ? 'selected' : '' ?>>M</option>
                             <option value="F" <?= (($_GET['s_genero'] ?? '') === 'F') ? 'selected' : '' ?>>F</option>
+                            <option value="O" <?= (($_GET['s_genero'] ?? '') === 'O') ? 'selected' : '' ?>>Outro</option>
                         </select>
                         <select name="s_idade_grupo">
                             <option value="">Grupo etário</option>

@@ -1,4 +1,76 @@
+function ordenarEventosHistorico(container) {
+    const eventos = Array.from(container.querySelectorAll('.item-historico'))
+        .filter(function (evento) {
+            return evento.querySelector('.item-historico-corpo') !== null;
+        });
+    const ordemOriginal = new Map(eventos.map(function (evento, indice) {
+        return [evento, indice];
+    }));
+
+    eventos.sort(function (a, b) {
+        const botaoDataA = a.querySelector('.btn-info-historico');
+        const botaoDataB = b.querySelector('.btn-info-historico');
+        const valorDataA = botaoDataA ? botaoDataA.dataset.dataCriacao : '';
+        const valorDataB = botaoDataB ? botaoDataB.dataset.dataCriacao : '';
+        const dataA = valorDataA ? Date.parse(valorDataA.replace(' ', 'T')) : NaN;
+        const dataB = valorDataB ? Date.parse(valorDataB.replace(' ', 'T')) : NaN;
+        const timestampA = Number.isNaN(dataA) ? -Infinity : dataA;
+        const timestampB = Number.isNaN(dataB) ? -Infinity : dataB;
+
+        return timestampB - timestampA || ordemOriginal.get(a) - ordemOriginal.get(b);
+    });
+
+    if (eventos.length > 0) {
+        const listaHistorico = eventos[0].parentElement;
+        if (eventos.every(function (evento) { return evento.parentElement === listaHistorico; })) {
+            eventos.forEach(function (evento) {
+                listaHistorico.appendChild(evento);
+            });
+        }
+    }
+
+    return eventos;
+}
+
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.gestores-historico-filtros').forEach(function (form) {
+        const ano = form.querySelector('[name="ano"]');
+        const mes = form.querySelector('[name="mes"]');
+        const dia = form.querySelector('[name="dia"]');
+        if (!ano || !mes || !dia) {
+            return;
+        }
+
+        const atualizarDias = function () {
+            const mesSelecionado = Number(mes.value);
+            const anoSelecionado = Number(ano.value);
+            let maximoDias = 31;
+            if (mesSelecionado > 0) {
+                maximoDias = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mesSelecionado - 1];
+                if (mesSelecionado === 2 && ano.value !== '') {
+                    const anoBissexto = anoSelecionado % 4 === 0 && (anoSelecionado % 100 !== 0 || anoSelecionado % 400 === 0);
+                    maximoDias = anoBissexto ? 29 : 28;
+                }
+            }
+
+            const diaAnterior = Number(dia.value);
+            while (dia.options.length > 1) {
+                dia.remove(1);
+            }
+            for (let numeroDia = 1; numeroDia <= maximoDias; numeroDia++) {
+                const opcao = document.createElement('option');
+                opcao.value = ('0' + numeroDia).slice(-2);
+                opcao.textContent = opcao.value;
+                dia.appendChild(opcao);
+            }
+            dia.value = diaAnterior > 0 && diaAnterior <= maximoDias ? ('0' + diaAnterior).slice(-2) : '';
+        };
+
+        ano.addEventListener('change', atualizarDias);
+        mes.addEventListener('change', atualizarDias);
+        atualizarDias();
+    });
+
     document.querySelectorAll('textarea[data-auto-resize]').forEach(function (textarea) {
         const ajustarAltura = function () {
             textarea.style.height = 'auto';
@@ -28,7 +100,50 @@ document.addEventListener('DOMContentLoaded', function () {
         ajustarAltura();
     });
 
+    const seletorMaterialCurativo = '.material-checkbox:checked, .material-checkbox-edit:checked, input[name="materiais[]"]:checked';
+    const seletorCheckboxMaterialCurativo = '.material-checkbox, .material-checkbox-edit, input[name="materiais[]"]';
     document.querySelectorAll('form').forEach(function (form) {
+        const temListaMateriais = form.querySelector('#lista_materiais_json, #lista_materiais_json_edit, input[name="materiais[]"]');
+        if (temListaMateriais) {
+            form.addEventListener('submit', function (event) {
+                if (form.querySelector(seletorMaterialCurativo)) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                const menuMateriais = form.querySelector('.comparacao-materiais-menu');
+                let aviso = form.querySelector('.material-obrigatorio-aviso');
+                if (!aviso) {
+                    aviso = document.createElement('p');
+                    aviso.className = 'alerta-erro material-obrigatorio-aviso';
+                    aviso.setAttribute('role', 'alert');
+                    if (menuMateriais) {
+                        menuMateriais.insertAdjacentElement('afterend', aviso);
+                    } else {
+                        form.appendChild(aviso);
+                    }
+                }
+                aviso.textContent = 'Selecione pelo menos um material para o curativo.';
+                if (menuMateriais) {
+                    menuMateriais.open = true;
+                }
+                const primeiroMaterial = form.querySelector(seletorCheckboxMaterialCurativo);
+                if (primeiroMaterial) {
+                    primeiroMaterial.focus();
+                }
+            });
+
+            form.addEventListener('change', function (event) {
+                if (event.target.matches(seletorCheckboxMaterialCurativo) && form.querySelector(seletorMaterialCurativo)) {
+                    const aviso = form.querySelector('.material-obrigatorio-aviso');
+                    if (aviso) {
+                        aviso.remove();
+                    }
+                }
+            });
+        }
+
         if (form.hasAttribute('data-submit-feedback')) {
             form.addEventListener('submit', function (event) {
                 if (form.dataset.feedbackSubmitting === 'true') {
@@ -140,8 +255,62 @@ const ut_sal = document.getElementById("ut_sal")
 const ut_tot = document.getElementById("ut_tot")
 const butao_material = document.getElementById("butao_material")
 
+document.addEventListener("input", function (event) {
+    if (!event.target.matches(".comparacao-materiais-pesquisa")) return
+    const pesquisa = event.target.value.trim().toLowerCase()
+    const painel = event.target.closest(".comparacao-materiais-painel")
+    if (!painel) return
+    painel.querySelectorAll(".comparacao-material-opcao").forEach(function (opcao) {
+        opcao.classList.toggle("oculta", pesquisa !== "" && !opcao.textContent.toLowerCase().includes(pesquisa))
+    })
+})
+
+document.addEventListener("change", function (event) {
+    if (!event.target.matches(".comparacao-materiais-painel .material-checkbox, .comparacao-materiais-painel .material-checkbox-edit, .comparacao-materiais-painel input[name='materiais[]']")) return
+    const menu = event.target.closest(".comparacao-materiais-menu")
+    if (!menu) return
+    const selecionados = menu.querySelectorAll("input[type='checkbox']:checked").length
+    const resumo = menu.querySelector(".comparacao-materiais-resumo")
+    if (resumo) resumo.textContent = selecionados === 0 ? "Selecionar materiais" : selecionados + " material" + (selecionados === 1 ? "" : "s") + " selecionado" + (selecionados === 1 ? "" : "s")
+})
+
 let lista_material = []
 let lista_quantidade = []
+
+function configurarPesquisaIndicativos(linha) {
+    const pesquisa = linha.querySelector("[data-pesquisa-indicativo]")
+    const select = linha.querySelector('[name="testemunha_indicativo[]"]')
+    const menu = pesquisa ? pesquisa.closest("details") : null
+    const resumo = menu ? menu.querySelector("[data-indicativo-resumo]") : null
+    const semResultados = menu ? menu.querySelector("[data-indicativo-vazio]") : null
+    if (!pesquisa || !select) return
+
+    const filtrar = () => {
+        const termo = pesquisa.value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase()
+        let encontrados = 0
+        Array.from(select.options).forEach((opcao) => {
+            const texto = opcao.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase()
+            opcao.hidden = termo !== "" && !texto.includes(termo)
+            if (!opcao.hidden) encontrados += 1
+        })
+        if (semResultados) semResultados.hidden = encontrados > 0
+    }
+
+    pesquisa.addEventListener("input", filtrar)
+    select.addEventListener("change", () => {
+        if (resumo) resumo.textContent = select.options[select.selectedIndex].textContent
+        pesquisa.value = ""
+        filtrar()
+    })
+    select.addEventListener("click", () => {
+        if (menu) menu.open = false
+    })
+    if (menu) {
+        menu.addEventListener("focusout", (evento) => {
+            if (!menu.contains(evento.relatedTarget)) menu.open = false
+        })
+    }
+}
 
 function criarTestemunhaEdicao(testemunha = {}) {
     const linha = document.createElement("div")
@@ -157,6 +326,48 @@ function criarTestemunhaEdicao(testemunha = {}) {
     nomeInput.value = testemunha.nome || ""
     nomeLabel.appendChild(nomeInput)
 
+    const indicativoLabel = document.createElement("div")
+    indicativoLabel.className = "testemunha-campo indicativo-campo"
+    const indicativoTitulo = document.createElement("span")
+    indicativoTitulo.textContent = "Indicativo"
+    const pesquisaIndicativo = document.createElement("input")
+    pesquisaIndicativo.type = "search"
+    pesquisaIndicativo.placeholder = "Pesquisar país ou código..."
+    pesquisaIndicativo.setAttribute("aria-label", "Pesquisar país ou indicativo")
+    pesquisaIndicativo.setAttribute("data-pesquisa-indicativo", "")
+    pesquisaIndicativo.autocomplete = "off"
+    pesquisaIndicativo.className = "comparacao-materiais-pesquisa"
+    const indicativoDetalhes = document.createElement("details")
+    indicativoDetalhes.className = "comparacao-materiais-menu indicativo-menu"
+    const indicativoResumo = document.createElement("summary")
+    indicativoResumo.className = "comparacao-materiais-resumo"
+    indicativoResumo.setAttribute("data-indicativo-resumo", "")
+    const indicativoSelect = document.createElement("select")
+    indicativoSelect.name = "testemunha_indicativo[]"
+    indicativoSelect.autocomplete = "tel-country-code"
+    indicativoSelect.className = "indicativo-opcoes"
+    indicativoSelect.size = 7
+    indicativoSelect.setAttribute("aria-label", "Indicativo do país")
+    Object.entries(window.indicativosPaises).forEach(([indicativo, pais]) => {
+        const opcao = document.createElement("option")
+        opcao.value = indicativo
+        opcao.textContent = pais
+        indicativoSelect.appendChild(opcao)
+    })
+    indicativoSelect.value = testemunha.indicativo || "+351"
+    if (!indicativoSelect.value) indicativoSelect.value = "+351"
+    indicativoResumo.textContent = indicativoSelect.options[indicativoSelect.selectedIndex].textContent
+    const indicativoPainel = document.createElement("div")
+    indicativoPainel.className = "comparacao-materiais-painel indicativo-painel"
+    const semResultados = document.createElement("p")
+    semResultados.className = "indicativo-sem-resultados"
+    semResultados.setAttribute("data-indicativo-vazio", "")
+    semResultados.hidden = true
+    semResultados.textContent = "Nenhum país encontrado."
+    indicativoPainel.append(pesquisaIndicativo, indicativoSelect, semResultados)
+    indicativoDetalhes.append(indicativoResumo, indicativoPainel)
+    indicativoLabel.append(indicativoTitulo, indicativoDetalhes)
+
     const contactoLabel = document.createElement("label")
     contactoLabel.className = "testemunha-campo"
     contactoLabel.append("Contacto")
@@ -164,10 +375,11 @@ function criarTestemunhaEdicao(testemunha = {}) {
     contactoInput.type = "text"
     contactoInput.name = "testemunha_contacto[]"
     contactoInput.inputMode = "numeric"
-    contactoInput.pattern = "[0-9]{9}"
-    contactoInput.minLength = 9
-    contactoInput.maxLength = 9
-    contactoInput.title = "O número deve conter 9 caracteres."
+    contactoInput.pattern = "[0-9]{4,14}"
+    contactoInput.minLength = 4
+    contactoInput.maxLength = 15 - indicativoSelect.value.slice(1).length
+    contactoInput.title = "Introduza 4 ou mais algarismos; o número completo não pode ultrapassar 15 algarismos."
+    contactoInput.autocomplete = "tel-national"
     contactoInput.value = testemunha.contacto || ""
     contactoLabel.appendChild(contactoInput)
 
@@ -177,15 +389,62 @@ function criarTestemunhaEdicao(testemunha = {}) {
     remover.textContent = "Remover"
     remover.setAttribute("aria-label", "Remover testemunha")
 
-    linha.append(nomeLabel, contactoLabel, remover)
+    linha.append(nomeLabel, indicativoLabel, contactoLabel, remover)
     testemunhasEdicaoLista.appendChild(linha)
+    configurarPesquisaIndicativos(linha)
+    atualizarValidacaoTestemunhasEdicao()
+}
+
+function atualizarValidacaoTestemunhasEdicao() {
+    if (!testemunhasEdicaoLista) return
+    const linhas = Array.from(testemunhasEdicaoLista.querySelectorAll(".testemunha-linha"))
+    const pares = new Map()
+    const contactoValido = (indicativo, contacto) =>
+        /^[0-9]{4,14}$/.test(contacto) && indicativo in window.indicativosPaises
+        && indicativo.slice(1).length + contacto.length <= 15
+
+    linhas.forEach((linha) => {
+        const nome = linha.querySelector('[name="testemunha_nome[]"]')
+        const indicativo = linha.querySelector('[name="testemunha_indicativo[]"]')
+        const contacto = linha.querySelector('[name="testemunha_contacto[]"]')
+        const preenchida = nome.value.trim() !== "" || contacto.value.trim() !== ""
+        nome.required = preenchida
+        indicativo.required = preenchida
+        contacto.required = preenchida
+        contacto.maxLength = 15 - indicativo.value.slice(1).length
+        contacto.setCustomValidity(
+            contacto.value !== "" && !contactoValido(indicativo.value, contacto.value.trim())
+                ? "Introduza 4 ou mais algarismos; o número completo não pode ultrapassar 15 algarismos."
+                : ""
+        )
+        if (nome.value.trim() !== "" && contactoValido(indicativo.value, contacto.value.trim())) {
+            const nomeNormalizado = nome.value.trim().replace(/\s+/g, " ").normalize("NFC").toLocaleLowerCase()
+            const chave = `${nomeNormalizado}\0${indicativo.value}\0${contacto.value.trim()}`
+            pares.set(chave, (pares.get(chave) || 0) + 1)
+        }
+    })
+
+    linhas.forEach((linha) => {
+        const nome = linha.querySelector('[name="testemunha_nome[]"]')
+        const indicativo = linha.querySelector('[name="testemunha_indicativo[]"]')
+        const contacto = linha.querySelector('[name="testemunha_contacto[]"]')
+        if (nome.value.trim() === "" || !contactoValido(indicativo.value, contacto.value.trim())) return
+        const nomeNormalizado = nome.value.trim().replace(/\s+/g, " ").normalize("NFC").toLocaleLowerCase()
+        const chave = `${nomeNormalizado}\0${indicativo.value}\0${contacto.value.trim()}`
+        if (pares.get(chave) > 1) {
+            contacto.setCustomValidity("Esta testemunha já foi adicionada neste salvamento.")
+        }
+    })
 }
 
 if (adicionarTestemunhaEdicao && testemunhasEdicaoLista) {
     adicionarTestemunhaEdicao.addEventListener("click", () => criarTestemunhaEdicao())
+    testemunhasEdicaoLista.addEventListener("input", atualizarValidacaoTestemunhasEdicao)
+    testemunhasEdicaoLista.addEventListener("change", atualizarValidacaoTestemunhasEdicao)
     testemunhasEdicaoLista.addEventListener("click", (evento) => {
         if (evento.target.closest(".btn-remover-testemunha")) {
             evento.target.closest(".testemunha-linha").remove()
+            atualizarValidacaoTestemunhasEdicao()
         }
     })
 }
@@ -282,6 +541,7 @@ function selecionacaixa1(id, praia, genero, idade, resumo, materiaisJson, hora) 
     document.getElementById('curativo-idade').value = idade;
     document.getElementById('curativo-resumo').value = resumo;
     document.getElementById('curativo-hora').value = hora;
+    document.getElementById('curativo-resumo').dispatchEvent(new Event('input'));
 
   
     document.querySelectorAll('.item-checkbox input[type="checkbox"]').forEach(cb => {
@@ -394,8 +654,13 @@ function carregarMateriaisEdit(materiaisJson) {
     lista.forEach(item => adicionarLinhaMaterialEdit(item.material, item.quantidade))
 }
 function toggleQuantidadeEdit(nomeMaterial) {
-    const cb = document.getElementById('mat_edit_' + nomeMaterial);
-    const qtdInput = document.getElementById('qtd_edit_' + nomeMaterial);
+    const cb = typeof nomeMaterial === "string"
+        ? document.getElementById('mat_edit_' + nomeMaterial)
+        : nomeMaterial
+    if (!cb) return
+    const matId = cb.id.replace(/^mat_edit_/, '')
+    const qtdInput = cb.closest('.comparacao-materiais-menu')?.querySelector('#qtd_edit_' + matId)
+        || document.getElementById('qtd_edit_' + matId)
     if (!cb || !qtdInput) return;
 
     if (cb.checked) {
@@ -414,6 +679,7 @@ function selecionacaixa1(id, praia, genero, idade, resumo, materiaisJson, hora) 
     document.getElementById('curativo-idade').value = idade;
     document.getElementById('curativo-resumo').value = resumo;
     document.getElementById('curativo-hora').value = hora;
+    document.getElementById('curativo-resumo').dispatchEvent(new Event('input'));
 
     const modal = document.getElementById('caixac');
     const checkboxes = modal.querySelectorAll('input[type="checkbox"][name="materiais[]"]');
@@ -468,6 +734,7 @@ function selecionacaixa3(id, praia, genero, idade, hora, descricao){
     if (salvamentoIdade) salvamentoIdade.value = idade || ""
     if (salvamentoHora) salvamentoHora.value = hora || ""
     if (salvamentoDescricao) salvamentoDescricao.value = descricao || ""
+    if (salvamentoDescricao) salvamentoDescricao.dispatchEvent(new Event("input"))
     if (testemunhasEdicaoLista) {
         testemunhasEdicaoLista.replaceChildren()
         const testemunhas = (window.testemunhasSalvamentos || {})[id] || []

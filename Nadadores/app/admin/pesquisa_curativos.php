@@ -269,6 +269,7 @@ $salvamentos = executarConsulta(
                             <option value="">Género</option>
                             <option value="M" <?= (($_GET['c_genero'] ?? '') === 'M') ? 'selected' : '' ?>>M</option>
                             <option value="F" <?= (($_GET['c_genero'] ?? '') === 'F') ? 'selected' : '' ?>>F</option>
+                            <option value="O" <?= (($_GET['c_genero'] ?? '') === 'O') ? 'selected' : '' ?>>Outro</option>
                         </select>
                         <select name="c_idade_grupo">
                             <option value="">Grupo etário</option>
