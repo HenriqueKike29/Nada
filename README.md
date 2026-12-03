@@ -35,6 +35,7 @@
 - colocar o botão "Fechar" em vez de "fechar" no editar os registos no histórico
 - colocar obrigatório o material nos curativos
 - colocar o cargo na barra lateral em vez de colocar na barra de navegação
+
 Extra:
  -Dashboards aviso de sem dados
 
