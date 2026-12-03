@@ -8,10 +8,10 @@
 - colocar o mínimo de educadores e crianças e idade de 1 *
 - mudar na listas para não aceitar caracteres especiais
 - corrigir ficheiro do Excel e csv <?>
-- ver a data do download 
-- verificar o tipo de letra no admin e no gestor e no login
-- fazer com que ao clicar no logo que vá para o dashboard
-- não deixar comparar e exportar as opções com os registos todos iguais
+- ver a data do download *
+- verificar o tipo de letra no admin e no gestor e no login *
+- fazer com que ao clicar no logo que vá para o dashboard *
+- não deixar comparar e exportar as opções com os registos todos iguais *
 - corrigir a frequência dos infantários (na comparação de dados)
 - colocar dropdown na comparação (como está no mobile)
 - verificar o calendário da atividade do ano no perfil
