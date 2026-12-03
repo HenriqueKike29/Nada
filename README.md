@@ -12,8 +12,8 @@
 - verificar o tipo de letra no admin e no gestor e no login *
 - fazer com que ao clicar no logo que vá para o dashboard *
 - não deixar comparar e exportar as opções com os registos todos iguais *
-- corrigir a frequência dos infantários (na comparação de dados)
-- colocar dropdown na comparação (como está no mobile)
+- corrigir a frequência dos infantários (na comparação de dados) *
+- colocar dropdown na comparação (como está no mobile) *
 - verificar o calendário da atividade do ano no perfil
 - mudar todas as bolas do layout para a barra de navegação (barra de cima)
 - mudar nome de "Infantários" para "Infantários registados" no website todo
