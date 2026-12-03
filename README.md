@@ -31,9 +31,9 @@
 - Colocar textarea no resumo do incidente nos curativos e na breve descrição da ocorrência *
 - colocar dropdown para escolher o indicativo do país nos contactos
 - os registos do historio aparecer do mais recente para o mais antigo *
-- corrigir dias ao escolher o mês e calcular os ano bissexto para fevereiro
-- colocar o botão "Fechar" em vez de "fechar" no editar os registos no histórico
-- colocar obrigatório o material nos curativos
+- corrigir dias ao escolher o mês e calcular os ano bissexto para fevereiro *
+- colocar o botão "Fechar" em vez de "fechar" no editar os registos no histórico *
+- colocar obrigatório o material nos curativos *
 - colocar o cargo na barra lateral em vez de colocar na barra de navegação
 
 Extra:
