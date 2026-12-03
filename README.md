@@ -18,13 +18,13 @@
 - mudar todas as bolas do layout para a barra de navegação (barra de cima) *
 - mudar nome de "Infantários" para "Infantários registados" no website todo <?>
 - ajustar a largura dos retângulos do perfil <?>
-- filtrar as atividades do ano por semana, mês e ano no dashboard
-- adicionar uma confirmação ao terminar sessão (página ou mensagem)
-- adicionar página inicial
-- colocar barra de navegação no menu de login
-- fixar a barra de navegação e a barra lateral
-- colocar as mesmas cores para curativos, infantários e salvamentos
-- alinhar as caixas de baixo no dashboard
+- filtrar as atividades do ano por semana, mês e ano no dashboard *
+- adicionar uma confirmação ao terminar sessão (página ou mensagem) *
+- adicionar página inicial <?>
+- colocar barra de navegação no menu de login <?>
+- fixar a barra de navegação e a barra lateral <?>
+- colocar as mesmas cores para curativos, infantários e salvamentos <?>
+- alinhar as caixas de baixo no dashboard 
 - tirar espaço nas praias no top 5 de praias com mais atividades no consultar dados em tabela na ultima caixa do lado direito do dashboard
 - Mudar para "Top 5 eventos por nadador" na ultima caixa da esquerda no dashboard
 - filtrar o gráfico e a consulta dados em tabela da evolução nos últimos 30 dias no dashboard (mês , semana)
