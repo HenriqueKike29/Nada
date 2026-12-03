@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Tempo de geração: 26/11/2026 às 18:14
+-- Tempo de geração: 03/12/2026 às 17:43
 -- Versão do servidor: 10.4.32-MariaDB
 -- Versão do PHP: 8.2.12
 
@@ -84,7 +84,8 @@ INSERT INTO `praias` (`PraiaID`, `Nome`, `Activa`) VALUES
 (11, 'Praia da Madalena ', 1),
 (13, 'Praia de Gondarém', 1),
 (15, 'Praia da Granja', 1),
-(21, 'as', 0);
+(21, 'GaiaShopping', 0),
+(22, 'Praia de Espinho', 1);
 
 -- --------------------------------------------------------
 
@@ -144,7 +145,9 @@ INSERT INTO `tb_curativos` (`tb_curativosID`, `PraiaID`, `Genero`, `Idade`, `Res
 (51, 11, 'F', 14, 'morreu', 2, '2026-11-05 11:10:40', '15:32'),
 (52, 8, 'M', 16, 'jabardou', 3, '2026-07-08 14:52:30', ''),
 (53, 11, 'F', 14, 'vaca', 3, '2026-11-12 12:18:49', '11:11'),
-(56, 11, 'F', 14, 'asd', 650, '2026-11-26 16:42:31', '22:22');
+(56, 11, 'F', 14, 'asd', 650, '2026-11-26 16:42:31', '22:22'),
+(57, 11, 'M', 15, 'adasdad', 327, '2026-11-26 17:21:22', '14:15'),
+(59, 22, 'M', 2, 'p', NULL, '2026-11-27 16:47:38', '22:22');
 
 -- --------------------------------------------------------
 
@@ -272,7 +275,8 @@ INSERT INTO `tb_material` (`MaterialID`, `Quantidade`, `UtilizadorID`, `tb_curat
 (136, 1, 3, 53, 'Pensos'),
 (137, 1, 3, 53, 'Spray'),
 (138, 1, 650, 56, 'Gelo'),
-(139, 1, 650, 56, 'Pensos');
+(139, 1, 650, 56, 'Pensos'),
+(140, 1, 327, 57, 'Bandagem');
 
 -- --------------------------------------------------------
 
@@ -287,6 +291,17 @@ CREATE TABLE `tb_registos_eliminados` (
   `DadosJSON` longtext NOT NULL,
   `EliminadoEm` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Despejando dados para a tabela `tb_registos_eliminados`
+--
+
+INSERT INTO `tb_registos_eliminados` (`RegistoEliminadoID`, `Tipo`, `UtilizadorID`, `DadosJSON`, `EliminadoEm`) VALUES
+(7, 'salvamento', 650, '{\"registo\":{\"SalvamentoID\":34,\"PraiaID\":11,\"Genero\":\"M\",\"Idade\":1,\"Hora\":\"23:07\",\"Breve_descricao\":\"0\",\"UtilizadorID\":650,\"DataCriacao\":\"2026-11-27 14:33:20\"},\"materiais\":[],\"testemunhas\":[{\"Nome\":\"ricardo\",\"Contacto\":\"000000001\"}]}', '2026-11-27 14:34:20'),
+(8, 'infantario', 650, '{\"registo\":{\"InfatarioID\":32,\"PraiaID\":15,\"Nome\":\"0\",\"Numero_kids\":1,\"Numero_educadores\":\"1\",\"Frequência\":\"A cada 5 dias\",\"Periodo\":\"Manhã\",\"UtilizadorID\":650,\"DataCriacao\":\"2026-11-27 14:32:17\"},\"materiais\":[],\"testemunhas\":[]}', '2026-11-27 14:34:23'),
+(9, 'curativo', 650, '{\"registo\":{\"tb_curativosID\":58,\"PraiaID\":11,\"Genero\":\"M\",\"Idade\":2,\"Resumo_incidente\":\".\",\"UtilizadorID\":650,\"DataCriacao\":\"2026-11-27 14:31:46\",\"Hora\":\"23:07\"},\"materiais\":[{\"material\":\"Outro item\",\"Quantidade\":1,\"UtilizadorID\":650},{\"material\":\"Pensos\",\"Quantidade\":2,\"UtilizadorID\":650}],\"testemunhas\":[]}', '2026-11-27 14:34:25'),
+(10, 'salvamento', 0, '{\"registo\":{\"SalvamentoID\":35,\"PraiaID\":15,\"Genero\":\"M\",\"Idade\":22,\"Hora\":\"22:22\",\"Breve_descricao\":\"0\",\"UtilizadorID\":0,\"DataCriacao\":\"2026-11-27 14:49:57\"},\"materiais\":[],\"testemunhas\":[]}', '2026-11-27 14:51:20'),
+(11, 'salvamento', NULL, '{\"registo\":{\"SalvamentoID\":36,\"PraiaID\":11,\"Genero\":\"M\",\"Idade\":0,\"Hora\":\"22:22\",\"Breve_descricao\":\".\",\"UtilizadorID\":null,\"DataCriacao\":\"2026-11-27 16:43:47\"},\"materiais\":[],\"testemunhas\":[]}', '2026-11-27 16:44:30');
 
 -- --------------------------------------------------------
 
@@ -359,14 +374,14 @@ CREATE TABLE `tb_salvamento_testemunhas` (
 -- Despejando dados para a tabela `tb_salvamento_testemunhas`
 --
 
-INSERT INTO `tb_salvamento_testemunhas` (`TestemunhaID`, `SalvamentoID`, `Nome`, `Contacto`) VALUES
-(1, 28, 'Ricardo', '963229969'),
-(2, 29, 'Abas', '999999999'),
-(3, 30, 'Jorge', '999000000'),
-(4, 30, 'aad', '222222222'),
-(5, 31, 'Joao', '911152490'),
-(8, 32, 'Ricardo', '922222222'),
-(10, 1, 'Ricardo', '333333333');
+INSERT INTO `tb_salvamento_testemunhas` (`TestemunhaID`, `SalvamentoID`, `Nome`, `Indicativo`, `Contacto`) VALUES
+(1, 28, 'Ricardo', '+351', '963229969'),
+(2, 29, 'Abas', '+351', '999999999'),
+(3, 30, 'Jorge', '+351', '999000000'),
+(4, 30, 'aad', '+351', '222222222'),
+(5, 31, 'Joao', '+351', '911152490'),
+(8, 32, 'Ricardo', '+351', '922222222'),
+(10, 1, 'Ricardo', '+351', '333333333');
 
 --
 -- Índices para tabelas despejadas
@@ -447,13 +462,13 @@ ALTER TABLE `tb_salvamento_testemunhas`
 -- AUTO_INCREMENT de tabela `materiais`
 --
 ALTER TABLE `materiais`
-  MODIFY `MateriaisID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+  MODIFY `MateriaisID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 
 --
 -- AUTO_INCREMENT de tabela `praias`
 --
 ALTER TABLE `praias`
-  MODIFY `PraiaID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+  MODIFY `PraiaID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=23;
 
 --
 -- AUTO_INCREMENT de tabela `tb_curativos`
@@ -471,31 +486,31 @@ ALTER TABLE `tb_imagem`
 -- AUTO_INCREMENT de tabela `tb_infantarios`
 --
 ALTER TABLE `tb_infantarios`
-  MODIFY `InfatarioID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=32;
+  MODIFY `InfatarioID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=33;
 
 --
 -- AUTO_INCREMENT de tabela `tb_material`
 --
 ALTER TABLE `tb_material`
-  MODIFY `MaterialID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=140;
+  MODIFY `MaterialID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=144;
 
 --
 -- AUTO_INCREMENT de tabela `tb_registos_eliminados`
 --
 ALTER TABLE `tb_registos_eliminados`
-  MODIFY `RegistoEliminadoID` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `RegistoEliminadoID` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT de tabela `tb_salvamentos`
 --
 ALTER TABLE `tb_salvamentos`
-  MODIFY `SalvamentoID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
+  MODIFY `SalvamentoID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=37;
 
 --
 -- AUTO_INCREMENT de tabela `tb_salvamento_testemunhas`
 --
 ALTER TABLE `tb_salvamento_testemunhas`
-  MODIFY `TestemunhaID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `TestemunhaID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- Restrições para tabelas despejadas
