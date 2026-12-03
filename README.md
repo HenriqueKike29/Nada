@@ -29,7 +29,7 @@
 - Mudar para "Top 5 eventos por nadador" na ultima caixa da esquerda no dashboard *
 - filtrar o gráfico e a consulta dados em tabela da evolução nos últimos 30 dias no dashboard (mês , semana) * 
 - Colocar textarea no resumo do incidente nos curativos e na breve descrição da ocorrência *
-- colocar dropdown para escolher o indicativo do país nos contactos
+- colocar dropdown para escolher o indicativo do país nos contactos *
 - os registos do historio aparecer do mais recente para o mais antigo *
 - corrigir dias ao escolher o mês e calcular os ano bissexto para fevereiro *
 - colocar o botão "Fechar" em vez de "fechar" no editar os registos no histórico *
