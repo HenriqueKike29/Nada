@@ -621,9 +621,9 @@ function valorFiltro(array $filtro, string $chave): string {
                 </div>
             <?php endif; ?>
             <?php foreach ($prefixos as $indice => $prefixo): $filtroAtual = $filtrosComparacao[$prefixo]; $titulo = 'Opção ' . strtoupper($prefixo); ?>
-            <section class="comparacao-filtro-card comparacao-filtro-<?= $prefixo ?>" data-prefixo="<?= $prefixo ?>">
+            <section class="comparacao-filtro-card comparacao-filtro-<?= $prefixo ?><?= $indice < 2 ? ' is-expanded' : '' ?>" data-prefixo="<?= $prefixo ?>">
                 <div class="comparacao-filtro-title">
-                    <button type="button" class="comparacao-filtro-toggle" aria-expanded="false" aria-controls="<?= $prefixo ?>_filtros" aria-label="Abrir ou fechar filtros da opção <?= strtoupper($prefixo) ?>">
+                    <button type="button" class="comparacao-filtro-toggle" aria-expanded="<?= $indice < 2 ? 'true' : 'false' ?>" aria-controls="<?= $prefixo ?>_filtros" aria-label="Abrir ou fechar filtros da opção <?= strtoupper($prefixo) ?>">
                         <span><?= $indice + 1 ?></span><h2><?= $titulo ?></h2><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                     </button>
                     <?php if ($indice > 1): ?><button type="button" class="comparacao-remove" title="Remover opção" aria-label="Remover opção">&times;</button><?php endif; ?>
@@ -1021,7 +1021,10 @@ function valorFiltro(array $filtro, string $chave): string {
             if (cartoes.length <= 2) return;
             remover.closest('.comparacao-filtro-card').remove();
             atualizarOpcoes();
-            comparacaoForm.requestSubmit(comparacaoForm.querySelector('.comparacao-submit'));
+            const parametros = new URLSearchParams(new FormData(comparacaoForm));
+            parametros.delete('comparar');
+            parametros.delete('export');
+            window.location.href = `comparar.php?${parametros.toString()}`;
         }
     });
 
