@@ -81,14 +81,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     try {
         require 'include/ligacao_users.php';
         $userStmt = $bd_users->prepare(
-            "SELECT u.id, u.nome, u.email, u.password, ru.role_id, r.nome AS cargo,
-                    GROUP_CONCAT(DISTINCT pr.permission_id ORDER BY pr.permission_id) AS permissoes
+            "SELECT u.id, u.nome, u.email, u.password, ru.role_id, r.nome AS cargo
              FROM users u
              LEFT JOIN role_user ru ON ru.user_id = u.id
              LEFT JOIN roles r ON r.id = ru.role_id
-             LEFT JOIN permission_role pr ON pr.role_id = ru.role_id
-             WHERE u.email = ? AND u.isActive = 1 AND u.deleted_at IS NULL
-             GROUP BY u.id, u.nome, u.email, u.password, ru.role_id, r.nome"
+             WHERE u.email = ? AND u.isActive = 1 AND u.deleted_at IS NULL"
         );
         $userStmt->bind_param("s", $identificador);
         $userStmt->execute();
@@ -125,9 +122,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         iniciar_sessao((int)$user['id'], $user['nome'], $role);
         $_SESSION['email'] = $user['email'];
         $_SESSION['cargo'] = $user['cargo'];
-        $_SESSION['permissoes'] = $user['permissoes']
-            ? explode(',', $user['permissoes'])
-            : [];
         header('Location: ' . $destinos[$role]);
         exit();
     }

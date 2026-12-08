@@ -26,6 +26,9 @@ SET time_zone = "+00:00";
 --
 -- Estrutura para tabela `adminteste`
 --
+CREATE DATABASE bd_gestaosummer;
+
+USE bd_gestaosummer;
 
 CREATE TABLE `adminteste` (
   `Nome` varchar(200) NOT NULL,
